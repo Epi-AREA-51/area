@@ -1,0 +1,23 @@
+##### Persistence (#3), from poc/persistence
+cd poc/persistence
+
+# PostgreSQL
+podman run -d --rm --name pg -e POSTGRES_PASSWORD=pw postgres:18
+podman exec -i pg psql -U postgres < postgres.sql
+podman exec -it pg psql -U postgres                           # terminal 1
+  CREATE TABLE jobs (id int PRIMARY KEY); INSERT INTO jobs VALUES (1), (2);
+  BEGIN; SELECT id FROM jobs LIMIT 1 FOR UPDATE SKIP LOCKED;
+podman exec -it pg psql -U postgres                           # terminal 2, while terminal 1 is still open
+  BEGIN; SELECT id FROM jobs LIMIT 1 FOR UPDATE SKIP LOCKED;
+podman rm -f pg
+
+# MongoDB
+podman run -d --rm --name mongo mongo:8
+podman cp mongo.js mongo:/tmp/mongo.js
+podman exec mongo mongosh --quiet --file /tmp/mongo.js
+podman rm -f mongo
+
+# SQLite
+python3 sqlite_check.py
+
+cd ../..

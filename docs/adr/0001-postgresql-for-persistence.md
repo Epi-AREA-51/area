@@ -1,0 +1,27 @@
+# 0001. PostgreSQL for persistence
+
+Date: 2026-11-29
+
+## Status
+
+Proposed.
+
+## Context
+
+The server stores users, encrypted OAuth tokens, workflows, hook state, run history and a job
+queue. The API, hooks and workers write at the same time, from different containers. Saving a
+workflow must be all or nothing, a hook must not start the same run twice, and deleting a user
+must remove all their data. Compared: PostgreSQL 18, MongoDB 8, SQLite 3
+([details](../tech-selection/persistence.md)).
+
+## Decision
+
+PostgreSQL 18 is the only database, job queue included (`FOR UPDATE SKIP LOCKED`).
+
+## Consequences
+
+- Foreign keys reject broken workflows and cascade user deletion, `ON CONFLICT DO NOTHING` stops
+  duplicate runs, and workers never take the same job.
+- One more container to run, secure and back up.
+- Schema changes need a migration tool, chosen with the back-end (#2).
+- If ENG-ASYNC is selected, the queue may move to a dedicated broker.
