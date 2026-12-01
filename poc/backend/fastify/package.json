@@ -1,0 +1,26 @@
+{
+  "name": "spike-fastify",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --disable-warning=ExperimentalWarning dist/main.js",
+    "start:dev": "tsx watch src/main.ts",
+    "test": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/swagger": "9.9.5",
+    "@fastify/swagger-ui": "6.1.5",
+    "better-auth": "1.7.28",
+    "fastify": "5.12.8",
+    "fastify-plugin": "^5.1.0",
+    "fastify-type-provider-zod": "7.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}
