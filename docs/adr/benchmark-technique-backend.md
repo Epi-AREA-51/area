@@ -30,47 +30,6 @@ The options are compared on what the subject makes decisive, security included:
 - **Tests**: unit and end-to-end tests, mocking of external services.
 - **Operations**: image size, memory, startup time, health and observability.
 
-## Architecture style
-
-Chosen: a modular monolith run as two processes (API and worker, same code, same image), into which services and node types plug in as plugins (microkernel).
-
-| Option | Principle | Strengths for AREA | Limits for AREA |
-| --- | --- | --- | --- |
-| Monolith, one process | API, hooks and executions in the same process | The simplest to run, debug and test | A slow hook or a crash takes down the API; no separate scaling |
-| Modular monolith, two processes | One codebase split into business modules, run in the `api` or `worker` role | Isolated failures; workers can be multiplied without code changes; one repository, one build | Module boundaries must be enforced by convention and review |
-| Microkernel (plugin catalogue) | A minimal core (engine, auth, validation) and connectors plugged in through a registry, which forms the catalogue | One connector per member; add a service without touching the core (ENG-EXT); served catalogue generated from the registry | Describes how the backend is extended, not how it runs: to combine with a deployment style; a faulty connector shares the core's process |
-| Microservices | One service per domain (auth, catalogue, workflows, engine), or even per connector | Maximum isolation; independently deployable services | Inter-service contracts, internal auth, distributed data, distributed tracing: a lot of infrastructure for little value at this scale |
-| Event-driven (message bus) | Each node consumes and emits events on Kafka or RabbitMQ | Strong decoupling, replayability | Execution order and condition to rebuild on top of the bus; hard to debug |
-| Serverless (functions) | One function per connector or per step, triggered by a cloud cron | Automatic scaling | Incompatible with a reproducible Docker Compose build; dependency on a cloud provider |
-
-### Why this choice
-
-- **It addresses the project's real risk.** What can break AREA is a slow workflow or a stuck hook that blocks the API. With two processes, the worker can slow down or restart without the clients noticing. A single-process monolith does not protect against that.
-- **It stays simple to run.** One repository, one build, one image: `docker compose up` is enough, as the subject requires. Microservices would add inter-service contracts, internal auth and distributed tracing, infrastructure work that brings nothing at this scale.
-- **It makes teamwork easier.** With domain modules and plugin extensions, everyone adds a service or a node type in their own package, without touching the engine or anyone else's code.
-- **It keeps a way out.** The worker can be replicated as is if load grows, and a module with clean boundaries can later become a separate service if a measurement justifies it.
-- **It follows the subject without over-reading it.** The subject imposes a boundary between clients and server, not a split of the server, and accepts an architecture that does not follow the historical three-container layout.
-
-## Internal code organization
-
-The code is split into domain modules, with ports (interfaces) only where an external dependency can change: connectors, job queue, encryption. This is what the subject expects at the final delivery — business logic isolated behind abstractions — without the ceremony of a full clean architecture.
-
-| Option | Principle | Strengths | Limits | Verdict |
-| --- | --- | --- | --- | --- |
-| Technical layers | Controllers → services → data access, all domains mixed | Standard, quick to start | Business logic tied to external libraries and SDKs; every layer mixes all domains | Rejected |
-| Domain modules | One module per domain: auth, connections, catalogue, workflows, engine, hooks | Work split by domain, few Git conflicts; maps to NestJS modules | Without import rules, modules end up all calling each other | Chosen |
-| Hexagonal (ports and adapters) | The core only sees interfaces; job queue and third-party services are adapters | Engine testable without network or infrastructure; changing a library does not touch the business logic | More files and indirection | Chosen, targeted |
-| Full clean architecture | Entities, use cases, interfaces, frameworks; one class per use case | Maximum rigor | A lot of ceremony for a few weeks of project | Rejected |
-
-*[Diagram not exported: internal organization · modules, ports and adapters]*
-
-Controllers and job processors call the domain; the job queue, the connectors and encryption implement its ports. The engine is therefore tested with fake adapters, without network.
-
-Import rules checked in CI (e.g. dependency-cruiser or ESLint rules):
-
-- The engine and workflows import no infrastructure library and no third-party SDK.
-- A plugin depends only on `@area/plugin-sdk`: it cannot import the engine.
-- Controllers carry no business rule.
 
 ## Catalogue: services and node types as plugins
 
@@ -140,13 +99,6 @@ The worker schedules the hooks and executes the workflows from a job queue. The 
 
 Each hook keeps a cursor (last identifier or timestamp seen) and each event a unique external key for that hook: an event already seen never starts a workflow again, even after a restart. An event detected but not yet executed keeps a "pending" status, and a periodic sweep puts it back in the queue.
 
-### Workflow execution
-
-- One job per execution: the worker walks the nodes in order, the condition picks one of the two branches, and every executed node is traced with its inputs, outputs and errors (this is what the mobile client displays).
-- `{{ trigger.subject }}` substitution by an in-house resolver: regular expression + path lookup in a dictionary, without `eval` or a template engine with logic. References are checked on save against the keys declared by each node type.
-- Missing value at runtime: the node fails with an explicit error, without silently substituting an empty string.
-- Per-node retries with exponential backoff; a reaction that already succeeded is not replayed (basis for ENG-RETRY).
-
 ## Authentication and delegated access
 
 Better Auth is chosen: it covers email and password sign-up, OIDC sign-in, account linking and OAuth token refresh, which avoids rewriting these sensitive building blocks.
@@ -183,16 +135,11 @@ Chosen stack: a modular monolith run as two processes, NestJS 12 in TypeScript, 
 
 | Building block | Choice | Alternative |
 | --- | --- | --- |
-| Architecture style | Modular monolith, two processes (API + worker), plugin extensions | — |
-| Code organization | Domain modules + ports (connectors, job queue, encryption) | — |
 | Catalogue (services and node types) | Plugins: one package per extension, registered in the catalogue at startup | List in the core's code |
 | Framework | NestJS 12 (TypeScript) | Fastify 5 |
-| API contract | `@Contract` layer (on top of `@nestjs/swagger`), browsable interface on `/docs`, conformance test in CI | — |
 | Local auth + OIDC | Better Auth | Dedicated building blocks (argon2id, JWT, openid-client) |
 | Delegated tokens | Managed by Better Auth, encrypted at rest | — |
-| Data substitution | In-house path resolver | — |
 | Deployment | Docker Compose, one image for API and worker | — |
-| Persistence | PostgreSQL 18, chosen by the group (out of scope for this document) | — |
 | Package manager | pnpm (workspaces in the monorepo) | npm |
 
 Decisive argument: TypeScript end to end. The types generated from the OpenAPI are shared with the clients written in TypeScript, and the JavaScript / TypeScript ecosystem offers the most official SDKs for third-party services.
