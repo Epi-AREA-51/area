@@ -4,10 +4,12 @@ cd poc/persistence
 # PostgreSQL
 podman run -d --rm --name pg -e POSTGRES_PASSWORD=pw postgres:18
 podman exec -i pg psql -U postgres < postgres.sql
-podman exec -it pg psql -U postgres                           # terminal 1
+                           # terminal 1
+podman exec -it pg psql -U postgres
   CREATE TABLE jobs (id int PRIMARY KEY); INSERT INTO jobs VALUES (1), (2);
   BEGIN; SELECT id FROM jobs LIMIT 1 FOR UPDATE SKIP LOCKED;
-podman exec -it pg psql -U postgres                           # terminal 2, while terminal 1 is still open
+                           # terminal 2
+podman exec -it pg psql -U postgres
   BEGIN; SELECT id FROM jobs LIMIT 1 FOR UPDATE SKIP LOCKED;
 podman rm -f pg
 
