@@ -11,7 +11,6 @@ declare module 'fastify' {
 }
 
 export async function buildApp() {
-  
   const app = Fastify({ logger: true }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
