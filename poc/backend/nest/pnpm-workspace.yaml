@@ -1,0 +1,3 @@
+# @scarf/scarf (télémétrie de swagger-ui) est volontairement bloqué.
+allowBuilds:
+  '@scarf/scarf': false

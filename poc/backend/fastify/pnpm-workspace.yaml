@@ -1,0 +1,3 @@
+# esbuild (utilisé par tsx) a besoin de son script d'installation.
+allowBuilds:
+  esbuild: true
