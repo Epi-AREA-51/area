@@ -16,7 +16,9 @@ must remove all their data. Compared: PostgreSQL 18, MongoDB 8, SQLite 3
 
 ## Decision
 
-PostgreSQL 18 is the only database, job queue included (`FOR UPDATE SKIP LOCKED`).
+PostgreSQL 19 is the only database, job queue included (`FOR UPDATE SKIP LOCKED`). The
+comparison ran on 18. On 2026-12-09 the same checks gave the same results on 19.0, the latest
+release.
 
 ## Consequences
 

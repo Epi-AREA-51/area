@@ -2,8 +2,9 @@
 
 **Status:** proposed, 2026-11-29. ADR [0001](../adr/0001-postgresql-for-persistence.md).
 
-**Choice: PostgreSQL 18**, one database for users, encrypted tokens, workflows, hook state, run
-history and the job queue.
+**Choice: PostgreSQL 19**, one database for users, encrypted tokens, workflows, hook state, run
+history and the job queue. Compared on 18; the PostgreSQL checks below give the same output on
+19.0 (2026-12-09).
 
 ## Comparison
 
@@ -23,7 +24,8 @@ stores ciphertext.
 
 ## Measurements
 
-Run by hand on 2026-11-29, commands in [`notes.txt`](../../notes.txt).
+Run by hand on 2026-11-29 on PostgreSQL 18, commands in [`notes.txt`](../../notes.txt). The
+PostgreSQL rows were run again on 19.0 on 2026-12-09, with the same results.
 
 | Check | Result |
 | --- | --- |
