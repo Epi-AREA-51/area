@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
+jobs:
+  node:
+    name: ${{ matrix.app }}
+    if: vars.SOURCE_REPOSITORY != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [server, web]
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/commit-status
+        with:
+          context: ci/${{ matrix.app }}
+          state: pending
+          repository: ${{ vars.SOURCE_REPOSITORY }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        id: pnpm
+        run: |
+          npm install --global corepack@0.37.0
+          corepack enable
+          echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6.1.0
+        with:
+          path: ${{ steps.pnpm.outputs.store }}
+          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter ${{ matrix.app }}
+
+      - name: Lint
+        run: pnpm --filter ${{ matrix.app }} lint
+
+      - name: Test
+        run: pnpm --filter ${{ matrix.app }} test
+
+      - name: Build
+        run: pnpm --filter ${{ matrix.app }} build
+
+      - if: always()
+        uses: ./.github/actions/commit-status
+        with:
+          context: ci/${{ matrix.app }}
+          state: ${{ job.status }}
+          repository: ${{ vars.SOURCE_REPOSITORY }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+
+  mobile:
+    if: vars.SOURCE_REPOSITORY != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/commit-status
+        with:
+          context: ci/mobile
+          state: pending
+          repository: ${{ vars.SOURCE_REPOSITORY }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+          cache-dependency-path: mobile/android/**/*.gradle.kts
+
+      - name: Set up Flutter
+        run: |
+          version=$(sed -n 's/^ARG FLUTTER=//p' Dockerfile)
+          sha256=$(sed -n 's/^ARG FLUTTER_SHA256=//p' Dockerfile)
+          curl -fsSLo "$RUNNER_TEMP/flutter.tar.xz" \
+            "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${version}-stable.tar.xz"
+          echo "$sha256  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Install
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+
+      - name: Lint
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build
+        run: flutter build apk --release --target-platform android-arm64
+
+      - if: always()
+        uses: ./.github/actions/commit-status
+        with:
+          context: ci/mobile
+          state: ${{ job.status }}
+          repository: ${{ vars.SOURCE_REPOSITORY }}
+          token: ${{ secrets.SOURCE_TOKEN }}
