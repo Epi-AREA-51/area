@@ -33,6 +33,9 @@ Image tags are pinned to the patch version, so a build only changes when this re
 | `rxjs` | ^7.8.2 | runtime | Peer of NestJS: interceptors and streams | Apache-2.0 |
 | `typescript` | ~7.0.2 | build | Compiler | Apache-2.0 |
 | `@types/node` | ^26.6.11 | build | Node.js types, same major as the runtime | MIT |
+| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
+| `oxlint-tsgolint` | ^7.0.2009 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
+| `vitest` | ^5.1.2 | build | Test runner, handles NestJS decorators without extra setup | MIT |
 
 ## Web client (`web/`)
 
@@ -43,6 +46,9 @@ Image tags are pinned to the patch version, so a build only changes when this re
 | `@vitejs/plugin-react` | ^6.3.1 | build | JSX and fast refresh for Vite | MIT |
 | `typescript` | ~7.0.2 | build | Type checking before the build | Apache-2.0 |
 | `@types/react`, `@types/react-dom` | ^19.3.3, ^19.3.0 | build | React types | MIT |
+| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
+| `oxlint-tsgolint` | ^7.0.2009 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
+| `vitest` | ^5.1.2 | build | Test runner, reuses the Vite configuration | MIT |
 
 ## Android client (`mobile/`)
 
@@ -54,6 +60,21 @@ Dart packages, locked by `mobile/pubspec.lock`.
 | `material_ui` | ^1.13.0 | runtime | Material widgets, a package of their own that `flutter create` adds | BSD-3-Clause |
 | `flutter_test` | Flutter SDK | build | Widget tests | BSD-3-Clause |
 | `flutter_lints` | ^6.0.0 | build | Rules for `flutter analyze` | BSD-3-Clause |
+
+## Continuous integration (`.github/`)
+
+Runs on the mirror ([docs/ci.md](ci.md)). Action versions are pinned to the release.
+
+| What | Version | Why | License |
+| --- | --- | --- | --- |
+| GitHub runner `ubuntu-24.04` | 24.04 | Fixed image rather than `ubuntu-latest`, so an image change is a commit | n/a |
+| `actions/checkout` | v7.0.1 | Checks out the commit under test | MIT |
+| `actions/setup-node` | v7.2.0 | Node.js, same version as the images | MIT |
+| `actions/cache` | v6.1.0 | Keeps the pnpm store between runs | MIT |
+| `actions/setup-java` | v6.3.0 | JDK for Gradle, same version as the mobile image, and the Gradle cache | MIT |
+
+Flutter in CI is the version and checksum set in `mobile/Dockerfile`, so both builds always use
+the same one.
 
 ## Version policy
 

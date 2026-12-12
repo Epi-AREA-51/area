@@ -48,10 +48,32 @@ dependency version. To run the whole product, see the [README](README.md).
 - Summary in the imperative, lower case, no final period: `feat(server): validate workflow structure on save`.
 - One change per commit. Commit as yourself: the history is used to assess each member's work.
 
+## Checks
+
+Every push runs the CI: lint, tests and build of `server`, `web` and `mobile`. The team has no
+admin rights on the Epitech repository, so the workflows run on a public mirror the team owns,
+<https://github.com/Epi-AREA-51/area>. It copies every branch and tag from the Epitech repository, usually within 5 to 15
+minutes of a push. The results come back to the Epitech commit as three statuses, `ci/server`,
+`ci/web` and `ci/mobile`, shown on the pull request. **Details** opens the log on the mirror.
+
+- A pull request with a red or missing status is not merged. The reviewer checks the three
+  statuses before approving.
+- Never push to the mirror: each sync overwrites it with the Epitech repository.
+- Run the same checks before pushing, from the root:
+
+  ```sh
+  pnpm -r lint && pnpm -r test && pnpm -r build
+  (cd mobile && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test)
+  ```
+
+- Lint rules: `server/.oxlintrc.json`, `web/.oxlintrc.json`, `mobile/analysis_options.yaml`.
+  Tests: `*.test.ts` and `*.test.tsx` next to the code they test, and `mobile/test/`.
+- How the mirror is set up and maintained: [docs/ci.md](docs/ci.md).
+
 ## Pull requests
 
 - Link the issue with `Closes #N` in the description.
-- One approval from another member before merging. The author merges.
+- One approval from another member before merging, with the three checks green. The author merges.
 - Squash and merge, with the pull request title written as a commit message (the squash commit
   takes it). Delete the branch after the merge.
 - Never force-push to `main`.
