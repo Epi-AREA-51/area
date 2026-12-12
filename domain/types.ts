@@ -15,3 +15,7 @@ export type Link = {
   readonly to: string;
 };
 
+
+// Keys published by each NodeType, by NodeType key,
+// e.g. "github.pr_opened" -> ["title", "url", "author", "base", "number"].
+export type PublishedKeys = ReadonlyMap<string, readonly string[]>;

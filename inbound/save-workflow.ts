@@ -1,8 +1,9 @@
-// Inbound port SaveWorkflow: called by the api when the user clicks "Save".
+// Inbound port SaveWorkflow (#21, #24): called by the api when the user clicks "Save".
 // An invalid workflow is never saved; its errors go back to the builder.
 import type { ValidationError } from "../domain/errors.ts";
 import { Workflow, type WorkflowProps } from "../domain/workflow.ts";
 import type { WorkflowRepository } from "../outbound/workflow-repository.ts";
+import type { NodeTypeCatalog } from "../outbound/node-type-catalog.ts";
 
 export type SaveWorkflowResult =
   | { readonly ok: true }
@@ -10,14 +11,18 @@ export type SaveWorkflowResult =
 
 export class SaveWorkflow {
   private readonly repository: WorkflowRepository;
+  private readonly catalog: NodeTypeCatalog;
 
-  constructor(repository: WorkflowRepository) {
+  constructor(repository: WorkflowRepository, catalog: NodeTypeCatalog) {
     this.repository = repository;
+    this.catalog = catalog;
   }
 
   async execute(props: WorkflowProps): Promise<SaveWorkflowResult> {
     const workflow = new Workflow(props);
-    const errors = workflow.validate();
+    const types = [...new Set(workflow.nodes.map((node) => node.type))];
+    const publishedKeys = await this.catalog.publishedKeysOf(types);
+    const errors = [...workflow.validate(), ...workflow.checkReferences(publishedKeys)];
     if (errors.length > 0) {
       return { ok: false, errors };
     }

@@ -1,7 +1,8 @@
 // Workflow: aggregate root holding its Nodes and Links (docs/data-model.md).
 // Nodes and Links cannot see each other, so the root checks their invariants.
-import type { Link, Node } from "./types.ts";
+import type { Link, Node, PublishedKeys } from "./types.ts";
 import type { ValidationError } from "./errors.ts";
+import { findReferences } from "./references.ts";
 
 export type WorkflowProps = {
   readonly name: string;
@@ -28,6 +29,37 @@ export class Workflow implements WorkflowProps {
       ...this.linksToUnknownNodes(),
       ...this.duplicateLinks(),
     ];
+  }
+
+  //  every {{ node.key }} in the parameters must name
+  // an existing node whose type publishes that key. The keys come in as data
+  // (SaveWorkflow reads them from the NodeTypeCatalog port), so the root stays pure.
+  checkReferences(publishedKeys: PublishedKeys): ValidationError[] {
+    const errors: ValidationError[] = [];
+    for (const node of this.nodes) {
+      if (!publishedKeys.has(node.type)) {
+        errors.push({ code: "UNKNOWN_NODE_TYPE", node: node.name });
+      }
+      for (const value of Object.values(node.params)) {
+        const { references, invalid } = findReferences(value);
+        for (const _raw of invalid) {
+          errors.push({ code: "INVALID_REFERENCE", node: node.name });
+        }
+        for (const reference of references) {
+          const target = this.nodes.find((other) => other.name === reference.node);
+          if (target === undefined) {
+            errors.push({ code: "UNDECLARED_REFERENCE", node: node.name });
+            continue;
+          }
+          const keys = publishedKeys.get(target.type);
+          // Unknown type: already reported on the target node itself.
+          if (keys !== undefined && !keys.includes(reference.key)) {
+            errors.push({ code: "UNDECLARED_KEY", node: node.name });
+          }
+        }
+      }
+    }
+    return errors;
   }
 
   // Two nodes of the same workflow never share a name. One error per name.
