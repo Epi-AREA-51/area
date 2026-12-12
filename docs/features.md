@@ -1,0 +1,149 @@
+# Additional features (#5)
+
+**Status:** selected at M1. The selection may still change at M2 (#84) and is frozen afterwards.
+Criteria are quoted from `area-additional_features.pdf` (v6.4.0). Architecture:
+[ADR-004](adr/004-area-server-architecture.md), data: [data-model.md](data-model.md).
+
+## Selection
+
+| Id | Topic | Difficulty | Issue | Owner | State on 2026-12-12 |
+| --- | --- | --- | --- | --- | --- |
+| ENG-TEMPLATES | Shareable templates | 3 | #96 | TBD | Not started |
+| SYS-OBS | Observability | 3 | #106 | TBD | Designed: Run and NodeRun in the data model |
+| SEC-AUTH | Authentication hardening | 2 | #97 | TBD | Designed: Better Auth chosen |
+| ENG-EXT | Extensible connectors | 2 | #94 | TBD | Designed: plugins and registry |
+| SEC-CRYPTO | Encryption at rest | 2 | #98 | TBD | Designed: tokens encrypted by Auth |
+| SYS-SECRETS | Secrets management | 1 | #108 | TBD | Started: settings come from the environment |
+| SYS-HEALTH | Health checks | 1 | #104 | TBD | Started: `/health` and Compose health checks |
+| **Total** | | **14** | | | |
+
+- **Points:** the subject asks for at least 2 × 4 members = 8. The selection takes 14, so one
+  feature can fail without dropping below the minimum.
+- **Domains:** software engineering 5, systems 5, security 4.
+- **M2:** at least a third of the points (5) must show observable progress. The shortest path is
+  SYS-HEALTH, SYS-SECRETS, ENG-EXT and SEC-CRYPTO (6 points), which the MVP needs anyway: a
+  stack to check, secrets to configure, connectors to add and tokens to store.
+- **Security evidence:** SEC-AUTH and SEC-CRYPTO each get an evidence note following
+  `area-security_evidence.pdf` (#47), in `docs/security/`.
+
+## Why these
+
+The product stores other people's access to their GitHub, Discord and Gmail accounts and acts
+with it while nobody watches. The selection follows that risk:
+
+- **Who may log in, and what a stolen database gives away:** SEC-AUTH and SEC-CRYPTO.
+- **What leaks through the repository, images and logs:** SYS-SECRETS.
+- **What happened while nobody watched, and what is broken now:** SYS-OBS and SYS-HEALTH.
+- **Growing to 5 services without touching the engine:** ENG-EXT.
+- **Sharing a workflow without sharing the account behind it:** ENG-TEMPLATES, which tests that
+  the data model really keeps workflows apart from credentials.
+
+These are the parts of a real product that are easiest to get wrong and hardest to see from the
+outside, which is what we want to practise.
+
+## Acceptance criteria and where to observe them
+
+"Where" is the plan until the feature is built. Each row becomes a command or a screen the
+evaluator can run.
+
+### ENG-TEMPLATES: Shareable templates (3)
+
+**Need:** share an automation without sharing the accounts it uses.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| Export from the web client as one portable file with no credentials or tokens | Export a workflow, `grep` the file for the user's tokens | Web: workflow page. Server: export use case |
+| Another user imports it and binds it to their own subscriptions | Second account imports the file and picks its own connections | Web: import screen |
+| A missing subscription is reported by name, nothing is created | Import with no Discord connection: the error names Discord, the workflow count is unchanged | Server: import use case, one transaction |
+| A tampered or invalid definition is rejected, nothing is created | Edit one value and break the structure, import both | Server: schema check, then the same validator as on save (#21) |
+| The format is documented and versioned, with a policy for older versions | Read the format page | `docs/template-format.md` |
+
+The file holds node types, parameters and links, and the services it needs, never a connection
+id. Open: whether "tampered" covers a file that is still valid after the edit, which would need a
+signature by the server.
+
+### SYS-OBS: Observability (3)
+
+**Need:** understand a run after it happened, and see the product's behaviour over time.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| Every run writes a record: AREA, user, timing, nodes with inputs and outputs, outcome | Run the MVP workflow, read its record | Run and NodeRun, saved by `RunRepository` |
+| Finished runs are never rewritten, and the enforcement is explained | Try to update a finished run in SQL and see it refused | PostgreSQL rule or trigger, on top of the append-only repository |
+| Run count, failure rate and duration over HTTP, readable by a market tool | `curl /metrics` | Prometheus format, computed from the run table |
+| A provisioned dashboard comes up with the stack, filled after a few runs | `docker compose up`, open Grafana | Prometheus and Grafana in `compose.yaml`, dashboard as a file |
+| From the web client alone: how much it ran over a period, which AREA fails most | Open the statistics page | Web: history and statistics |
+| History, metrics and web views read one single store | Show that `/metrics` and the pages query the run table | Observability module, read only (ADR-004) |
+
+Metrics are computed from the run table, not kept as separate counters, so the store stays single.
+
+### SEC-AUTH: Authentication hardening (2)
+
+**Need:** nobody abuses the login callback, and password guessing meets resistance and leaves
+evidence.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| Redirect targets follow an exact allow list, with who controls it; a close but wrong target is rejected | Login with `redirect=https://area.example.evil` | Better Auth configuration, list in the environment |
+| An unsolicited or replayed callback is rejected, and we explain what differs | Replay a captured callback URL | OAuth `state`, single use and bound to the session |
+| Authorization code interception is mitigated, mechanism and limits explained | Exchange a stolen code without the verifier | PKCE |
+| The same protections hold on the mobile login | Same attacks from the Android app | Flutter login flow with PKCE |
+| Registration and login are rate limited, limits documented | Read the limits | Server configuration, documented in the evidence note |
+| Over the limit: dedicated status and retry signal, with the attack loop used before | Rerun the loop | `429` with `Retry-After` |
+| A legitimate user is never locked out for good, recovery stated | Wait for the window, log in | Time windows, no permanent lock |
+| Limited attempts logged with address and time, never the password; two attack indicators documented | Read the log after the loop | Server logs, evidence note |
+
+### ENG-EXT: Extensible connectors (2)
+
+**Need:** a new integration does not mean rewriting the engine.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| Nodes follow one documented interface covering validation and execution | Read the interface | `@area/plugin-sdk` ([benchmark](adr/benchmark-technique-backend.md)) |
+| Node types register at startup, apart from execution logic, no dynamic loading of third-party code | Read the loader | Plugins compiled in the image, registry filled at startup |
+| Adding the last node type did not change the engine | `git show --stat` on that commit | Only the plugin and its registration change |
+| `HOWTOCONTRIBUTE.md` has a procedure, and a trivial node is added from it at the defense | Follow the procedure live | `HOWTOCONTRIBUTE.md` |
+| A new component appears in `about.json` with no second catalogue and no change to the payload shape | `curl` the discovery endpoint before and after | Discovery endpoint (#41), read from the registry |
+
+### SEC-CRYPTO: Encryption at rest (2)
+
+**Need:** if an attacker gets the database, the dump reveals as little as possible.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| What a dump exposed before encryption, and which data is sensitive | `pg_dump` before, kept in the evidence note | `docs/security/SEC-CRYPTO.md` |
+| Third-party tokens encrypted with an authenticated cipher, ciphertext visible in the database | `SELECT` the token column | Auth module, `ServiceConnection` |
+| The key lives outside the source, the repository and the database, provisioning documented | Show where the key comes from | Environment variable, listed in `.env.example` |
+| No token, clear or encrypted, in the logs of a full run | Run the MVP workflow, `grep` the logs | Every service's logs |
+| Key rotation documented, including data under the old key | Read the procedure | Evidence note |
+| One altered byte is detected and the token refused | Edit one byte in SQL, run the workflow | Decryption fails on the authentication tag, the node fails with a clear error |
+
+Better Auth can encrypt OAuth tokens (`encryptOAuthTokens`). Before relying on it, we check that
+its cipher is authenticated and that a tampered token is refused, not silently used.
+
+### SYS-SECRETS: Secrets management (1)
+
+**Need:** prove that secrets do not leak through source, images or logs.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| Secret scan over content and history is clean, or each old secret is documented as revoked | Run the scanner on the whole history | CI, and the command in `HOWTOCONTRIBUTE.md` |
+| A complete `.env.example` documents every variable with a harmless placeholder | Read the file | `.env.example` at the root |
+| A fresh clone configured from the example starts a running product | Clone, copy, `docker compose up` | README |
+| Secrets reach containers through the environment, never committed files or baked images | Inspect the images | `compose.yaml`, Dockerfiles |
+| No secret in any service log | `docker compose logs`, `grep` a full run | All services |
+
+### SYS-HEALTH: Health checks (1)
+
+**Need:** say which dependency is failing.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| A machine-readable endpoint reports each dependency: database, auth providers, what runs the hooks | `curl /health` | Server: `/health` (today it only answers `ok`) |
+| A required dependency down turns the answer into a failing status | Status code with the database down | `503` |
+| The evaluator stops the database and sees it named | `docker compose stop db`, `curl /health` | Same endpoint |
+| Bounded checks: answer within one second even when a dependency hangs | Time the call with a hung dependency | Checks run in parallel, each with its own timeout |
+| No secret, connection string or stack trace exposed | Read the failing answer | Same endpoint |
+
+The Compose health check of `api` keeps testing that the process answers. If it used this
+endpoint, a GitHub outage would mark the server unhealthy.
