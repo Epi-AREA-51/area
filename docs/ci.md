@@ -21,8 +21,13 @@ Epitech repository ──(every 5 min: Mirror workflow)──▶ mirror ──(p
    `failure` or `error` when it ends (`.github/actions/commit-status`). The status shows on every
    Epitech pull request whose head is that commit, and **Details** links to the run on the mirror.
 
-Both workflows run only where `SOURCE_REPOSITORY` is set, so they do nothing in the Epitech
-repository itself.
+Both workflows run only where `SOURCE_REPOSITORY` is set. In the Epitech repository they are also
+disabled, so they leave no skipped runs or checks there:
+
+```sh
+gh workflow disable CI --repo EpitechPGE3-2026/G-YEP-500-PAR-5-1-area-21
+gh workflow disable Mirror --repo EpitechPGE3-2026/G-YEP-500-PAR-5-1-area-21
+```
 
 ## Credentials
 
@@ -76,7 +81,11 @@ From a clone of the Epitech repository, with `gh` logged in as an owner of the t
    gh run watch --repo "$MIRROR"
    ```
 
-5. Add every member to the organization, so all of them can read the logs and re-run jobs.
+5. Add every member to the organization with write access to the mirror, so all of them can read
+   the logs and re-run jobs.
+6. Once the workflows are on the Epitech `main`, set it back as the mirror's default branch
+   (`gh repo edit "$MIRROR" --default-branch main`) and disable both workflows in the Epitech
+   repository (see above).
 
 ## Maintenance
 
