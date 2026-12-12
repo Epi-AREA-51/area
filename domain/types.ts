@@ -19,3 +19,9 @@ export type Link = {
 // Keys published by each NodeType, by NodeType key,
 // e.g. "github.pr_opened" -> ["title", "url", "author", "base", "number"].
 export type PublishedKeys = ReadonlyMap<string, readonly string[]>;
+
+// Values published by the nodes already run, by node name (#26),
+// e.g. "trigger" -> { title: "Fix login", url: "https://...", number: 1 }.
+// Flat keys: no objects or arrays.
+export type PublishedValue = string | number | boolean;
+export type PublishedValues = ReadonlyMap<string, Readonly<Record<string, PublishedValue>>>;
