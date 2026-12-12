@@ -1,0 +1,83 @@
+# Dependencies
+
+Every dependency the product builds or runs with, why it is there, and how it is updated. A pull
+request that adds, removes or upgrades one updates this file in the same commit.
+
+Versions checked on 2026-12-12.
+
+## Toolchain and images
+
+Image tags are pinned to the patch version, so a build only changes when this repository does.
+
+| What | Version | Used by | Why | License |
+| --- | --- | --- | --- | --- |
+| Node.js (`node:*-slim`) | 26.14.0 | `server`, `web` build | Current LTS. Debian slim rather than Alpine: native modules get glibc | MIT |
+| pnpm | 12.28.0 | `server`, `web` | Workspace package manager, pinned by `packageManager` in `package.json` | MIT |
+| corepack | 0.37.0 | `server`, `web` build | Installs the pnpm version from `packageManager`. Node 25 and later no longer ship it | MIT |
+| PostgreSQL (`postgres`) | 19.0 | `db` | Only database ([ADR 0001](adr/0001-postgresql-for-persistence.md)) | PostgreSQL |
+| nginx (`nginxinc/nginx-unprivileged`) | 1.31.7-alpine | `web` | Serves the built client, `/api` and the APK, as a non-root user | BSD-2-Clause |
+| Eclipse Temurin JDK (`eclipse-temurin:*-jdk-noble`) | 25.0.5.1_2 | `mobile` build | Runs Gradle. Current Java LTS | GPL-2.0 with Classpath Exception |
+| Flutter SDK | 3.50.3 (Dart 3.14.3) | `mobile` build | Builds the APK ([ADR 0003](adr/0003-flutter-for-android.md)). No image ships this version, so the archive is downloaded and checked against its SHA-256 | BSD-3-Clause |
+| Android command-line tools | 22.0 (build 15859902) | `mobile` build | `sdkmanager`, which installs the SDK parts below. Checked against its SHA-1. Not 24.0: from 23.0 on, `sdkmanager` downloads the unpinned latest Android CLI at each run and sends usage data | Android SDK License |
+| Android SDK platform, build tools, NDK | read from Flutter (API 36, NDK 28.2) | `mobile` build | The versions Flutter's Gradle plugin asks for, installed in their own layer so a code change does not download them again | Android SDK License |
+| Gradle, Android Gradle plugin, Kotlin | 9.5.0, 9.3.1, 2.4.20 | `mobile` build | Set in `mobile/android/`. The newest versions Flutter 3.50 supports, behind Gradle 9.9.4, AGP 9.5.3 and Kotlin 2.5.0 | Apache-2.0 |
+| Alpine (`alpine`) | 3.25.0 | `mobile` | Smallest image able to copy the APK into the shared volume | per package |
+
+## Server (`server/`)
+
+| Package | Range | Kind | Why | License |
+| --- | --- | --- | --- | --- |
+| `@nestjs/core`, `@nestjs/common` | ^12.6.3 | runtime | Framework: modules and dependency injection ([backend benchmark](adr/benchmark-technique-backend.md)) | MIT |
+| `@nestjs/platform-express` | ^12.6.3 | runtime | HTTP adapter used by NestJS, the one the spike ran on | MIT |
+| `reflect-metadata` | ^0.2.2 | runtime | Peer of NestJS: reads decorator metadata for dependency injection | Apache-2.0 |
+| `rxjs` | ^7.8.2 | runtime | Peer of NestJS: interceptors and streams | Apache-2.0 |
+| `typescript` | ~7.0.2 | build | Compiler | Apache-2.0 |
+| `@types/node` | ^26.6.11 | build | Node.js types, same major as the runtime | MIT |
+
+## Web client (`web/`)
+
+| Package | Range | Kind | Why | License |
+| --- | --- | --- | --- | --- |
+| `react`, `react-dom` | ^19.3.1 | runtime | UI library ([ADR 0002](adr/0002-react-and-expo-for-clients.md)) | MIT |
+| `vite` | ^8.4.2 | build | Dev server and production bundler | MIT |
+| `@vitejs/plugin-react` | ^6.3.1 | build | JSX and fast refresh for Vite | MIT |
+| `typescript` | ~7.0.2 | build | Type checking before the build | Apache-2.0 |
+| `@types/react`, `@types/react-dom` | ^19.3.3, ^19.3.0 | build | React types | MIT |
+
+## Android client (`mobile/`)
+
+Dart packages, locked by `mobile/pubspec.lock`.
+
+| Package | Range | Kind | Why | License |
+| --- | --- | --- | --- | --- |
+| `flutter` | Flutter SDK | runtime | UI framework ([ADR 0003](adr/0003-flutter-for-android.md)) | BSD-3-Clause |
+| `material_ui` | ^1.13.0 | runtime | Material widgets, a package of their own that `flutter create` adds | BSD-3-Clause |
+| `flutter_test` | Flutter SDK | build | Widget tests | BSD-3-Clause |
+| `flutter_lints` | ^6.0.0 | build | Rules for `flutter analyze` | BSD-3-Clause |
+
+## Version policy
+
+- `pnpm-lock.yaml` and `mobile/pubspec.lock` are the source of truth. Images install with
+  `--frozen-lockfile` and `--enforce-lockfile`, so the build fails instead of resolving a
+  different version.
+- Ranges are `^` for libraries and `~` for TypeScript, whose minor versions can break the build.
+- pnpm refuses a version published less than a day ago (`minimumReleaseAge`), which keeps a
+  hijacked release out of the lockfile.
+- Downloads outside a package manager (Flutter, Android command-line tools) are pinned by version
+  and checked against the checksum their publisher gives.
+- Transitive licenses: 94 production npm packages, all permissive (MIT, ISC, BSD-3-Clause, Apache-2.0,
+  0BSD). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
+
+## Updating
+
+1. `pnpm outdated -r` lists what is behind, and `flutter pub outdated` in `mobile/`.
+2. `pnpm --filter <folder> update --latest <package>`, or `flutter pub upgrade --major-versions`
+   in `mobile/`, then build and run the stack.
+3. Flutter: take the version and `sha256` of the latest stable release from
+   <https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json>, set
+   `FLUTTER` and `FLUTTER_SHA256` in `mobile/Dockerfile`, install the same version locally and
+   run `flutter pub upgrade`. Gradle, AGP and Kotlin follow what `flutter create` generates for
+   that version.
+4. Image tags: compare with the registry, change the tag in the Dockerfile or `compose.yaml`, and
+   rebuild without cache (`docker compose build --no-cache`).
+5. Update the tables above in the same commit.

@@ -6,13 +6,32 @@
 | --- | --- |
 | `server/` | application server |
 | `web/` | web client (React + Vite) |
-| `mobile/` | Android client (React Native + Expo) |
-| `shared/` | code used by both clients: API types, translations |
+| `mobile/` | Android client (Flutter) |
+| `shared/` | files used by more than one app, such as the OpenAPI description |
 | `docs/` | technical documentation, `docs/adr/` for decisions |
 | `decision/` | tech selection recommendation and matrix |
 | `poc/` | throwaway spike code, never imported by the product |
 
 A folder is created by the first pull request that puts code in it.
+
+## Workspace
+
+`server/` and `web/` are one pnpm workspace. Run `corepack enable` once, then `pnpm install` at
+the root: `packageManager` in `package.json` fixes the pnpm version and `pnpm-lock.yaml` every
+dependency version. To run the whole product, see the [README](README.md).
+
+`mobile/` is a Flutter project. Install the Flutter version set by `FLUTTER` in
+`mobile/Dockerfile`, then run `flutter pub get` in `mobile/`.
+
+- Add a dependency with `pnpm --filter <folder> add <package>`, or `flutter pub add <package>` in
+  `mobile/`. Say why in [docs/dependencies.md](docs/dependencies.md), in the same commit.
+- pnpm refuses a package published less than a day ago. Wait, or take the previous version.
+- A new workspace folder, such as `shared/`, is listed in `pnpm-workspace.yaml` and copied by the
+  Dockerfile of each app that uses it.
+- The web client calls the server under `/api`. In the stack nginx forwards it, and
+  `pnpm --filter web dev` forwards it to `localhost:8080`.
+- `docker compose build --build-arg ABIS=android-arm64 mobile` builds the APK for phones only,
+  which is faster than the default that also covers the x86_64 emulator.
 
 ## Branches
 

@@ -3,7 +3,8 @@
 Date: 2026-11-29
 ## Status
 
-Proposed.
+Web part proposed. Android part replaced by Flutter on 2026-12-12, see
+[ADR 0003](0003-flutter-for-android.md).
 
 ## Context
 
