@@ -1,5 +1,5 @@
 // Errors returned when a workflow breaks a rule. Each one points to a node
-// by its name, so the builder can show it on the right node (#21).
+// by its name, so the builder can show it on the right node.
 
 export type ValidationErrorCode =
   | "DUPLICATE_NODE_NAME"

@@ -1,4 +1,4 @@
-// Inbound port SaveWorkflow (#21, #24): called by the api when the user clicks "Save".
+// Inbound port SaveWorkflow: called by the api when the user clicks "Save".
 // An invalid workflow is never saved; its errors go back to the builder.
 import type { ValidationError } from "../domain/errors.ts";
 import { Workflow, type WorkflowProps } from "../domain/workflow.ts";

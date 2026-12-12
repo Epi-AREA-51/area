@@ -1,4 +1,4 @@
-// Finding published-key references such as {{ trigger.url }} in a text (#24, reused by #26).
+// Finding published-key references such as {{ trigger.url }} in a text.
 // Decided: keys are flat (node.key), spaces inside the braces are allowed.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
