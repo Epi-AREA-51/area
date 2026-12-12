@@ -216,7 +216,7 @@ TriggerEvent and NodeRun, never in Node.
 | Tokens are owned by Auth and lent through `CredentialStore` | Admin must never see tokens; the Engine only needs them while running a node | Engine storing tokens |
 | A Node refers to its NodeType by a key; a registry filled at startup maps keys to adapters | Several connector adapters are active at once and the domain must not import any of them (ENG-EXT: a new service is one adapter plus one registration) | The domain choosing the adapter class itself |
 
-The atomic deduplication is a candidate for its own ADR; data ownership will be added to ADR-004
+The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.md); data ownership will be added to ADR-004
 ("Communication between modules").
 
 ## Open decisions
