@@ -1,7 +1,8 @@
 # ADR-004 — AREA server architecture
 
 - **Date:** 2026-11-28
-- **Status:** Proposed (to be validated by the group, Milestone 1)
+- **Status:** Proposed (to be validated by the group, Milestone 2)
+- **Updated:** 2026-12-11, aligned with the [data model](../data-model.md)
 - **Deciders:** AREA team (4 members)
 - **Supersedes:** None
 
@@ -26,7 +27,6 @@ The choice answers two separate questions that combine: **how to split and deplo
 | Team size and duration | 4 people over a few weeks: setup cost must stay low |
 | Engine testability | Test execution without a database or third-party API, in CI |
 | ENG-EXT | A new connector must not modify the engine |
-| AI-NODE | Real and deterministic models swappable by configuration |
 | SYS-OBS | A single store of execution records |
 | Deployment | Reproducible Docker Compose, autonomous hooks |
 | Work split | Clear boundaries to work in parallel and let each member defend their part |
@@ -66,8 +66,7 @@ Onion's rings organize the **direction of dependencies**; they are not security 
 | Port (core interface) | Adapters | Feature served |
 | --- | --- | --- |
 | Node type (Action, REAction) | One adapter per third-party service | ENG-EXT |
-| AI model provider | Real and deterministic, chosen by configuration | AI-NODE |
-| Workflow and run repository | PostgreSQL, or in memory for tests | SYS-OBS, tests |
+| Workflow, event and run repositories | PostgreSQL, or in memory for tests | SYS-OBS, tests |
 | Identity provider and OAuth | One per provider | SEC-AUTH |
 | Trigger (hook) | Polling, webhook | Common base |
 | Inbound API | HTTP controllers described in OpenAPI | Common base |
@@ -78,7 +77,7 @@ We choose a **modular monolith** for splitting, and a **hexagonal architecture**
 
 ```mermaid
 flowchart TB
-    web["Web client (Vue)"] -- HTTP --> api
+    web["Web client (React)"] -- HTTP --> api
     mobile["Mobile client"] -- HTTP --> api
 
     subgraph server["AREA server: modular monolith"]
@@ -110,18 +109,17 @@ flowchart TB
 
     subgraph engine["Engine (hexagon)"]
         inports["Inbound ports: the use cases<br/>SaveWorkflow · EnableWorkflow · RunWorkflow · ListRuns"]
-        domain["Domain (the core)<br/>Entities: Workflow, Node, Run, NodeRun<br/>Rules: validator, key resolver, executor"]
-        outports["Outbound ports: defined by the core<br/>WorkflowRepository · RunRepository · NodeType<br/>ModelProvider · CredentialStore · EventStore"]
+        domain["Domain (the core)<br/>Entities: Workflow, Node, TriggerEvent, Run, NodeRun<br/>Rules: validator, key resolver, executor"]
+        outports["Outbound ports: defined by the core<br/>WorkflowRepository · EventStore · RunRepository<br/>NodeType · CredentialStore"]
         inports --> domain --> outports
     end
 
     pg["PostgreSQL<br/>or in memory"] -- implement --> outports
     conn["Connectors<br/>Gmail, Discord…"] -- implement --> outports
-    model["AI model<br/>real or deterministic"] -- implement --> outports
     tokens["Tokens<br/>encrypted in DB"] -- implement --> outports
 ```
 
-The bottom arrows point up: adapters depend on the ports defined by the core, never the reverse. In tests, PostgreSQL, the connectors and the AI model are replaced by in-memory adapters, without touching the domain.
+The bottom arrows point up: adapters depend on the ports defined by the core, never the reverse. In tests, PostgreSQL and the connectors are replaced by in-memory adapters, without touching the domain.
 
 ### Communication between modules
 
@@ -140,6 +138,19 @@ A module calls another only through its **public interface**, never by reading i
 
 Rejected alternative: letting modules read each other's tables directly. It is faster to write, but it couples modules, exposes tokens to Admin and makes run immutability impossible to guarantee. The rule is checked in code review, or by a linter rule on imports.
 
+### Data ownership
+
+Each piece of data has exactly one module allowed to write it; the others go through that module's interface. Details in the [data model](../data-model.md).
+
+| Data | Owner (only writer) | Readers |
+| --- | --- | --- |
+| Workflow, with its Nodes and Links | Engine, through the Workflow aggregate root | Admin through `ListWorkflows` |
+| TriggerEvent | Engine, through `EventStore` (the worker detects, the Engine records) | Engine |
+| Run, with its NodeRuns | Engine, through the Run aggregate root | Observability (read only), Admin through `ListRuns` |
+| ServiceConnection (OAuth tokens) | Auth | Engine through `CredentialStore`, only while running a node; never Admin |
+| User | Auth | Admin through the Auth public interface |
+| NodeType | Connectors (code, not user data) | Engine |
+
 ## Accepted consequences
 
 **Positive**
@@ -154,5 +165,5 @@ Rejected alternative: letting modules read each other's tables directly. It is f
 
 - More glue code: interfaces, mapping between domain objects and tables.
 - The core must never import an adapter; to be checked in code review (or by a linter rule on imports).
-- The `api` and `worker` processes share the database: concurrency between them (two workers on the same event) must be handled.
+- The `api` and `worker` processes share the database: concurrency between them (two workers on the same event) must be handled. This is answered by ADR-0003 (event deduplication, to be written): recording an event and knowing whether it is new is one atomic operation.
 - Simple modules in classic layers create two styles in the code; the rule must be documented in HOWTOCONTRIBUTE.md.
