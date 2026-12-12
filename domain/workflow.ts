@@ -9,7 +9,8 @@ export type WorkflowProps = {
   readonly links: readonly Link[];
 };
 
-export class Workflow {
+// The root holds the same data as its props, plus the behaviour that guards them.
+export class Workflow implements WorkflowProps {
   readonly name: string;
   readonly nodes: readonly Node[];
   readonly links: readonly Link[];
