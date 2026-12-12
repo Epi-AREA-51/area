@@ -2,6 +2,3 @@ student_resources_AREA/
 .env
 node_modules/
 dist/
-mobile/android/
-mobile/ios/
-mobile/.expo/
