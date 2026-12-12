@@ -1,6 +1,9 @@
 # Tech selection: front-end, web and Android (#1)
 
 **Status:** proposed, 2026-11-30. ADR [0002](../adr/0002-react-and-expo-for-clients.md).
+On 2026-12-12 the team moved the Android client to Flutter and kept React for the web, see
+ADR [0003](../adr/0003-flutter-for-android.md). The comparison below is the record of the first
+choice.
 
 **Choice: React 19 + Vite for the web client, React Native 0.88 + Expo SDK 58 for Android, both
 in TypeScript.** They share the API types generated from the OpenAPI file and the translation
@@ -36,7 +39,8 @@ container:
 Dropped after the spike: **React or Vue on the web, Flutter for Android only.** It keeps Flutter
 where it is strong (lighter APK, built twice as fast), but adds Dart as a second language for a
 team that knows neither, shares no library or translation code between the clients, and stops
-members from moving between them. Build time and APK size weigh less than that.
+members from moving between them. Build time and APK size weigh less than that. Revisited and
+chosen on 2026-12-12 ([ADR 0003](../adr/0003-flutter-for-android.md)).
 
 Not tried: react-native-web, Capacitor, Compose Multiplatform.
 

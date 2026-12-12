@@ -16,7 +16,7 @@ docker compose up --build
 | Web client | <http://localhost:8081>, which forwards `/api/*` to the server |
 | Android APK | <http://localhost:8081/client.apk> |
 
-The first build takes about 10 minutes, mostly for the APK. The `mobile` service copies the APK
+The first build takes about 7 minutes, mostly for the APK. The `mobile` service copies the APK
 for the web client to serve, then exits. The other services keep running.
 
 Settings, read from the environment or from a `.env` file at the root:
