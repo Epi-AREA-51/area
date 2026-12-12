@@ -1,0 +1,12 @@
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!server
+!web
+!mobile
+**/node_modules
+**/dist
+mobile/android
+mobile/ios
+mobile/.expo

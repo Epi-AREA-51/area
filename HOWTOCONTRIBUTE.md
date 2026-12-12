@@ -14,6 +14,23 @@
 
 A folder is created by the first pull request that puts code in it.
 
+## Workspace
+
+`server/`, `web/` and `mobile/` are one pnpm workspace. Run `corepack enable` once, then
+`pnpm install` at the root: `packageManager` in `package.json` fixes the pnpm version and
+`pnpm-lock.yaml` every dependency version. To run the whole product, see the [README](README.md).
+
+- Add a dependency with `pnpm --filter <folder> add <package>`. In `mobile/`, use
+  `pnpm exec expo install <package>` instead, so the version matches the Expo SDK. Say why in
+  [docs/dependencies.md](docs/dependencies.md), in the same commit.
+- pnpm refuses a package published less than a day ago. Wait, or take the previous version.
+- A new workspace folder, such as `shared/`, is listed in `pnpm-workspace.yaml` and copied by the
+  Dockerfile of each app that uses it.
+- The web client calls the server under `/api`. In the stack nginx forwards it, and
+  `pnpm --filter web dev` forwards it to `localhost:8080`.
+- `docker compose build --build-arg ABIS=arm64-v8a mobile` builds the APK for phones only, which
+  is faster than the default that also covers the x86_64 emulator.
+
 ## Branches
 
 `main` only receives pull requests. Name a branch `<type>/<issue>-<topic>`, for example

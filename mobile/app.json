@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "AREA",
+    "slug": "area",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.area.client"
+    }
+  }
+}
