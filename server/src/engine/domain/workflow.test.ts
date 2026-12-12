@@ -5,7 +5,6 @@ import assert from "node:assert/strict";
 import { Workflow } from "./workflow.ts";
 import type { Node, PublishedKeys } from "./types.ts";
 
-// Builds a node with only what these tests look at: its name.
 function node(name: string): Node {
   return { name, type: "test.noop", params: {} };
 }
@@ -82,8 +81,6 @@ describe("Workflow.validate", () => {
   });
 });
 
-// Published-key references (#24). The catalog is passed in as plain data:
-// the domain never asks a port itself.
 describe("Workflow.checkReferences", () => {
   const publishedKeys: PublishedKeys = new Map([
     ["github.pr_opened", ["title", "url"]],

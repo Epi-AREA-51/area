@@ -11,7 +11,6 @@ function node(name: string): Node {
   return { name, type: "test.noop", params: {} };
 }
 
-// The NodeTypes these tests use, with the keys they publish.
 function catalog(): InMemoryNodeTypeCatalog {
   return new InMemoryNodeTypeCatalog({
     "test.noop": [],

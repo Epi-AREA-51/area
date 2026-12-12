@@ -10,7 +10,6 @@ export type WorkflowProps = {
   readonly links: readonly Link[];
 };
 
-// The root holds the same data as its props, plus the behaviour that guards them.
 export class Workflow implements WorkflowProps {
   readonly name: string;
   readonly nodes: readonly Node[];
@@ -22,7 +21,6 @@ export class Workflow implements WorkflowProps {
     this.links = [...props.links];
   }
 
-  // Returns every broken rule; an empty list means the workflow is valid.
   validate(): ValidationError[] {
     return [
       ...this.duplicateNodeNames(),
@@ -31,9 +29,6 @@ export class Workflow implements WorkflowProps {
     ];
   }
 
-  //  every {{ node.key }} in the parameters must name
-  // an existing node whose type publishes that key. The keys come in as data
-  // (SaveWorkflow reads them from the NodeTypeCatalog port), so the root stays pure.
   checkReferences(publishedKeys: PublishedKeys): ValidationError[] {
     const errors: ValidationError[] = [];
     for (const node of this.nodes) {
@@ -52,7 +47,6 @@ export class Workflow implements WorkflowProps {
             continue;
           }
           const keys = publishedKeys.get(target.type);
-          // Unknown type: already reported on the target node itself.
           if (keys !== undefined && !keys.includes(reference.key)) {
             errors.push({ code: "UNDECLARED_KEY", node: node.name });
           }
@@ -62,7 +56,6 @@ export class Workflow implements WorkflowProps {
     return errors;
   }
 
-  // Two nodes of the same workflow never share a name. One error per name.
   private duplicateNodeNames(): ValidationError[] {
     const seen = new Set<string>();
     const reported = new Set<string>();
@@ -77,7 +70,6 @@ export class Workflow implements WorkflowProps {
     return errors;
   }
 
-  // A link never points to a node that does not exist (checked on both ends).
   private linksToUnknownNodes(): ValidationError[] {
     const names = new Set(this.nodes.map((node) => node.name));
     const errors: ValidationError[] = [];
@@ -91,7 +83,6 @@ export class Workflow implements WorkflowProps {
     return errors;
   }
 
-  // At most one link between two given nodes. One error per pair, on its source.
   private duplicateLinks(): ValidationError[] {
     const seen = new Set<string>();
     const reported = new Set<string>();

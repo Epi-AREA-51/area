@@ -5,7 +5,7 @@ export type ValidationErrorCode =
   | "DUPLICATE_NODE_NAME"
   | "LINK_TO_UNKNOWN_NODE"
   | "DUPLICATE_LINK"
-  | "INVALID_REFERENCE"     // not "{{ node.key }}", e.g. "{{ trigger.author.login }}"
+  | "INVALID_REFERENCE"
   | "UNDECLARED_REFERENCE"
   | "UNDECLARED_KEY"
   | "UNKNOWN_NODE_TYPE";

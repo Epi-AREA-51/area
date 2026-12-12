@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { substitute } from "./substitute.ts";
 import type { PublishedValues } from "./types.ts";
 
-// What the trigger of the MVP workflow published for PR #1.
 const values: PublishedValues = new Map([
   ["trigger", { title: "Fix login", url: "https://github.com/org/area/pull/1", number: 1, draft: false }],
 ]);

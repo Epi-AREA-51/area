@@ -10,9 +10,6 @@ export type SubstitutionResult =
 
 export function substitute(text: string, values: PublishedValues): SubstitutionResult {
   const missing: Reference[] = [];
-  // One pass: an inserted value is never read again, so a value containing
-  // "{{ ... }}" (e.g. a PR title) cannot pull in data from another node.
-  // A function, not a string, as replacement: "$&" in a value stays literal.
   const result = text.replace(BRACES, (raw: string, inside: string) => {
     const reference = parseReference(inside);
     if (reference === undefined) {

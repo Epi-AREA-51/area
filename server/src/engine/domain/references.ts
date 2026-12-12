@@ -9,15 +9,10 @@ export type Reference = {
 
 export type FoundReferences = {
   readonly references: Reference[];
-  // Raw text of each malformed reference, e.g. "{{ trigger.author.login }}".
   readonly invalid: string[];
 };
 
-// The syntax is defined here only, and shared with substitute.ts.
-// Anything between {{ and }}, shortest match first.
-// Use it only with matchAll or replace: they do not depend on its lastIndex.
 export const BRACES = /\{\{(.*?)\}\}/g;
-// Exactly "node.key": two non-empty parts without dots, spaces or braces.
 const NODE_DOT_KEY = /^([^.\s{}]+)\.([^.\s{}]+)$/;
 
 export function parseReference(inside: string): Reference | undefined {

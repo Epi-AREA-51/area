@@ -10,7 +10,6 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     this.workflows.push(workflow);
   }
 
-  // For tests: what has been saved.
   all(): readonly Workflow[] {
     return [...this.workflows];
   }

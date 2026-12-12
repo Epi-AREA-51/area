@@ -4,7 +4,5 @@
 import type { TriggerEvent } from "../domain/trigger-event.ts";
 
 export interface EventStore {
-  // true: first time this event is seen for this workflow, the caller runs it.
-  // false: already seen, the caller does nothing for this workflow.
   recordIfNew(event: TriggerEvent): Promise<boolean>;
 }

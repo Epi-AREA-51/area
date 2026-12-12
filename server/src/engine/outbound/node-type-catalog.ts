@@ -4,6 +4,5 @@
 import type { PublishedKeys } from "../domain/types.ts";
 
 export interface NodeTypeCatalog {
-  // One call for all the types of a workflow. A type missing from the result is unknown.
   publishedKeysOf(types: readonly string[]): Promise<PublishedKeys>;
 }
