@@ -13,18 +13,25 @@ export type FoundReferences = {
   readonly invalid: string[];
 };
 
+// The syntax is defined here only, and shared with substitute.ts.
 // Anything between {{ and }}, shortest match first.
-const BRACES = /\{\{(.*?)\}\}/g;
+// Use it only with matchAll or replace: they do not depend on its lastIndex.
+export const BRACES = /\{\{(.*?)\}\}/g;
 // Exactly "node.key": two non-empty parts without dots, spaces or braces.
 const NODE_DOT_KEY = /^([^.\s{}]+)\.([^.\s{}]+)$/;
+
+export function parseReference(inside: string): Reference | undefined {
+  const parts = NODE_DOT_KEY.exec(inside.trim());
+  return parts ? { node: parts[1], key: parts[2] } : undefined;
+}
 
 export function findReferences(text: string): FoundReferences {
   const references: Reference[] = [];
   const invalid: string[] = [];
   for (const [raw, inside] of text.matchAll(BRACES)) {
-    const parts = NODE_DOT_KEY.exec(inside.trim());
-    if (parts) {
-      references.push({ node: parts[1], key: parts[2] });
+    const reference = parseReference(inside);
+    if (reference) {
+      references.push(reference);
     } else {
       invalid.push(raw);
     }
