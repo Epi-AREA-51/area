@@ -8,19 +8,22 @@ Criteria are quoted from `area-additional_features.pdf` (v6.4.0). Architecture:
 
 | Id | Topic | Difficulty | Issue | Owner | State on 2026-12-12 |
 | --- | --- | --- | --- | --- | --- |
-| ENG-TEMPLATES | Shareable templates | 3 | #96 | TBD | Not started |
-| SYS-OBS | Observability | 3 | #106 | TBD | Designed: Run and NodeRun in the data model |
-| SEC-AUTH | Authentication hardening | 2 | #97 | TBD | Designed: Better Auth chosen |
-| ENG-EXT | Extensible connectors | 2 | #94 | TBD | Designed: plugins and registry |
-| SEC-CRYPTO | Encryption at rest | 2 | #98 | TBD | Designed: tokens encrypted by Auth |
-| SYS-SECRETS | Secrets management | 1 | #108 | TBD | Started: settings come from the environment |
-| SYS-HEALTH | Health checks | 1 | #104 | TBD | Started: `/health` and Compose health checks |
-| **Total** | | **14** | | | |
+| ENG-TEMPLATES | Shareable templates | 3 | #96 | @Ilhan-Davenne | Not started |
+| SYS-OBS | Observability | 3 | #106 | @Aa-D-Wlter | Designed: Run and NodeRun in the data model |
+| SEC-AUTH | Authentication hardening | 2 | #97 | @Ilhan-Davenne | Designed: Better Auth chosen |
+| ENG-EXT | Extensible connectors | 2 | #94 | @gankkai404 | Designed: plugins and registry |
+| ENG-ADMIN | Administration area | 2 | #91 | @gankkai404 | Designed: Admin module in ADR-004 |
+| SEC-CRYPTO | Encryption at rest | 2 | #98 | @PHILIPPEEwan | Designed: tokens encrypted by Auth |
+| SYS-SECRETS | Secrets management | 1 | #108 | @Aa-D-Wlter | Started: settings come from the environment |
+| SYS-HEALTH | Health checks | 1 | #104 | @PHILIPPEEwan | Started: `/health` and Compose health checks |
+| **Total** | | **16** | | | |
 
-- **Points:** the subject asks for at least 2 × 4 members = 8. The selection takes 14, so one
+- **Points:** the subject asks for at least 2 × 4 members = 8. The selection takes 16, so a
   feature can fail without dropping below the minimum.
-- **Domains:** software engineering 5, systems 5, security 4.
-- **M2:** at least a third of the points (5) must show observable progress. The shortest path is
+- **Domains:** software engineering 7, systems 5, security 4.
+- **Owners:** two features each, 3 to 5 points per member. ENG-ADMIN was added when owners were
+  set, on 2026-12-12.
+- **M2:** at least a third of the points (6) must show observable progress. The shortest path is
   SYS-HEALTH, SYS-SECRETS, ENG-EXT and SEC-CRYPTO (6 points), which the MVP needs anyway: a
   stack to check, secrets to configure, connectors to add and tokens to store.
 - **Security evidence:** SEC-AUTH and SEC-CRYPTO each get an evidence note following
@@ -35,6 +38,8 @@ with it while nobody watches. The selection follows that risk:
 - **What leaks through the repository, images and logs:** SYS-SECRETS.
 - **What happened while nobody watched, and what is broken now:** SYS-OBS and SYS-HEALTH.
 - **Growing to 5 services without touching the engine:** ENG-EXT.
+- **Supporting users without opening the database or seeing their tokens:** ENG-ADMIN, the Admin
+  module ADR-004 already plans.
 - **Sharing a workflow without sharing the account behind it:** ENG-TEMPLATES, which tests that
   the data model really keeps workflows apart from credentials.
 
@@ -104,6 +109,19 @@ evidence.
 | Adding the last node type did not change the engine | `git show --stat` on that commit | Only the plugin and its registration change |
 | `HOWTOCONTRIBUTE.md` has a procedure, and a trivial node is added from it at the defense | Follow the procedure live | `HOWTOCONTRIBUTE.md` |
 | A new component appears in `about.json` with no second catalogue and no change to the payload shape | `curl` the discovery endpoint before and after | Discovery endpoint (#41), read from the registry |
+
+### ENG-ADMIN: Administration area (2)
+
+**Need:** support administers the product without opening the database or stealing user
+credentials.
+
+| Criterion | How it is shown | Where |
+| --- | --- | --- |
+| An administrator role protects an administration area; a normal user is refused | Call an admin route as a normal user | `403` from the api, role checked at the entry point |
+| Administrators inspect and disable users and services; a disabled user cannot authenticate, and AREA using a disabled service stop triggering | Disable a user and log in as them; disable GitHub and open a pull request | Admin through the Auth public interface; a service flag the engine reads (ADR-004) |
+| Administrators inspect user AREA without learning third-party tokens | Open a user's workflow as admin, look for the token | Admin through the Engine (`ListWorkflows`), never `ServiceConnection` |
+| State-changing admin actions are audited with actor and time | Disable a user, read the audit log | Admin module, audit table |
+| The admin area links to execution records instead of copying them, since SYS-OBS is selected | Follow a link from a user to their runs | Admin pages link to the SYS-OBS history |
 
 ### SEC-CRYPTO: Encryption at rest (2)
 
