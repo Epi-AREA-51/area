@@ -205,10 +205,10 @@ TriggerEvent and NodeRun, never in Node.
 | TriggerEvent key is `event_id` + `workflow_id` | Each workflow listening to the same event gets its own occurrence | `event_id` alone (the POC's key, which would let one workflow "consume" the event for the others) |
 | Recording an event and knowing whether it is new is one atomic operation | Two workers seeing the same event cannot both run it (answers ADR-004 "two workers on the same event") | Check first, then write |
 | "Not new": do nothing for that workflow | Someone already handles it; running again would send a second message and a second mail | Re-running the existing Run |
-| At most one Run per TriggerEvent (0 or 1) | Follows from the key: one TriggerEvent per workflow | — |
+| At most one Run per TriggerEvent (0 or 1) | Follows from the key: one TriggerEvent per workflow | - |
 | Workflows are looked up before the event is recorded | The key needs `workflow_id` | Recording the event first |
 | Runs are independent | One failing service must not block or fail another workflow | Sharing a Run between workflows |
-| A finished Run never changes; the Engine writes, Observability reads | Reliable history (SYS-OBS) | — |
+| A finished Run never changes; the Engine writes, Observability reads | Reliable history (SYS-OBS) | - |
 | Tokens are owned by Auth and lent through `CredentialStore` | Admin must never see tokens; the Engine only needs them while running a node | Engine storing tokens |
 
 The atomic deduplication is a candidate for its own ADR; data ownership will be added to ADR-004
