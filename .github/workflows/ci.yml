@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - uses: ./.github/actions/commit-status
+        continue-on-error: true
         with:
           context: ci/${{ matrix.app }}
           state: pending
@@ -84,6 +85,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
 
       - uses: ./.github/actions/commit-status
+        continue-on-error: true
         with:
           context: ci/mobile
           state: pending
