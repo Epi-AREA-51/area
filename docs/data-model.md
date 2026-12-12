@@ -62,12 +62,12 @@ For each workflow found:
   4. The Engine asks EventStore to record the event (event_id + workflow_id)
      and to say whether it is new, in a single operation
      → not new: nothing to do for this workflow, go to the next one
-  5. The Engine creates a Run
+  5. The Engine creates a Run (running), and RunRepository saves it right away
   6. Each node runs:
        - NodeType port: the connector adapter calls the third-party service (Discord, Gmail…)
        - CredentialStore port: the Engine gets the user's token from Auth, only when the node needs it
-     A NodeRun records what the node produced
-  7. RunRepository saves the Run with its final status (success or failed)
+     A NodeRun records what the node produced, and RunRepository saves it after each node
+  7. RunRepository saves the Run's final status (success or failed)
 ```
 
 Why this order:
@@ -75,6 +75,7 @@ Why this order:
 - The TriggerEvent key contains `workflow_id`, so the workflows must be known (step 3) before the event is recorded (step 4).
 - Checking and recording the event are one atomic operation: two workers seeing the same event cannot both get "new".
 - Runs are independent: a "not new" answer or a failure for one workflow does not stop the others.
+- The Run is saved at creation and after each node, so a stop in the middle still leaves a trace showing how far the execution went.
 
 ## Aggregates and ports
 
@@ -90,7 +91,7 @@ Other outbound ports (not repositories):
 
 | Port | Implemented by | Used when |
 | --- | --- | --- |
-| `NodeType` | Connectors module: one adapter per third-party service | Only while a node runs (step 6) |
+| `NodeType` | Connectors module: one adapter per type of Action or REAction, found through a registry (key → adapter) filled at startup | Only while a node runs (step 6) |
 | `CredentialStore` | An adapter that calls Auth | Only while a node that needs a token runs (step 6) |
 
 ## Entities
@@ -102,6 +103,7 @@ Other outbound ports (not repositories):
 - **Readers:** Engine (called by the api and the worker). Admin goes through the Engine (`ListWorkflows`), never through the table.
 - **Lifecycle:** draft in the builder → saved (validated on "Save") → editable. Active / paused states (`EnableWorkflow`) are still open.
 - **Invariants:** two nodes of the same workflow never share a name; no link points to a node that does not exist.
+- **Structure rules (subject p.5, #20):** a linear chain; at most one condition, never nested; the condition has exactly two successors; the two branches never merge. A workflow with no condition, or with a single reaction, stays valid. The Workflow root checks these rules with the others before saving.
 - **Relations:** contains N Nodes and N Links; saved by `WorkflowRepository` as a whole.
 
 ### Node
@@ -110,7 +112,7 @@ Other outbound ports (not repositories):
 - **Owner:** Engine, through the Workflow root.
 - **Identity:** a fixed name, unique within its workflow (not a position). Two nodes of different workflows may share a name. The name lets a validation error point to the right node (#21) and lets a published key such as `{{trigger.url}}` refer to it (#24).
 - **Lifecycle:** never exists without its workflow; loaded and saved with it.
-- **Relations:** belongs to one Workflow; refers to one NodeType.
+- **Relations:** belongs to one Workflow; refers to one NodeType by its key (e.g. `discord.send_message`), never by its class.
 
 ### Link
 
@@ -137,7 +139,7 @@ Other outbound ports (not repositories):
 - **Owner:** Engine, through the Run root.
 - **Readers:** Observability, which reads and never modifies (SYS-OBS).
 - **Lifecycle:** `running` → `success` or `failed`. Stays in the database afterwards: it is the history the user reads.
-- **Invariants:** a finished Run never changes; a NodeRun never exists without its Run; two Runs are independent (one does not wait for the other, and one failing does not make the other fail).
+- **Invariants:** a `running` Run only adds NodeRuns, it never modifies or removes one already saved; once `success` or `failed`, a Run never changes; a NodeRun never exists without its Run; two Runs are independent (one does not wait for the other, and one failing does not make the other fail).
 - **Relations:** one Run for one Workflow and one TriggerEvent; contains N NodeRuns; saved by `RunRepository`.
 - **Sensitive data:** node outputs (e.g. content of a message or a mail).
 
@@ -153,7 +155,8 @@ Other outbound ports (not repositories):
 
 - **Responsibility:** describes a type of Action or REAction (e.g. "PR opened", "Discord: send a message") and the code that runs it. It is a port: adding a service means adding an adapter, without changing the Engine (ENG-EXT).
 - **Owner:** Connectors, the set of adapters implementing the NodeType port. It is code, not data written by the user.
-- **Readers:** Engine.
+- **Identity:** a key such as `github.pr_opened` or `discord.send_message`.
+- **Readers:** Engine, through a registry that maps each key to its adapter. The registry is filled once at startup (`api` or `worker` registers the adapters, ADR-004); the executor asks it for the adapter of each node's key. The domain knows the key, never the adapter class.
 - **Relations:** used by 0..N Nodes.
 
 ### User (Auth)
@@ -209,7 +212,9 @@ TriggerEvent and NodeRun, never in Node.
 | Workflows are looked up before the event is recorded | The key needs `workflow_id` | Recording the event first |
 | Runs are independent | One failing service must not block or fail another workflow | Sharing a Run between workflows |
 | A finished Run never changes; the Engine writes, Observability reads | Reliable history (SYS-OBS) | - |
+| The Run is saved at creation and after each node; a running Run only adds NodeRuns | A stop in the middle leaves a trace of how far the execution went | Saving only at the end (nothing left after a crash) |
 | Tokens are owned by Auth and lent through `CredentialStore` | Admin must never see tokens; the Engine only needs them while running a node | Engine storing tokens |
+| A Node refers to its NodeType by a key; a registry filled at startup maps keys to adapters | Several connector adapters are active at once and the domain must not import any of them (ENG-EXT: a new service is one adapter plus one registration) | The domain choosing the adapter class itself |
 
 The atomic deduplication is a candidate for its own ADR; data ownership will be added to ADR-004
 ("Communication between modules").
@@ -218,12 +223,13 @@ The atomic deduplication is a candidate for its own ADR; data ownership will be 
 
 | Question | What it affects |
 | --- | --- |
-| How are the two branches of a condition represented? | Links, RunWorkflow, empty branch (#23), OpenAPI contract |
+| Which data structure holds the two successors of the condition? The shape is fixed by #20 (two successors, no nesting, no merge); only the representation is open. | Links, RunWorkflow, OpenAPI contract |
+| Is an empty branch valid (e.g. the "no" branch of the MVP workflow)? | Workflow structure rules (#20, #23) |
 | Is the draft stored on the server or only in the client? | Workflow lifecycle, validation status (#21) |
 | NodeType: a table in the database or code only? | NodeType, `catalogVersion`, ENG-EXT |
 | Does a "no" answer of a condition create a Run? | Run, history (SYS-OBS) |
 | Does a running execution follow the old or the new version of an edited workflow? Should a Run keep a copy of the definition? | Workflow, Run |
-| Are trigger, reaction and condition all Nodes? What does a Node store to refer to its NodeType? | Node, NodeType |
+| Are trigger, reaction and condition all Nodes? | Node, NodeType |
 | What makes a workflow unique, and what identifies a Run? | Workflow, Run |
 | Active / paused states of a workflow (`EnableWorkflow`) | Workflow lifecycle |
 | Does the worker poll GitHub once when several workflows watch the same repository? | Hooks, API rate limits |
@@ -236,7 +242,7 @@ The atomic deduplication is a candidate for its own ADR; data ownership will be 
 Accepted for the MVP:
 
 - **Worker stopping between steps 4 and 5.** The event is recorded as seen but no Run exists yet. At the next poll the event is "not new", so nobody runs it: the event is lost without a trace. Rare; to fix later.
-- **Server restarting during step 6.** The Run stays in `running`. Not ideal, but at least the user can see that something happened.
+- **Server restarting during step 6.** The Run stays in `running`, with the NodeRuns of the nodes already finished. Not ideal, but the user can see how far the execution went. The Run is not resumed: resuming could send a message or a mail twice.
 
 ## Glossary
 
