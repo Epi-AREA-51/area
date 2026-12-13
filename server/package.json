@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
+    "lint": "oxlint --type-aware --deny-warnings",
     "test": "vitest run",
     "openapi": "tsc -p tsconfig.build.json && node dist/write-openapi.js"
   },
@@ -19,6 +20,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }

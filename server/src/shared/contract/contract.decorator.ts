@@ -38,7 +38,7 @@ export function Contract(
 export function Contract(
   options: ContractOptions & { readonly response?: z.ZodType },
 ): ContractDecorator<unknown> {
-  const errors = [...new Set([...(options.errors ?? []), 500])].sort((a, b) => a - b);
+  const errors = [...new Set([...(options.errors ?? []), 500])].toSorted((a, b) => a - b);
   const definition: ContractDefinition = {
     summary: options.summary,
     status: options.status,
