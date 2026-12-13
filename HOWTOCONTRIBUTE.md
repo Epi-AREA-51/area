@@ -35,8 +35,14 @@ dependency version. To run the whole product, see the [README](README.md).
 
 ## Branches
 
-`main` only receives pull requests. Name a branch `<type>/<issue>-<topic>`, for example
-`feat/21-validate-workflow` or `fix/28-duplicate-events`.
+| Branch | Holds | Receives |
+| --- | --- | --- |
+| `main` | What is delivered at each milestone | Pull requests from `dev` only |
+| `dev` | Integrated work, the base of every branch | Pull requests from work branches |
+| `<type>/<issue>-<topic>` | One change, e.g. `feat/21-validate-workflow` | Your commits |
+
+Start every branch from an up-to-date `dev`, and open its pull request against `dev`. GitHub
+proposes `main` by default: pick `dev`, or use `gh pr create --base dev`.
 
 ## Commits
 
@@ -72,8 +78,11 @@ minutes of a push. The results come back to the Epitech commit as three statuses
 
 ## Pull requests
 
-- Link the issue with `Closes #N` in the description.
+- Link the issue with `Closes #N` in the description. GitHub closes it when the change reaches
+  `main`, through the next `dev` → `main` pull request.
 - One approval from another member before merging, with the three checks green. The author merges.
-- Squash and merge, with the pull request title written as a commit message (the squash commit
-  takes it). Delete the branch after the merge.
-- Never force-push to `main`.
+- Into `dev`: squash and merge, with the pull request title written as a commit message (the
+  squash commit takes it). Delete the branch after the merge.
+- `dev` into `main`: **create a merge commit**, never squash, so both branches keep the same
+  history. Opened before each milestone delivery, or when the team decides.
+- Never push or force-push to `dev` or `main`.

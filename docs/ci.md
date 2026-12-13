@@ -50,12 +50,12 @@ workflow files. That is why the mirror is pushed with a deploy key.
 From a clone of the Epitech repository, with `gh` logged in as an owner of the team organization.
 `MIRROR` is the mirror, as `owner/name`.
 
-1. Create the mirror, public and empty, and seed it with `main`, which holds the workflows. This
+1. Create the mirror, public and empty, and seed it with `dev`, which holds the workflows. This
    is the only manual push; the first sync brings every other branch and tag:
 
    ```sh
    gh repo create "$MIRROR" --public --description "CI mirror of the AREA Epitech repository"
-   git fetch origin && git push "git@github.com:$MIRROR.git" origin/main:refs/heads/main
+   git fetch origin && git push "git@github.com:$MIRROR.git" origin/dev:refs/heads/dev
    ```
 
 2. Give it the deploy key, then delete the local copy:
@@ -83,8 +83,8 @@ From a clone of the Epitech repository, with `gh` logged in as an owner of the t
 
 5. Add every member to the organization with write access to the mirror, so all of them can read
    the logs and re-run jobs.
-6. Once the workflows are on the Epitech `main`, set it back as the mirror's default branch
-   (`gh repo edit "$MIRROR" --default-branch main`) and disable both workflows in the Epitech
+6. Once the workflows are on the Epitech `dev`, make it the mirror's default branch, which runs
+   the schedule (`gh repo edit "$MIRROR" --default-branch dev`), and disable both workflows in the Epitech
    repository (see above).
 
 ## Maintenance
