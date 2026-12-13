@@ -1,6 +1,6 @@
 // never saved and its errors are returned (docs/data-model.md, "Saving a workflow").
 // The test wires the in-memory adapter itself; production code in inbound/ never imports adapters/.
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { SaveWorkflow } from "./save-workflow.ts";
 import { InMemoryWorkflowRepository } from "../adapters/in-memory/in-memory-workflow-repository.ts";

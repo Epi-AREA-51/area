@@ -31,8 +31,14 @@ Image tags are pinned to the patch version, so a build only changes when this re
 | `@nestjs/platform-express` | ^12.6.3 | runtime | HTTP adapter used by NestJS, the one the spike ran on | MIT |
 | `reflect-metadata` | ^0.2.2 | runtime | Peer of NestJS: reads decorator metadata for dependency injection | Apache-2.0 |
 | `rxjs` | ^7.8.2 | runtime | Peer of NestJS: interceptors and streams | Apache-2.0 |
+| `@nestjs/swagger` | 12.1.3 | runtime | Builds the OpenAPI document from the `@Contract` decorators and serves `/docs` and `/openapi.json`. Its peer range stops at TypeScript 6 because of its compiler plugin, which the server does not use; the server compiles with TypeScript 7 | MIT |
+| `zod` | 4.6.7 | runtime | Schemas of requests and responses: validates them and describes them in the OpenAPI document (Standard Schema) | MIT |
 | `typescript` | ~7.0.2 | build | Compiler | Apache-2.0 |
 | `@types/node` | ^26.6.11 | build | Node.js types, same major as the runtime | MIT |
+| `vitest` | ^5.1.2 | build | Test runner. Runs the NestJS decorators and their metadata, which `node --test` cannot strip | MIT |
+
+`@nestjs/swagger` brings `swagger-ui-dist`, which depends on `@scarf/scarf`, an install script that
+sends usage data. `pnpm-workspace.yaml` refuses to run it (`allowBuilds`).
 
 ## Web client (`web/`)
 
@@ -65,8 +71,8 @@ Dart packages, locked by `mobile/pubspec.lock`.
   hijacked release out of the lockfile.
 - Downloads outside a package manager (Flutter, Android command-line tools) are pinned by version
   and checked against the checksum their publisher gives.
-- Transitive licenses: 94 production npm packages, all permissive (MIT, ISC, BSD-3-Clause, Apache-2.0,
-  0BSD). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
+- Transitive licenses: 103 production npm packages, all permissive (MIT, ISC, BSD-3-Clause,
+  Apache-2.0, 0BSD, and PSF-2.0 for `argparse`, brought by `@nestjs/swagger`). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
 
 ## Updating
 

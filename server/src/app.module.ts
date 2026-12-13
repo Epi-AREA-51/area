@@ -1,5 +1,9 @@
 import { Module } from "@nestjs/common";
-import { HealthController } from "./health.controller.js";
+import { HealthController } from "./health.controller.ts";
+import { ContractModule } from "./shared/contract/index.ts";
 
-@Module({ controllers: [HealthController] })
+@Module({
+  imports: [ContractModule],
+  controllers: [HealthController],
+})
 export class AppModule {}

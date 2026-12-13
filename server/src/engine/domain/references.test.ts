@@ -1,6 +1,6 @@
 // Finding published-key references such as {{ trigger.url }} in a text.
 // Decided: keys are flat (node.key), spaces inside the braces are allowed.
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { findReferences } from "./references.ts";
 
