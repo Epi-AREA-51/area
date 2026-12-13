@@ -8,6 +8,7 @@ const PAGES = [
   "/fr/register",
   "/fr/dashboard",
   "/fr/workflows/example/builder",
+  "/fr/workflows/new/builder",
 ];
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
