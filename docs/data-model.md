@@ -182,7 +182,7 @@ What exists at 10:06 (execution):
 | --- | --- | --- |
 | TriggerEvent (`event_id` + `workflow_id`) | yes | yes |
 | Run | yes, `success` | depends on the open decision on the "no" branch |
-| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_url`), Gmail (publishes `message_id`) | depends on the same decision |
+| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_id`), Gmail (publishes `message_id`) | depends on the same decision |
 
 Nothing created at 10:06 existed at "Save" time: the PR titles and the Discord message URL live in
 TriggerEvent and NodeRun, never in Node.
