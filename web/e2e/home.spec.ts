@@ -9,7 +9,9 @@ test.describe("locale detection", () => {
 
       await expect(page).toHaveURL(/\/fr$/);
       await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bienvenue sur AREA");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Automatisez ce qui se répète entre vos services.",
+      );
     });
   });
 
