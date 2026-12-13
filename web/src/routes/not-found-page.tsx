@@ -11,8 +11,9 @@ export function NotFoundPage() {
   return (
     <PageShell>
       <PageTitle title={t("title")} />
-      <section className="mx-auto flex max-w-2xl flex-col items-center gap-6 py-16 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+      <section className="mx-auto flex max-w-2xl flex-col items-center gap-6 px-4 py-24 text-center">
+        <span className="font-mono text-sm text-muted-foreground">404</span>
+        <h1 className="text-3xl font-semibold">{t("title")}</h1>
         <p className="text-muted-foreground">{t("description")}</p>
         <Button asChild>
           <Link href="/">{t("home")}</Link>

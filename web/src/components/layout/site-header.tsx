@@ -1,22 +1,33 @@
 import { useTranslations } from "use-intl";
 
-import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
+import { Link, usePathname } from "@/i18n/navigation";
 
-import { AppNav } from "./app-nav";
 import { LocaleSwitcher } from "./locale-switcher";
+import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 
-export function SiteHeader({ withNav }: { withNav: boolean }) {
-  const t = useTranslations("common");
+export function SiteHeader() {
+  const t = useTranslations();
+  const pathname = usePathname();
 
   return (
-    <header className="border-b">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
-        <Link href="/" className="rounded-sm text-lg font-semibold" aria-label={t("homeLink")}>
-          {t("appName")}
+    <header className="border-b bg-background/95">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+        <Link href="/" className="rounded-md text-primary" aria-label={t("common.homeLink")}>
+          <Logo className="text-foreground" />
         </Link>
-        {withNav && <AppNav />}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {pathname !== "/login" && (
+            <Button asChild variant="ghost" size="lg">
+              <Link href="/login">{t("nav.login")}</Link>
+            </Button>
+          )}
+          {pathname !== "/register" && (
+            <Button asChild size="lg">
+              <Link href="/register">{t("nav.register")}</Link>
+            </Button>
+          )}
           <LocaleSwitcher />
           <ThemeToggle />
         </div>
