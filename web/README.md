@@ -52,3 +52,41 @@ e2e/                     Playwright tests
 - **Forms**: react-hook-form + zod. Zod error messages are translation keys, translated when shown.
 - **Components**: add a shadcn component with `pnpm --filter web exec shadcn add <name>`.
 - **Heavy pages** (the builder, the auth forms) are loaded on demand in `router.tsx`.
+
+## Workflow builder (#29)
+
+`src/features/builder/`. A canvas in the style of node-based automation tools: each step is a card,
+a "+" at the end of each branch opens a searchable list of steps, and clicking a step opens its
+settings in a side panel. A value published by a previous step is inserted in a field as
+`{{node.key}}`, from the menu next to the field.
+
+Why this form:
+
+- **It shows the structure.** A workflow is a chain with at most one condition and two branches
+  (`docs/data-model.md`). Drawn left to right, the branches are visible at a glance, which a form or
+  a wizard hides.
+- **Invalid shapes cannot be built.** Positions are computed, not dragged, and links are never drawn
+  by hand: the "+" only offers what the rules allow (one condition, branches that never merge).
+  The server still validates on save.
+- **It stays accessible.** Every step and every "+" is a button reachable with Tab, the side panel
+  takes the focus when it opens, and the "List" view shows the same workflow as nested lists.
+
+It follows the API contract (`server/openapi.json`): the edited workflow has the shape of
+`NewWorkflow`, "Save" sends it to `POST /workflows`, `/workflows/<id>/builder` loads it with
+`GET /workflows/{id}`, and the issues of a rejected save (400) are shown on the step their `path`
+points to. Still missing on the server side:
+
+- **The catalogue of steps** (#18, #41): `lib/catalog.ts` copies the server's demo catalogue
+  (`server/src/engine/demo.ts`). The parameters of each step are not in the contract yet.
+- **Changing a saved workflow**: the contract has no `PUT`, so a saved workflow opens read only.
+
+| File                             | Role                                                                        |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| `lib/model.ts`                   | The workflow in the server's shape, and pure functions to edit and check it |
+| `lib/layout.ts`                  | Positions computed from the structure                                       |
+| `lib/use-workflow-editor.ts`     | Editor state: workflow, selected step, open picker                          |
+| `components/workflow-canvas.tsx` | React Flow canvas                                                           |
+| `components/workflow-list.tsx`   | The same workflow as nested lists                                           |
+| `components/node-panel.tsx`      | Settings of the selected step                                               |
+| `components/node-picker.tsx`     | Searchable list of the steps allowed at a place                             |
+| `lib/api.ts`                     | `GET /workflows/{id}` and `POST /workflows`, with TanStack Query            |
