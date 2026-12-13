@@ -1,0 +1,85 @@
+# Services, Actions and REActions (#7)
+
+**Status:** M2 selection decided at the meeting of 2026-12-08. Data model:
+[data-model.md](data-model.md). Architecture: [ADR-004](adr/004-area-server-architecture.md).
+
+## What the subject asks
+
+With 4 members (subject p.10):
+
+| Rule | Target | M2 selection |
+| --- | --- | --- |
+| Services: S ≥ 1 + M | 5 | 3 |
+| At least half of them use OAuth2 | 3 | 3 |
+| Actions + REActions: A + R ≥ 2M + 2 | 10 | 3 |
+| Each service offers at least two components | 2 per service | 1 per service |
+
+Counts are taken on the less complete client: a component counts only once both the web and the
+Android client offer it. A component without a real use case is not valued, so each one below
+says who it helps.
+
+## M2 selection
+
+Three services, enough for the MVP workflow (#57): a trigger, a condition and two reactions.
+
+| Service | Component | Kind | Key | Parameters | Published keys |
+| --- | --- | --- | --- | --- | --- |
+| GitHub | Pull request opened | Action | `github.pr_opened` | `repository` | `title`, `url`, `author`, `base`, `number` |
+| Discord | Send a message | REAction | `discord.send_message` | `channel`, `content` | `message_url` |
+| Gmail | Send an email | REAction | `gmail.send_email` (proposed) | `to`, `subject`, `body` | `message_id` |
+
+Keys are frozen once published: renaming one breaks saved workflows
+([backend benchmark](adr/benchmark-technique-backend.md)).
+
+### MVP workflow
+
+GitHub "pull request opened" → condition "base is `main`" → Discord message to the team channel,
+then an email to the reviewer.
+
+**Use case:** a pull request towards `main` needs a review before merging. The team hears about it
+in its channel and the reviewer gets a mail with the link, without watching GitHub. A pull request
+towards another branch notifies nobody.
+
+### GitHub
+
+- **Why:** the team's code, issues and reviews live on GitHub, so this is the service we test most.
+- **Access:** OAuth2 (GitHub OAuth App). Reading pull requests of private repositories needs the
+  `repo` scope.
+- **Detection:** GitHub can push events (webhook), which needs a public URL, or be polled. The
+  choice belongs to the hooks work (#27, #28). Each event's key is the pull request id, so an
+  event already seen never starts a workflow again.
+
+### Discord
+
+- **Why:** one message in a team channel reaches everyone at once, instantly.
+- **Access:** OAuth2. The user picks a server and a channel on Discord's consent screen.
+- **Open question (#14):** which credential is stored.
+  - With the `webhook.incoming` scope, Discord returns a webhook for the chosen channel. It
+    belongs to the user, is stored encrypted like any token (SEC-CRYPTO) and needs no bot.
+  - With the `bot` scope, the bot joins the user's server and posts with the application's single
+    bot token, which is then a server secret (SYS-SECRETS).
+
+### Gmail
+
+- **Why:** the reviewer gets a personal, searchable trace outside the team channel.
+- **Access:** OAuth2 with Google, scope `https://www.googleapis.com/auth/gmail.send` (sensitive:
+  send only, no reading of the mailbox).
+- **Constraint:** while the Google project is in "Testing" status, only its listed test users can
+  connect, and their refresh tokens expire after 7 days. Hooks then stop until the user connects
+  again. Publishing the app, or reconnecting before the demo, must be planned.
+
+## Still to choose for M3 (#16, #17, #82)
+
+- Google Calendar, decided at the same meeting. It reuses the Google OAuth2 setup of Gmail.
+- A fifth service, to be defined.
+- One more component for each of GitHub, Discord and Gmail, so every service has two.
+- At least 7 more Actions + REActions in total, each with a use case written in this file.
+- The demo workflow with at least four reaction nodes (subject p.5).
+
+The catalogue can still be revised at M2, the last milestone where it may change (#84).
+
+## Adding a component
+
+Each component is a plugin registered at startup, and the discovery endpoint (#41) serves the
+list from the same registry: nothing is listed by hand in the clients. The procedure goes in
+`HOWTOCONTRIBUTE.md` with ENG-EXT ([features](features.md)).

@@ -165,5 +165,5 @@ Each piece of data has exactly one module allowed to write it; the others go thr
 
 - More glue code: interfaces, mapping between domain objects and tables.
 - The core must never import an adapter; to be checked in code review (or by a linter rule on imports).
-- The `api` and `worker` processes share the database: concurrency between them (two workers on the same event) must be handled. This is answered by ADR-0003 (event deduplication, to be written): recording an event and knowing whether it is new is one atomic operation.
+- The `api` and `worker` processes share the database: concurrency between them (two workers on the same event) must be handled. This is answered by [ADR-0005](0005-event-deduplication.md) (event deduplication): recording an event and knowing whether it is new is one atomic operation.
 - Simple modules in classic layers create two styles in the code; the rule must be documented in HOWTOCONTRIBUTE.md.

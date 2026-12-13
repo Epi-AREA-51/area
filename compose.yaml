@@ -1,0 +1,56 @@
+name: area
+
+services:
+  db:
+    image: docker.io/library/postgres:19.0
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-area}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-area}
+      POSTGRES_DB: ${POSTGRES_DB:-area}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-area}:${POSTGRES_PASSWORD:-area}@db:5432/${POSTGRES_DB:-area}
+    ports:
+      - ${SERVER_PORT:-8080}:8080
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - ${WEB_PORT:-8081}:8080
+    volumes:
+      - apk:/srv/apk:ro
+    depends_on:
+      - api
+
+  mobile:
+    build:
+      context: .
+      dockerfile: mobile/Dockerfile
+    volumes:
+      - apk:/apk
+
+volumes:
+  db:
+  apk:
