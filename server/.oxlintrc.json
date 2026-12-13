@@ -32,8 +32,20 @@
         ]
       }
     ],
-    "typescript/no-unsafe-class-instance-assignment": "off"
+    "typescript/no-unsafe-class-instance-assignment": "off",
+    "eslint/no-underscore-dangle": "off"
   },
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx"
+      ],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ],
   "ignorePatterns": [
     "dist"
   ]

@@ -1,7 +1,7 @@
 // Contract of the EventStore port: what every adapter must guarantee.
 // Not a test file itself: each adapter's test calls it (in memory today, PostgreSQL later),
 // which shows the adapters are interchangeable.
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import type { EventStore } from "./event-store.ts";
 import type { TriggerEvent } from "../domain/trigger-event.ts";
