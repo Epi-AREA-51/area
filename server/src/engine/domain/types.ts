@@ -8,9 +8,12 @@ export type Node = {
   readonly params: Readonly<Record<string, string>>;
 };
 
+export type Branch = "true" | "false";
+
 export type Link = {
   readonly from: string;
   readonly to: string;
+  readonly branch?: Branch;
 };
 
 export type PublishedKeys = ReadonlyMap<string, readonly string[]>;
