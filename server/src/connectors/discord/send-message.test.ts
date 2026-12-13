@@ -6,29 +6,15 @@ import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
 import { nodeTypeContract } from "../../engine/outbound/node-type.contract.ts";
+import { type Call, fakeFetch, urlOf } from "../fake-fetch.testing.ts";
 import { DiscordSendMessage } from "./send-message.ts";
 
 const WEBHOOK = "https://discord.com/api/webhooks/123/secret-token";
 
-type Call = { readonly url: string; readonly init: RequestInit | undefined };
+const DISCORD_MESSAGE = { id: "111", channel_id: "222" };
 
-function fakeDiscord(status = 200, body: unknown = { id: "111", channel_id: "222" }) {
-  const calls: Call[] = [];
-  const fetch: typeof globalThis.fetch = async (input, init) => {
-    calls.push({ url: urlOf(input), init });
-    return new Response(JSON.stringify(body), {
-      status,
-      headers: { "content-type": "application/json" },
-    });
-  };
-  return { fetch, calls };
-}
-
-function urlOf(input: string | URL | Request): string {
-  if (typeof input === "string") {
-    return input;
-  }
-  return input instanceof URL ? input.href : input.url;
+function fakeDiscord(status = 200, answer: unknown = DISCORD_MESSAGE) {
+  return fakeFetch(status, answer);
 }
 
 function sentBody(call: Call | undefined): unknown {
