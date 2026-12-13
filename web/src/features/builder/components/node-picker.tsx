@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 
 import { nodeTypesOfKinds, SERVICES, type NodeTypeDef } from "../lib/catalog";
 import { allowedKinds } from "../lib/model";
+import { KIND_DOT, SERVICE_ICONS } from "../lib/service-icons";
 import { useBuilderText } from "../lib/use-builder-text";
 import type { WorkflowEditor } from "../lib/use-workflow-editor";
 
@@ -91,20 +92,32 @@ export function NodePicker({ editor }: { editor: WorkflowEditor }) {
                     {first ? text.serviceLabel(first) : service}
                   </h3>
                   <ul className="flex flex-col gap-1">
-                    {group.map((def) => (
-                      <li key={def.type}>
-                        <button
-                          type="button"
-                          onClick={() => pick(def)}
-                          className="flex w-full flex-col items-start rounded-md border px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                        >
-                          <span className="font-medium">{text.typeLabel(def)}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {text.kindLabel(def)} · {text.typeDescription(def)}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                    {group.map((def) => {
+                      const Icon = SERVICE_ICONS[def.service];
+                      return (
+                        <li key={def.type}>
+                          <button
+                            type="button"
+                            onClick={() => pick(def)}
+                            className="flex w-full items-start gap-3 rounded-md border px-3 py-2.5 text-left transition-colors hover:border-ring hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                          >
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
+                              <Icon aria-hidden="true" className="size-4" />
+                            </span>
+                            <span className="flex flex-col">
+                              <span className="font-medium">{text.typeLabel(def)}</span>
+                              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                                <span
+                                  aria-hidden="true"
+                                  className={`size-1.5 shrink-0 rounded-full ${KIND_DOT[def.kind]}`}
+                                />
+                                {text.kindLabel(def)} · {text.typeDescription(def)}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </section>
               );

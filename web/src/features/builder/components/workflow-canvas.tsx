@@ -1,6 +1,7 @@
 import {
   Background,
   Controls,
+  MarkerType,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -21,8 +22,24 @@ import { AddNode, type AddNodeType } from "./add-node";
 import { StepNode, type StepNodeType } from "./step-node";
 
 const NODE_TYPES: NodeTypes = { step: StepNode, add: AddNode };
+
+/** Right-angled links with an arrow, and branch names as small labels. */
+const EDGE_STYLE = {
+  type: "smoothstep",
+  markerEnd: {
+    type: MarkerType.ArrowClosed,
+    width: 16,
+    height: 16,
+    color: "var(--muted-foreground)",
+  },
+  style: { stroke: "var(--muted-foreground)", strokeWidth: 1.5 },
+  labelStyle: { fill: "var(--foreground)", fontSize: 12, fontWeight: 500 },
+  labelBgStyle: { fill: "var(--background)" },
+  labelBgPadding: [6, 3] as [number, number],
+  labelBgBorderRadius: 4,
+} satisfies Partial<Edge>;
 /** Vertical shift that centres the "+" button on a step card. */
-const ADD_NODE_SHIFT = 24;
+const ADD_NODE_SHIFT = 18;
 
 function useAriaLabelConfig(): Partial<AriaLabelConfig> {
   const t = useTranslations("builder");
@@ -79,7 +96,9 @@ function useFlowElements(editor: WorkflowEditor) {
           name: node.name,
           label: text.nodeLabel(node),
           kind: def ? text.kindLabel(def) : "",
+          kindId: def?.kind,
           service: def ? text.serviceLabel(def) : "",
+          serviceId: def?.service,
           issueCount: editor.issueCount(node.name),
           selected: selected === node.name,
           onSelect: select,
@@ -94,6 +113,7 @@ function useFlowElements(editor: WorkflowEditor) {
         target: link.to,
         label: link.branch ? t(`branches.${link.branch}`) : undefined,
         ariaLabel: t("canvas.link", { from: link.from, to: link.to }),
+        ...EDGE_STYLE,
       });
     }
 
@@ -122,7 +142,9 @@ function useFlowElements(editor: WorkflowEditor) {
         target: id,
         label: branch,
         ariaLabel: t("canvas.openLink", { from: slot.after }),
-        style: { strokeDasharray: "4 4" },
+        ...EDGE_STYLE,
+        markerEnd: undefined,
+        style: { ...EDGE_STYLE.style, strokeDasharray: "4 4" },
       });
     }
     return { nodes, edges };
@@ -152,7 +174,7 @@ export function WorkflowCanvas({ editor }: { editor: WorkflowEditor }) {
   return (
     <section
       aria-label={t("canvasLabel")}
-      className="h-[60vh] min-h-96 overflow-hidden rounded-lg border"
+      className="h-[65vh] min-h-96 overflow-hidden rounded-lg border bg-muted/40"
       data-testid="workflow-canvas"
     >
       <ReactFlowProvider>
@@ -172,7 +194,7 @@ export function WorkflowCanvas({ editor }: { editor: WorkflowEditor }) {
           fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
           minZoom={0.3}
         >
-          <Background />
+          <Background gap={20} size={1.5} color="var(--border)" />
           <Controls showInteractive={false} />
           <FitOnChange count={nodes.length} />
         </ReactFlow>
