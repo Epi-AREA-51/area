@@ -39,7 +39,7 @@ export class ContractCheck implements OnModuleInit {
       if (!instance || typeof instance !== "object") {
         continue;
       }
-      const prototype = Object.getPrototypeOf(instance) as Record<string, unknown>;
+      const prototype: Record<string, unknown> = Object.getPrototypeOf(instance);
       for (const name of this.scanner.getAllMethodNames(prototype)) {
         const handler = prototype[name];
         if (typeof handler !== "function") {

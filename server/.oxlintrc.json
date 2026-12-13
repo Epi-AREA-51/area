@@ -42,7 +42,8 @@
         "**/*.test.tsx"
       ],
       "rules": {
-        "unicorn/consistent-function-scoping": "off"
+        "unicorn/consistent-function-scoping": "off",
+        "typescript/no-unsafe-type-assertion": "off"
       }
     }
   ],

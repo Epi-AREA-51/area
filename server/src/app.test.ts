@@ -46,7 +46,7 @@ describe("application", () => {
     const document = (await response.json()) as OpenApiDocument;
     expect(Object.keys(document.paths)).toEqual(["/health"]);
     expect(Object.keys(document.paths["/health"]?.get?.responses ?? {})).toEqual(["200", "500"]);
-    expect(Object.keys(document.components.schemas).sort()).toEqual([
+    expect(Object.keys(document.components.schemas).toSorted()).toEqual([
       "ErrorResponse",
       "Health",
       "Issue",

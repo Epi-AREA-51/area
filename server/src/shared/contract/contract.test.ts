@@ -176,7 +176,7 @@ describe("contract enforcement", () => {
   test("removes fields the contract does not describe", async () => {
     const response = await fetch(`${url}/probe/extra-field`);
     expect(response.status).toBe(200);
-    expect(Object.keys((await response.json()) as object).sort()).toEqual(["id", "name"]);
+    expect(Object.keys((await response.json()) as object).toSorted()).toEqual(["id", "name"]);
   });
 
   test("formats a declared error as an ErrorResponse", async () => {
