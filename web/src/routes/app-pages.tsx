@@ -34,9 +34,14 @@ export function WorkflowsPage() {
         title={t("title")}
         description={t("description")}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/workflows/example/builder">{t("openExample")}</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/workflows/example/builder">{t("openExample")}</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/workflows/new/builder">{t("new")}</Link>
+            </Button>
+          </div>
         }
       />
     </>
