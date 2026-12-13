@@ -1,5 +1,5 @@
 // Invariants of the Workflow root (docs/data-model.md, "Workflow", "Node", "Link").
-// Run with: node --test "server/src/engine/**/*.test.ts"
+// Run with: pnpm --filter server test
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { Workflow } from "./workflow.ts";
