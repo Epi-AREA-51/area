@@ -1,25 +1,16 @@
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const AreaApp());
+import 'app.dart';
+import 'server/server_check.dart';
+import 'server/server_settings.dart';
 
-class AreaApp extends StatelessWidget {
-  const AreaApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'AREA',
-      home: Scaffold(
-        body: Center(
-          child: Semantics(
-            header: true,
-            child: Text(
-              'AREA',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    AreaApp(
+      settings: await ServerSettings.load(),
+      checker: ServerChecker(http.Client()),
+    ),
+  );
 }
