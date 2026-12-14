@@ -136,7 +136,7 @@
     "title": "Workflow editor",
     "description": "Put together the trigger, the condition and the reactions of your workflow.",
     "canvasLabel": "Workflow editing area",
-    "simulated": "Temporary step catalogue: it copies the server's demo catalogue, which the server does not publish yet.",
+    "simulated": "Provisional step catalogue: the server does not publish it yet, and only accepts the condition for now.",
     "toolbar": {
       "name": "Workflow name",
       "view": "View",
@@ -211,7 +211,7 @@
       "requiredParam": "{node}: “{param}” is required.",
       "invalidReference": "{node}: {detail} is not a valid reference.",
       "unknownReference": "{node}: {detail} matches no value of a previous step.",
-      "emptyBranch": "{node}: the “If yes” branch is empty.",
+      "emptyBranch": "{node}: the condition has no branch.",
       "noName": "Give the workflow a name.",
       "serverTitle": "Rejected by the server"
     },
@@ -300,7 +300,10 @@
       "MULTIPLE_TRIGGERS": "“{node}” is a second trigger.",
       "NOT_LINEAR": "“{node}” breaks the chain of steps.",
       "MULTIPLE_CONDITIONS": "“{node}” is a second condition.",
-      "INVALID_CONDITION_BRANCHES": "The condition “{node}” needs an “If yes” and an “Otherwise” branch.",
+      "MISSING_PARAM": "“{node}”: the parameter “{param}” is required.",
+      "UNKNOWN_PARAM": "“{node}”: the parameter “{param}” is not expected by this type of step.",
+      "INVALID_CONDITION_BRANCHES": "The condition “{node}” needs one or two branches, “If yes” and “Otherwise”.",
+      "BRANCH_OUTSIDE_CONDITION": "“{node}” is not a condition: its links cannot carry a branch.",
       "BRANCHES_MERGE": "The two branches meet again at “{node}”.",
       "FORWARD_REFERENCE": "“{node}” uses a value of a step that runs after it.",
       "SELF_REFERENCE": "“{node}” refers to itself."

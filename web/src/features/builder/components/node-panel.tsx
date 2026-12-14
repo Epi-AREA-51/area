@@ -127,9 +127,14 @@ export function NodePanel({ editor, name }: NodePanelProps) {
           param={param}
           value={node.params[param.name] ?? ""}
           values={values}
-          issues={nodeIssues
-            .filter((issue) => issue.param === param.name)
-            .map((issue) => text.issueText(issue))}
+          issues={[
+            ...nodeIssues
+              .filter((issue) => issue.param === param.name)
+              .map((issue) => text.issueText(issue)),
+            ...editor.serverIssues
+              .filter((issue) => issue.node === node.name && issue.param === param.name)
+              .map((issue) => text.serverIssueText(issue)),
+          ]}
           inputRef={(element) => {
             if (element) inputs.current.set(param.name, element);
             else inputs.current.delete(param.name);

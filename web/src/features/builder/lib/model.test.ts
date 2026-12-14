@@ -157,6 +157,28 @@ describe("validation", () => {
     expect(validate(EXAMPLE_WORKFLOW)).toEqual([]);
   });
 
+  it("accepts a condition with one branch, not with none", () => {
+    const onlyOtherwise: Workflow = {
+      ...EXAMPLE_WORKFLOW,
+      nodes: EXAMPLE_WORKFLOW.nodes.filter((node) => node.name !== "send_mail"),
+      links: EXAMPLE_WORKFLOW.links.filter((link) => link.to !== "send_mail"),
+    };
+    expect(validate(onlyOtherwise)).toEqual([]);
+
+    const noBranch: Workflow = {
+      ...EXAMPLE_WORKFLOW,
+      nodes: [
+        ...EXAMPLE_WORKFLOW.nodes.slice(0, 2),
+        { ...EXAMPLE_WORKFLOW.nodes[2]!, name: "after" },
+      ],
+      links: [
+        { from: "trigger", to: "after" },
+        { from: "after", to: "is_bot" },
+      ],
+    };
+    expect(validate(noBranch)).toContainEqual({ code: "emptyBranch", node: "is_bot" });
+  });
+
   it("asks for a trigger, then a reaction", () => {
     expect(validate(emptyWorkflow("test"))).toEqual([{ code: "noTrigger" }]);
     const onlyTrigger = addTrigger(emptyWorkflow("test"), PR);

@@ -103,7 +103,7 @@ export interface components {
             from: string;
             to: string;
             /**
-             * @description Only on the two links leaving a condition
+             * @description Only on the links leaving a condition: one or two links, each with a different branch
              * @enum {string}
              */
             branch?: "true" | "false";

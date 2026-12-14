@@ -43,8 +43,9 @@ export const PARAM_NAMES = [
 ] as const;
 export type ParamName = (typeof PARAM_NAMES)[number];
 
-// Same types and published keys as the server's demo catalogue (server/src/engine/demo.ts), so a
-// workflow built here passes the server's checks. The parameters are not in the contract yet.
+// Steps of the server's former demo catalogue. The server now loads its types from plugins/
+// (only logic.condition so far) and does not publish them: this list follows them by hand until it
+// does (#41). The server requires every parameter a type declares.
 export const NODE_TYPES = [
   {
     type: "github.pr_opened",
@@ -81,7 +82,7 @@ export const NODE_TYPES = [
     params: [
       { name: "to", required: true },
       { name: "subject", required: true },
-      { name: "body", required: false },
+      { name: "body", required: true },
     ],
     publishes: ["message_id"],
   },

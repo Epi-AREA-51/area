@@ -322,9 +322,9 @@ export function validate(workflow: Workflow): Issue[] {
       continue;
     }
     if (def.kind === "condition") {
-      const branches = outgoing(workflow, node.name).map((link) => link.branch);
-      if (!branches.includes("true"))
-        issues.push({ code: "emptyBranch", node: node.name, detail: "true" });
+      // The server accepts a condition with one or two branches, not with none.
+      if (outgoing(workflow, node.name).length === 0)
+        issues.push({ code: "emptyBranch", node: node.name });
     }
 
     const visible = new Set(availableValues(workflow, node.name).map(referenceText));
