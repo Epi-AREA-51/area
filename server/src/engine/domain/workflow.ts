@@ -1,32 +1,67 @@
 // Workflow: aggregate root holding its Nodes and Links (docs/data-model.md).
 // Nodes and Links cannot see each other, so the root checks their invariants.
+import { randomUUID } from "node:crypto";
 import type { Link, Node, PublishedKeys } from "./types.ts";
 import type { ValidationError } from "./errors.ts";
 import { findReferences } from "./references.ts";
+import { checkStructure } from "./structure.ts";
 
 export type WorkflowProps = {
+  readonly id?: string;
+  readonly ownerId?: string;
   readonly name: string;
+  readonly enabled?: boolean;
   readonly nodes: readonly Node[];
   readonly links: readonly Link[];
+  readonly createdAt?: Date;
+  readonly updatedAt?: Date;
 };
 
 export class Workflow implements WorkflowProps {
+  readonly id: string;
+  readonly ownerId: string | undefined;
   readonly name: string;
+  readonly enabled: boolean;
   readonly nodes: readonly Node[];
   readonly links: readonly Link[];
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
 
   constructor(props: WorkflowProps) {
+    const now = new Date();
+    this.id = props.id ?? randomUUID();
+    this.ownerId = props.ownerId;
     this.name = props.name;
+    this.enabled = props.enabled ?? false;
     this.nodes = [...props.nodes];
     this.links = [...props.links];
+    this.createdAt = props.createdAt ?? now;
+    this.updatedAt = props.updatedAt ?? this.createdAt;
+  }
+
+  withEnabled(enabled: boolean, at: Date = new Date()): Workflow {
+    return new Workflow({
+      id: this.id,
+      ownerId: this.ownerId,
+      name: this.name,
+      enabled,
+      nodes: this.nodes,
+      links: this.links,
+      createdAt: this.createdAt,
+      updatedAt: at,
+    });
   }
 
   validate(): ValidationError[] {
-    return [
+    const errors = [
       ...this.duplicateNodeNames(),
       ...this.linksToUnknownNodes(),
       ...this.duplicateLinks(),
     ];
+    if (errors.length > 0) {
+      return errors;
+    }
+    return checkStructure(this.nodes, this.links);
   }
 
   checkReferences(publishedKeys: PublishedKeys): ValidationError[] {

@@ -8,7 +8,15 @@ export type ValidationErrorCode =
   | "INVALID_REFERENCE"
   | "UNDECLARED_REFERENCE"
   | "UNDECLARED_KEY"
-  | "UNKNOWN_NODE_TYPE";
+  | "UNKNOWN_NODE_TYPE"
+  | "MISSING_TRIGGER"
+  | "MULTIPLE_TRIGGERS"
+  | "NOT_LINEAR"
+  | "MULTIPLE_CONDITIONS"
+  | "INVALID_CONDITION_BRANCHES"
+  | "BRANCHES_MERGE"
+  | "FORWARD_REFERENCE"
+  | "SELF_REFERENCE";
 
 export type ValidationError = {
   readonly code: ValidationErrorCode;

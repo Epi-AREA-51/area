@@ -8,6 +8,8 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setTitle("AREA API")
     .setDescription("Contract between the AREA server and its web and mobile clients.")
     .setVersion(API_VERSION)
+    .addServer("/api", "Through nginx, as the clients call it")
+    .addServer("http://localhost:8080", "Direct access to the server")
     .build();
   return SwaggerModule.createDocument(app, config);
 }
