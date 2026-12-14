@@ -16,9 +16,15 @@ docker compose up --build
 | Web client | <http://localhost:8081>, which forwards `/api/*` to the server |
 | Android APK | <http://localhost:8081/client.apk> |
 
-For development, `./run.sh` starts the server and the web client on this machine, reloaded on
-change (web on <http://localhost:5173>). `./run.sh stack` starts the containers without the APK,
-`./run.sh stack --mobile` with it, and `./run.sh down` stops them.
+For development, with Node.js and pnpm (`corepack enable`), from the root, on Linux, macOS or
+Windows:
+
+| Command | What |
+| --- | --- |
+| `pnpm dev` | Server and web client on this machine, reloaded on change. Web on <http://localhost:5173>. Ctrl-C stops both |
+| `pnpm stack` | The containers, without the APK, with Docker or Podman |
+| `pnpm stack:mobile` | The containers, with the APK |
+| `pnpm stack:down` | Stops the containers |
 
 On first launch, the Android app asks for the server's address: `http://10.0.2.2:8080` from the
 Android emulator, or `http://<your computer's address on the network>:8080` from a phone on the

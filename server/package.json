@@ -5,6 +5,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
+    "build:watch": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "start:watch": "node --watch dist/main.js",
     "lint": "oxlint --type-aware --deny-warnings",
     "test": "vitest run",
     "openapi": "tsc -p tsconfig.build.json && node dist/write-openapi.js",
