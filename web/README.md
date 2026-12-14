@@ -92,3 +92,11 @@ points to. Still missing on the server side:
 | `components/node-panel.tsx`      | Settings of the selected step                                               |
 | `components/node-picker.tsx`     | Searchable list of the steps allowed at a place                             |
 | `lib/api.ts`                     | `GET /workflows/{id}` and `POST /workflows`, with TanStack Query            |
+
+## Workflow list (#19)
+
+`/workflows` lists the saved workflows with `GET /workflows`, a page of 20 at a time (the server
+gives the cursor of the next page). Each row opens the workflow in the builder, turns it on or off
+with `PATCH /workflows/{id}` (the switch moves at once and goes back if the server refuses), and
+deletes it with `DELETE /workflows/{id}` after a confirmation. The code is in `src/features/workflows/`;
+`e2e/workflows.spec.ts` answers these routes like the server's contract.

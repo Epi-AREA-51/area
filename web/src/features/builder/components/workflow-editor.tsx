@@ -17,8 +17,9 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { useRouter } from "@/i18n/navigation";
+import { ApiError } from "@/lib/api/error";
 
-import { ApiError, issueNode, issueParam, useCreateWorkflow } from "../lib/api";
+import { issueNode, issueParam, useCreateWorkflow } from "../lib/api";
 import type { Workflow } from "../lib/model";
 import { useBuilderText } from "../lib/use-builder-text";
 import { useWorkflowEditor, type WorkflowEditor as Editor } from "../lib/use-workflow-editor";
