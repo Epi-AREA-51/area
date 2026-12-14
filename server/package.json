@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@area/plugin-discord": "workspace:*",
+    "@area/plugin-github": "workspace:*",
     "@area/plugin-gmail": "workspace:*",
     "@area/plugin-logic": "workspace:*",
     "@area/plugin-sdk": "workspace:*",
