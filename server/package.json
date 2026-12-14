@@ -11,6 +11,8 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@area/plugin-discord": "workspace:*",
+    "@area/plugin-gmail": "workspace:*",
     "@area/plugin-logic": "workspace:*",
     "@area/plugin-sdk": "workspace:*",
     "@nestjs/common": "^12.6.3",
