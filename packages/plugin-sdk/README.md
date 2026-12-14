@@ -9,8 +9,10 @@ package, so it cannot import the server. The SDK has no runtime dependency.
 | Export | Role |
 | --- | --- |
 | `definePlugin({ service, nodeTypes })` | Builds a plugin and stamps it with `SDK_VERSION` |
-| `NodeTypeDefinition` | One node type: `key`, `kind`, `params`, `secretParams`, `publishes`, `description { fr, en }`, `execute(ctx, params)` |
-| `ExecutionContext` | What `execute` receives: `http` (the server's `fetch`), `logger` and the run's `event` |
+| `NodeTypeDefinition` | One node type: `key`, `kind`, `params`, `secretParams`, `publishes`, `description { fr, en }`, `credential`, `poll(ctx, params, since)` for a trigger, `execute(ctx, params)` |
+| `PluginContext` | What `poll` receives: `http` (the server's `fetch`), `logger`, and `credential` when the node type asks for it |
+| `ExecutionContext` | What `execute` receives: the same, plus the run's `event` |
+| `PolledEvent` | What `poll` returns, one per occurrence: `eventId` (the service's own id) and `data` |
 | `NodeResult` | What `execute` returns: `outputs`, and `branch` (`"true"` or `"false"`) for a condition |
 | `checkPlugin()`, `checkPlugins()` | The checks the server runs at startup; each problem is one sentence |
 | `SDK_VERSION` | The server refuses a plugin built for another major version |
@@ -23,6 +25,17 @@ package, so it cannot import the server. The SDK has no runtime dependency.
   these parameters (`MISSING_PARAM`, `UNKNOWN_PARAM`).
 - `secretParams`, each one also in `params`, are shown as `***` in every answer of the server.
 - `publishes` lists every key of `outputs`; later nodes reference them as `{{ node.key }}`.
+- `kind: "trigger"` needs `poll(ctx, params, since)`; a condition or an action has none. `poll`
+  returns the occurrences that happened after `since` (the date the workflow was enabled), each with
+  the service's own `eventId`, such as a pull request id. It may return one already seen: the server
+  keeps each `eventId` once per workflow ([ADR-0005](../../docs/adr/0005-event-deduplication.md)).
+  Then `execute` of the trigger turns `ctx.event`, the `data` of one occurrence, into `outputs`.
+- `credential: true` means the node needs the user's credential for the plugin's `service` (an
+  OAuth access token or a webhook URL, kept encrypted by the Auth module). It is given in
+  `ctx.credential`, never as a parameter. The service name must be the one the Auth module uses
+  (`github`, `gmail`, `discord`).
+- The server does not pass the credential nor call `poll` yet: #169 adds them to the SDK only; the
+  engine and the worker (#27) come next.
 - `execute` gets the parameters after substitution. To fail, throw an `Error` whose message can be
   shown to the user and never contains a secret. Calls to other services go through `ctx.http`,
   with a timeout.
