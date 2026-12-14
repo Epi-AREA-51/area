@@ -1,6 +1,7 @@
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { useSession } from "@/features/auth/lib/session";
 import { Link, usePathname } from "@/i18n/navigation";
 
 import { LocaleSwitcher } from "./locale-switcher";
@@ -10,6 +11,7 @@ import { ThemeToggle } from "./theme-toggle";
 export function SiteHeader() {
   const t = useTranslations();
   const pathname = usePathname();
+  const { data: user } = useSession();
 
   return (
     <header className="border-b bg-background/95">
@@ -18,15 +20,23 @@ export function SiteHeader() {
           <Logo className="text-foreground" />
         </Link>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {pathname !== "/login" && (
-            <Button asChild variant="ghost" size="lg">
-              <Link href="/login">{t("nav.login")}</Link>
-            </Button>
-          )}
-          {pathname !== "/register" && (
+          {user ? (
             <Button asChild size="lg">
-              <Link href="/register">{t("nav.register")}</Link>
+              <Link href="/dashboard">{t("nav.dashboard")}</Link>
             </Button>
+          ) : (
+            <>
+              {pathname !== "/login" && (
+                <Button asChild variant="ghost" size="lg">
+                  <Link href="/login">{t("nav.login")}</Link>
+                </Button>
+              )}
+              {pathname !== "/register" && (
+                <Button asChild size="lg">
+                  <Link href="/register">{t("nav.register")}</Link>
+                </Button>
+              )}
+            </>
           )}
           <LocaleSwitcher />
           <ThemeToggle />

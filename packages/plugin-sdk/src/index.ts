@@ -16,5 +16,6 @@ export type {
     Plugin,
     PluginContext,
     PluginDefinition,
+    PolledEvent,
     Value,
 } from "./types.ts";

@@ -60,14 +60,21 @@
   "auth": {
     "fields": {
       "email": "Email address",
-      "password": "Password"
+      "password": "Password",
+      "name": "Name"
     },
     "errors": {
       "emailInvalid": "Enter a valid email address.",
       "passwordRequired": "Enter your password.",
-      "passwordTooShort": "The password must be at least {min} characters long."
+      "passwordTooShort": "The password must be at least {min} characters long.",
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "The name is too long.",
+      "emailTaken": "An account already uses this address.",
+      "passwordTooLong": "The password must have at most {max} characters.",
+      "wrongCredentials": "Wrong email address or password.",
+      "tooManyAttempts": "Too many attempts. Try again in a moment.",
+      "unreachable": "The server does not answer. Try again in a moment."
     },
-    "demoSubmitted": "Form is valid (demo: no request sent to the server).",
     "login": {
       "title": "Sign in",
       "description": "Sign in to your AREA account.",
@@ -86,7 +93,11 @@
       "label": "About AREA",
       "title": "Your services, working together.",
       "text": "A workflow links a trigger to reactions. Once enabled, it runs without you."
-    }
+    },
+    "submitting": "One moment…",
+    "signOut": "Sign out",
+    "signedOut": "You are signed out.",
+    "checking": "Checking your session…"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -116,10 +127,50 @@
   },
   "services": {
     "title": "Services",
-    "description": "Connect the services your workflows use.",
-    "empty": {
-      "title": "No service connected",
-      "text": "Connecting your accounts will go through each service's own authorisation. It comes with the server."
+    "description": "Connect the accounts your workflows use. Your credentials stay encrypted on the server.",
+    "loading": "Loading the services…",
+    "about": {
+      "github": "Starts a workflow when a pull request opens on your repositories.",
+      "gmail": "Sends emails from your Gmail address. AREA does not read your messages.",
+      "discord": "Posts messages in a channel, through its webhook."
+    },
+    "status": {
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "unavailable": "Unavailable"
+    },
+    "connect": "Connect {service}",
+    "disconnect": "Disconnect",
+    "changeWebhook": "Change the webhook",
+    "connectedOn": "Connected on {date}",
+    "unavailable": "The server does not have the OAuth keys of this service yet.",
+    "returned": {
+      "connected": "{service} is connected.",
+      "failed": "The connection to {service} did not succeed."
+    },
+    "error": {
+      "title": "Could not load your services",
+      "text": "The server does not answer. Check that it is running, then try again.",
+      "retry": "Try again"
+    },
+    "webhook": {
+      "title": "Connect Discord",
+      "text": "AREA posts in the channel whose webhook you paste.",
+      "label": "Webhook URL",
+      "help": "In Discord: Channel settings › Integrations › Webhooks › Copy webhook URL.",
+      "invalid": "Paste a Discord webhook URL: https://discord.com/api/webhooks/…",
+      "failed": "The webhook could not be saved. Try again.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Discord is connected."
+    },
+    "disconnectDialog": {
+      "title": "Disconnect {service}?",
+      "text": "The workflows that use it will stop at that step until you connect it again.",
+      "cancel": "Cancel",
+      "confirm": "Disconnect",
+      "done": "{service} is disconnected.",
+      "failed": "Could not disconnect {service}."
     }
   },
   "workflows": {
@@ -130,6 +181,40 @@
     "empty": {
       "title": "No workflow yet",
       "text": "Create your first workflow, or start from the example to see how one is built."
+    },
+    "list": {
+      "title": "Your workflows",
+      "loading": "Loading workflows…",
+      "count": "{total, plural, one {# workflow} other {# workflows}}, {enabled, plural, =0 {none active} other {# active}}",
+      "noTrigger": "No trigger",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "updated": "updated {date}",
+      "toggle": "Enable “{name}”",
+      "enabled": "Active",
+      "disabled": "Inactive",
+      "actions": "Actions for “{name}”",
+      "open": "Open in the editor",
+      "delete": "Delete",
+      "more": "Show more",
+      "loadingMore": "Loading…"
+    },
+    "toggle": {
+      "enabled": "“{name}” is enabled.",
+      "disabled": "“{name}” is disabled.",
+      "failed": "Could not change the state of “{name}”."
+    },
+    "delete": {
+      "title": "Delete “{name}”?",
+      "text": "The workflow stops and cannot be recovered.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "done": "“{name}” was deleted.",
+      "failed": "Could not delete “{name}”."
+    },
+    "error": {
+      "title": "Could not load your workflows",
+      "text": "The server does not answer. Check that it is running, then try again.",
+      "retry": "Try again"
     }
   },
   "builder": {

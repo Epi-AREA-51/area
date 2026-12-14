@@ -5,7 +5,8 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageTitle } from "@/components/layout/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorkflowEditor } from "@/features/builder/components/workflow-editor";
-import { ApiError, isWorkflowId, useWorkflow } from "@/features/builder/lib/api";
+import { isWorkflowId, useWorkflow } from "@/features/builder/lib/api";
+import { ApiError } from "@/lib/api/error";
 import { EXAMPLE_WORKFLOW, emptyWorkflow } from "@/features/builder/lib/model";
 
 /**

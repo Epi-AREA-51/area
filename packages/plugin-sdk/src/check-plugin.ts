@@ -101,6 +101,15 @@ function checkNodeType(candidate: unknown, label: string, service: unknown, keys
     if (typeof candidate.execute !== "function") {
         problems.push(`${named}: execute must be a function`);
     }
+    if (candidate.kind === "trigger" && typeof candidate.poll !== "function") {
+        problems.push(`${named}: a trigger must have a poll function, which finds its new events`);
+    }
+    if (candidate.kind !== "trigger" && candidate.poll !== undefined) {
+        problems.push(`${named}: only a trigger has a poll function`);
+    }
+    if (candidate.credential !== undefined && typeof candidate.credential !== "boolean") {
+        problems.push(`${named}: credential must be true or false`);
+    }
     return problems;
 }
 

@@ -64,8 +64,10 @@ For each workflow found:
      → not new: nothing to do for this workflow, go to the next one
   5. The Engine creates a Run (running), and RunRepository saves it right away
   6. Each node runs:
-       - NodeType port: the connector adapter calls the third-party service (Discord, Gmail…)
-       - CredentialStore port: the Engine gets the user's token from Auth, only when the node needs it
+       - NodeExecutor port: the NodeTypeRegistry runs the node type of the node's key,
+         whose plugin calls the third-party service (Discord, Gmail…)
+       - CredentialStore port (with Auth, #14): the Engine gets the user's token from Auth,
+         only when the node needs it. Until then, secrets are secret parameters of the node
      A NodeRun records what the node produced, and RunRepository saves it after each node
   7. RunRepository saves the Run's final status (success or failed)
 ```
@@ -91,7 +93,8 @@ Other outbound ports (not repositories):
 
 | Port | Implemented by | Used when |
 | --- | --- | --- |
-| `NodeType` | Connectors module: one adapter per type of Action or REAction, found through a registry (key → adapter) filled at startup | Only while a node runs (step 6) |
+| `NodeTypeCatalog` | `NodeTypeRegistry`, filled at startup with the plugins of `plugins/` | On save: kinds, parameters and published keys of each type (#20, #21, #24) |
+| `NodeExecutor` | The same `NodeTypeRegistry` | Only while a node runs (step 6) |
 | `CredentialStore` | An adapter that calls Auth | Only while a node that needs a token runs (step 6) |
 
 ## Entities
@@ -153,10 +156,10 @@ Other outbound ports (not repositories):
 
 ### NodeType (Connectors)
 
-- **Responsibility:** describes a type of Action or REAction (e.g. "PR opened", "Discord: send a message") and the code that runs it. It is a port: adding a service means adding an adapter, without changing the Engine (ENG-EXT).
-- **Owner:** Connectors, the set of adapters implementing the NodeType port. It is code, not data written by the user.
-- **Identity:** a key such as `github.pr_opened` or `discord.send_message`.
-- **Readers:** Engine, through a registry that maps each key to its adapter. The registry is filled once at startup (`api` or `worker` registers the adapters, ADR-004); the executor asks it for the adapter of each node's key. The domain knows the key, never the adapter class.
+- **Responsibility:** describes a type of trigger, condition or action (e.g. "PR opened", "Discord: send a message") and the code that runs it. Written as a `NodeTypeDefinition` of `@area/plugin-sdk`: `key`, `kind`, `params`, `secretParams`, `publishes`, `description` (fr, en) and `execute`. Adding a service means adding a plugin, without changing the Engine (ENG-EXT).
+- **Owner:** Connectors, the plugins in `plugins/` (one pnpm package per service). It is code, not data written by the user: no table.
+- **Identity:** a key such as `github.pr_opened` or `discord.send_message`, frozen once published.
+- **Readers:** Engine, through the `NodeTypeRegistry`. It is filled once at startup from `server/src/plugins.ts` (ADR-004), refuses a plugin that breaks a rule, and keeps each type by its key in memory. It answers both `NodeTypeCatalog` (validation) and `NodeExecutor` (execution). The domain knows the key, never the plugin.
 - **Relations:** used by 0..N Nodes.
 
 ### User (Auth)
@@ -215,7 +218,10 @@ TriggerEvent and NodeRun, never in Node.
 | A finished Run never changes; the Engine writes, Observability reads | Reliable history (SYS-OBS) | - |
 | The Run is saved at creation and after each node; a running Run only adds NodeRuns | A stop in the middle leaves a trace of how far the execution went | Saving only at the end (nothing left after a crash) |
 | Tokens are owned by Auth and lent through `CredentialStore` | Admin must never see tokens; the Engine only needs them while running a node | Engine storing tokens |
-| A Node refers to its NodeType by a key; a registry filled at startup maps keys to adapters | Several connector adapters are active at once and the domain must not import any of them (ENG-EXT: a new service is one adapter plus one registration) | The domain choosing the adapter class itself |
+| A Node refers to its NodeType by a key; the `NodeTypeRegistry`, filled at startup, maps keys to the node types of the plugins | Several plugins are active at once and the domain must not import any of them (ENG-EXT: a new service is one plugin plus one line in `server/src/plugins.ts`) | The domain choosing the plugin itself |
+| NodeType is code only: plugins compiled in the image, loaded at startup, no table (#155) | A type is code; a table would be a second source that can disagree with it | A `node_types` table |
+| Trigger, condition and action are all Nodes; their NodeType gives the `kind` (#155) | The structure rules read the kind, without special nodes | A separate trigger entity |
+| A secret (webhook, token) is a secret parameter of the node until Auth exists; the server shows it as `***` (#159) | The MVP runs without Auth; the SDK rule keeps secrets out of every answer | Waiting for Auth (#14) before any run |
 
 The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.md); data ownership will be added to ADR-004
 ("Communication between modules").
@@ -226,10 +232,8 @@ The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.
 | --- | --- |
 | Which data structure holds the two successors of the condition? The shape is fixed by #20 (two successors, no nesting, no merge); only the representation is open. | Links, RunWorkflow, OpenAPI contract |
 | Is the draft stored on the server or only in the client? | Workflow lifecycle, validation status (#21) |
-| NodeType: a table in the database or code only? | NodeType, `catalogVersion`, ENG-EXT |
 | Does a "no" answer of a condition create a Run? | Run, history (SYS-OBS) |
 | Does a running execution follow the old or the new version of an edited workflow? Should a Run keep a copy of the definition? | Workflow, Run |
-| Are trigger, reaction and condition all Nodes? | Node, NodeType |
 | What makes a workflow unique, and what identifies a Run? | Workflow, Run |
 | Active / paused states of a workflow (`EnableWorkflow`) | Workflow lifecycle |
 | Does the worker poll GitHub once when several workflows watch the same repository? | Hooks, API rate limits |

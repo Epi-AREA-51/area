@@ -76,8 +76,11 @@ so it cannot import the server, and the engine does not change.
    });
    ```
 
-   The fields and their rules are in the [SDK README](packages/plugin-sdk/README.md). A token or a
-   webhook goes in `secretParams`; a call to another service goes through `ctx.http`, with a timeout.
+   The fields and their rules are in the [SDK README](packages/plugin-sdk/README.md). A call to
+   another service goes through `ctx.http`, with a timeout. A trigger (`kind: "trigger"`) also needs
+   `poll(ctx, params, since)`, which returns its new events. A node that needs the user's token or
+   webhook sets `credential: true` and reads `ctx.credential`; until the server passes it (after
+   #169), Discord and Gmail still take theirs as `secretParams`.
 2. **Register it** in `server/src/plugins.ts`: import it and add it to the list `plugins()` returns.
    Then add the package to the server, which updates `server/package.json` and `pnpm-lock.yaml`:
 
@@ -85,7 +88,8 @@ so it cannot import the server, and the engine does not change.
    pnpm --filter server add "@area/plugin-<service>@workspace:*"
    ```
 
-3. **Check it:** `pnpm -r build && pnpm --filter server lint && pnpm --filter server test`, then start
+3. **Check it:** `pnpm -r build && pnpm --filter server lint && pnpm --filter server test`, plus the
+   plugin's own tests if it has a `test` script (`pnpm --filter @area/plugin-<service> test`), then start
    the server. A plugin that breaks a rule stops the startup with `Plugins refused at startup:` and
    one line per problem. Once started, `POST /workflows` accepts its keys and checks their
    parameters, kinds and published keys. The Dockerfile and the CI build every package the server
@@ -115,7 +119,8 @@ proposes `main` by default: pick `dev`, or use `gh pr create --base dev`.
 
 ## Checks
 
-Every push runs the CI: lint, tests and build of `server`, `web` and `mobile`. The team has no
+Every push runs the CI: lint, tests and build of `server`, `web` and `mobile`, and the tests of the
+workspace packages each app uses (the plugin SDK, the plugins). The team has no
 admin rights on the Epitech repository, so the workflows run on a public mirror the team owns,
 <https://github.com/Epi-AREA-51/area>. It copies every branch and tag from the Epitech repository, usually within 5 to 15
 minutes of a push. The results come back to the Epitech commit as three statuses, `ci/server`,
