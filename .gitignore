@@ -2,3 +2,7 @@ student_resources_AREA/
 .env
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
