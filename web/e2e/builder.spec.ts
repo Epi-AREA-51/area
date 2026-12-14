@@ -124,6 +124,30 @@ test("shows the issues returned by the server on the right step", async ({ page 
   await expect(page.getByRole("heading", { level: 2, name: "Send a message" })).toBeFocused();
 });
 
+test("shows an issue of the server on the parameter it names", async ({ page }) => {
+  await mockServer(page, {
+    status: 400,
+    body: {
+      statusCode: 400,
+      error: "Bad Request",
+      message: "Validation failed",
+      issues: [
+        {
+          path: "nodes[3].params.channel",
+          code: "UNKNOWN_PARAM",
+          message: '"send_message" has the parameter "channel", which its type does not declare',
+        },
+      ],
+    },
+  });
+  await page.goto("/en/workflows/example/builder");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  const text = "“send_message”: the parameter “Channel” is not expected by this type of step.";
+  await page.getByRole("region", { name: "Problems" }).getByRole("button", { name: text }).click();
+  await expect(page.getByRole("textbox", { name: /^Channel/ })).toHaveAccessibleDescription(text);
+});
+
 test("the open panel and the picker have no WCAG A/AA violations", async ({ page }) => {
   await page.goto("/fr/workflows/example/builder");
   await page.getByTestId("step-is_bot").click();
