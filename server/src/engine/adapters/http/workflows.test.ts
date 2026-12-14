@@ -20,6 +20,7 @@ vi.mock("../../../plugins.ts", () => ({
           params: [],
           publishes: [],
           description: { fr: "Tic", en: "Tick" },
+          poll: async () => [],
           execute: async () => ({ outputs: {} }),
         },
       ],
