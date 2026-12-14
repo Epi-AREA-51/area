@@ -26,11 +26,13 @@ Three services, enough for the MVP workflow (#57): a trigger, a condition and tw
 | --- | --- | --- | --- | --- | --- |
 | GitHub | Pull request opened | Action | `github.pr_opened` | `repository` | `title`, `url`, `author`, `base`, `number` |
 | Logic | Condition | Condition | `logic.condition` | `value`, `operator` (`equals`, `not_equals`, `contains`), `compare` | `result` |
-| Discord | Send a message | REAction | `discord.send_message` | `content` | `message_id` |
-| Gmail | Send an email | REAction | `gmail.send_email` | `to`, `subject`, `body` | `message_id` |
+| Discord | Send a message | REAction | `discord.send_message` | `webhook_url` (secret), `content` | `message_id` |
+| Gmail | Send an email | REAction | `gmail.send_email` | `access_token` (secret), `to`, `subject`, `body` | `message_id` |
 
-Each key will be a node type of a plugin in `plugins/<service>`. Only `logic.condition` exists so far,
-in `plugins/logic`.
+Each key is a node type of a plugin in `plugins/<service>`, on `@area/plugin-sdk`:
+`logic.condition` in `plugins/logic` (#155), `discord.send_message` and `gmail.send_email` in
+`plugins/discord` and `plugins/gmail` (#159). `github.pr_opened` has no plugin yet. A secret
+parameter is shown as `***` in every answer of the server. Calls to a service give up after 10 s.
 
 Keys are frozen once published: renaming one breaks saved workflows
 ([backend benchmark](adr/benchmark-technique-backend.md)).
@@ -57,11 +59,13 @@ towards another branch notifies nobody: the condition has only its `"true"` bran
 
 - **Why:** one message in a team channel reaches everyone at once, instantly.
 - **Access:** OAuth2. The user picks a server and a channel on Discord's consent screen.
-- **Credential (#146, to confirm in #14):** the channel's incoming webhook, from the
-  `webhook.incoming` scope. Discord returns a webhook for the chosen channel; it belongs to the
-  user, is stored encrypted like any token (SEC-CRYPTO) and needs no bot. Rejected: the `bot`
-  scope, where the bot joins the user's server and posts with the application's single bot token,
-  which would then be a server secret (SYS-SECRETS).
+- **Credential (#146, #159):** the channel's incoming webhook. For the MVP it is the secret
+  parameter `webhook_url`, typed in the builder (SDK rule: a token or a webhook goes in
+  `secretParams`). With Auth (#14), the `webhook.incoming` scope can provide it: Discord returns a
+  webhook for the chosen channel, which belongs to the user and needs no bot. Either way it is a
+  secret, to encrypt when stored (SEC-CRYPTO). Rejected: the `bot` scope, where the bot joins the
+  user's server and posts with the application's single bot token, which would then be a server
+  secret (SYS-SECRETS).
 - **Consequences:** the webhook already names the channel, so `discord.send_message` takes no
   `channel` parameter. It publishes `message_id`: the webhook answer has no server id, and
   building a message URL would need a second request. Mentions are disabled
@@ -72,8 +76,10 @@ towards another branch notifies nobody: the condition has only its `"true"` bran
 - **Why:** the reviewer gets a personal, searchable trace outside the team channel.
 - **Access:** OAuth2 with Google, scope `https://www.googleapis.com/auth/gmail.send` (sensitive:
   send only, no reading of the mailbox).
-- **Credential (#148):** the user's access token, sent as `Authorization: Bearer`. The adapter
-  receives a valid token; refreshing it with the refresh token belongs to the CredentialStore (#14).
+- **Credential (#148, #159):** the user's access token, sent as `Authorization: Bearer`. For the
+  MVP it is the secret parameter `access_token`, valid one hour: the demo uses a token from the
+  OAuth Playground, pasted again before each run. With Auth (#14), the token moves to a credential
+  in the execution context, refreshed by the CredentialStore; this needs a change of the plugin SDK.
 - **Sending:** the Gmail API `users.messages.send`, with the email built as RFC 2822 plain text
   (UTF-8, subject encoded per RFC 2047) and sent base64url-encoded in `raw`. There is no `From`:
   Gmail uses the account that owns the token. `message_id` is the id Gmail returns.
