@@ -10,9 +10,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
-import { nodeTypesOfKinds, SERVICES, type NodeTypeDef } from "../lib/catalog";
+import { catalogServices, nodeTypesOfKinds, type NodeTypeDef } from "../lib/catalog";
 import { allowedKinds } from "../lib/model";
-import { KIND_DOT, SERVICE_ICONS } from "../lib/service-icons";
+import { KIND_DOT, ServiceIcon } from "../lib/service-icons";
 import { useBuilderText } from "../lib/use-builder-text";
 import type { WorkflowEditor } from "../lib/use-workflow-editor";
 
@@ -43,10 +43,12 @@ export function NodePicker({ editor }: { editor: WorkflowEditor }) {
       normalize(value).includes(search),
     );
   const types = nodeTypesOfKinds(kinds).filter(matches);
-  const groups = SERVICES.map((service) => ({
-    service,
-    types: types.filter((def) => def.service === service),
-  })).filter((group) => group.types.length > 0);
+  const groups = catalogServices()
+    .map((service) => ({
+      service,
+      types: types.filter((def) => def.service === service),
+    }))
+    .filter((group) => group.types.length > 0);
 
   function onOpenChange(next: boolean) {
     if (!next) {
@@ -82,18 +84,16 @@ export function NodePicker({ editor }: { editor: WorkflowEditor }) {
         ) : (
           <div className="flex flex-col gap-4">
             {groups.map(({ service, types: group }) => {
-              const first = group[0];
               return (
                 <section key={service} aria-labelledby={`${searchId}-${service}`}>
                   <h3
                     id={`${searchId}-${service}`}
                     className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase"
                   >
-                    {first ? text.serviceLabel(first) : service}
+                    {text.serviceName(service)}
                   </h3>
                   <ul className="flex flex-col gap-1">
                     {group.map((def) => {
-                      const Icon = SERVICE_ICONS[def.service];
                       return (
                         <li key={def.type}>
                           <button
@@ -102,7 +102,7 @@ export function NodePicker({ editor }: { editor: WorkflowEditor }) {
                             className="flex w-full items-start gap-3 rounded-md border px-3 py-2.5 text-left transition-colors hover:border-ring hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                           >
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
-                              <Icon aria-hidden="true" className="size-4" />
+                              <ServiceIcon service={def.service} className="size-4" />
                             </span>
                             <span className="flex flex-col">
                               <span className="font-medium">{text.typeLabel(def)}</span>

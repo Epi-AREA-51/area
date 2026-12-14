@@ -9,7 +9,7 @@ function issue(path: string) {
 
 describe("issues of the server", () => {
   it("finds the node of a node or link path", () => {
-    expect(issueNode(issue("nodes[2]"), EXAMPLE_WORKFLOW)).toBe("send_mail");
+    expect(issueNode(issue("nodes[2]"), EXAMPLE_WORKFLOW)).toBe("send_email");
     expect(issueNode(issue("nodes[3].params.content"), EXAMPLE_WORKFLOW)).toBe("send_message");
     expect(issueNode(issue("links[1].to"), EXAMPLE_WORKFLOW)).toBe("is_bot");
     expect(issueNode(issue("name"), EXAMPLE_WORKFLOW)).toBeUndefined();

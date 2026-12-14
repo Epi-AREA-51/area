@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { getNodeType, type NodeTypeDef } from "./catalog";
+import { ABOUT_FIXTURE } from "./about.fixture";
+import { catalogFromAbout, getNodeType, setCatalog, type NodeTypeDef } from "./catalog";
 import { layoutWorkflow } from "./layout";
 import {
   addNode,
@@ -18,6 +19,8 @@ import {
   type WorkflowNode,
 } from "./model";
 
+setCatalog(catalogFromAbout(ABOUT_FIXTURE));
+
 function def(type: string): NodeTypeDef {
   const found = getNodeType(type);
   if (!found) throw new Error(`unknown type ${type}`);
@@ -26,7 +29,7 @@ function def(type: string): NodeTypeDef {
 
 const PR = def("github.pr_opened");
 const DISCORD = def("discord.send_message");
-const EMAIL = def("gmail.send_mail");
+const EMAIL = def("gmail.send_email");
 const CONDITION = def("logic.condition");
 
 /** trigger -> send_message */
@@ -60,8 +63,8 @@ describe("adding nodes", () => {
     const { workflow } = addNode(chain(), { after: "trigger" }, EMAIL);
 
     expect(workflow.links).toEqual([
-      { from: "trigger", to: "send_mail" },
-      { from: "send_mail", to: "send_message" },
+      { from: "trigger", to: "send_email" },
+      { from: "send_email", to: "send_message" },
     ]);
   });
 
@@ -91,7 +94,7 @@ describe("adding nodes", () => {
 describe("removing nodes", () => {
   it("joins the parent to the child", () => {
     const { workflow } = addNode(chain(), { after: "trigger" }, EMAIL);
-    const result = removeNode(workflow, "send_mail");
+    const result = removeNode(workflow, "send_email");
 
     expect(result.ok && result.workflow.links).toEqual([{ from: "trigger", to: "send_message" }]);
   });
@@ -108,7 +111,7 @@ describe("removing nodes", () => {
   });
 
   it("replaces a condition by its remaining branch", () => {
-    const withoutEmail = removeNode(EXAMPLE_WORKFLOW, "send_mail");
+    const withoutEmail = removeNode(EXAMPLE_WORKFLOW, "send_email");
     if (!withoutEmail.ok) throw new Error("send_email should be removable");
     const result = removeNode(withoutEmail.workflow, "is_bot");
 
@@ -137,12 +140,17 @@ describe("renaming nodes", () => {
 
 describe("available values", () => {
   it("lists the keys of the previous nodes only", () => {
-    expect(availableValues(EXAMPLE_WORKFLOW, "send_message").map((value) => value.node)).toEqual([
-      "trigger",
-      "trigger",
-      "trigger",
-      "trigger",
-      "trigger",
+    expect(
+      availableValues(EXAMPLE_WORKFLOW, "send_message").map(
+        (value) => `${value.node}.${value.key}`,
+      ),
+    ).toEqual([
+      "trigger.title",
+      "trigger.url",
+      "trigger.author",
+      "trigger.base",
+      "trigger.number",
+      "is_bot.result",
     ]);
     expect(availableValues(EXAMPLE_WORKFLOW, "trigger")).toEqual([]);
   });
@@ -160,8 +168,8 @@ describe("validation", () => {
   it("accepts a condition with one branch, not with none", () => {
     const onlyOtherwise: Workflow = {
       ...EXAMPLE_WORKFLOW,
-      nodes: EXAMPLE_WORKFLOW.nodes.filter((node) => node.name !== "send_mail"),
-      links: EXAMPLE_WORKFLOW.links.filter((link) => link.to !== "send_mail"),
+      nodes: EXAMPLE_WORKFLOW.nodes.filter((node) => node.name !== "send_email"),
+      links: EXAMPLE_WORKFLOW.links.filter((link) => link.to !== "send_email"),
     };
     expect(validate(onlyOtherwise)).toEqual([]);
 
@@ -197,7 +205,7 @@ describe("validation", () => {
           ? { ...node, params: { repository: "{{send_message.message_url}}" } }
           : {
               ...node,
-              params: { channel: "{{ trigger.nope }}", content: "{{missing.url}} {{bad}}" },
+              params: { content: "{{ trigger.nope }} {{missing.url}} {{bad}}" },
             },
       ),
     };
@@ -212,7 +220,7 @@ describe("validation", () => {
       {
         code: "unknownReference",
         node: "send_message",
-        param: "channel",
+        param: "content",
         detail: "{{ trigger.nope }}",
       },
       {
@@ -232,7 +240,7 @@ describe("layout", () => {
 
     expect(positions.get("trigger")).toEqual({ x: 0, y: 0 });
     expect(positions.get("is_bot")?.y).toBe(0);
-    expect(positions.get("send_mail")?.y).toBeLessThan(0);
+    expect(positions.get("send_email")?.y).toBeLessThan(0);
     expect(positions.get("send_message")?.y).toBeGreaterThan(0);
   });
 });

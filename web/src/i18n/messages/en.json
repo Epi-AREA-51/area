@@ -309,26 +309,22 @@
     "nodeTypes": {
       "github": {
         "pr_opened": {
-          "label": "Pull request opened",
-          "description": "When a pull request is opened on a repository."
+          "label": "Pull request opened"
         }
       },
       "gmail": {
-        "send_mail": {
-          "label": "Send an email",
-          "description": "Sends an email from your account."
+        "send_email": {
+          "label": "Send an email"
         }
       },
       "discord": {
         "send_message": {
-          "label": "Send a message",
-          "description": "Posts a message in a channel."
+          "label": "Send a message"
         }
       },
       "logic": {
         "condition": {
-          "label": "Condition",
-          "description": "Splits the workflow into two branches: “If yes” and “Otherwise”."
+          "label": "Condition"
         }
       }
     },
@@ -337,7 +333,6 @@
       "value": "Value",
       "operator": "Operator",
       "compare": "Compare with",
-      "channel": "Channel",
       "content": "Message",
       "to": "Recipient",
       "subject": "Subject",
@@ -372,6 +367,11 @@
       "loading": "Loading the workflow…",
       "notFound": "This workflow does not exist or was deleted.",
       "failed": "The workflow could not be loaded."
+    },
+    "catalog": {
+      "loading": "Loading the available steps…",
+      "failed": "The available steps could not be loaded from the server.",
+      "retry": "Try again"
     },
     "serverIssues": {
       "DUPLICATE_NODE_NAME": "Another step is already named “{node}”.",

@@ -4,8 +4,8 @@ import { useTranslations } from "use-intl";
 
 import { cn } from "@/lib/utils";
 
-import type { NodeKind, ServiceId } from "../lib/catalog";
-import { KIND_BORDER, KIND_DOT, SERVICE_ICONS } from "../lib/service-icons";
+import type { NodeKind } from "../lib/catalog";
+import { KIND_BORDER, KIND_DOT, ServiceIcon } from "../lib/service-icons";
 
 export type StepNodeData = {
   name: string;
@@ -13,7 +13,7 @@ export type StepNodeData = {
   kind: string;
   kindId?: NodeKind;
   service: string;
-  serviceId?: ServiceId;
+  serviceId?: string;
   issueCount: number;
   selected: boolean;
   onSelect: (name: string) => void;
@@ -29,7 +29,6 @@ const HANDLE = "!size-2 !border-2 !border-background !bg-muted-foreground";
  */
 export function StepNode({ data }: NodeProps<StepNodeType>) {
   const t = useTranslations("builder.list");
-  const Icon = data.serviceId ? SERVICE_ICONS[data.serviceId] : CircleHelpIcon;
 
   return (
     <>
@@ -47,7 +46,11 @@ export function StepNode({ data }: NodeProps<StepNodeType>) {
         )}
       >
         <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
-          <Icon aria-hidden="true" className="size-4" />
+          {data.serviceId ? (
+            <ServiceIcon service={data.serviceId} className="size-4" />
+          ) : (
+            <CircleHelpIcon aria-hidden="true" className="size-4" />
+          )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

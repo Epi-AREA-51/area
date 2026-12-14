@@ -309,26 +309,22 @@
     "nodeTypes": {
       "github": {
         "pr_opened": {
-          "label": "Pull request ouverte",
-          "description": "Quand une pull request est ouverte sur un dépôt."
+          "label": "Pull request ouverte"
         }
       },
       "gmail": {
-        "send_mail": {
-          "label": "Envoyer un e-mail",
-          "description": "Envoie un e-mail depuis votre compte."
+        "send_email": {
+          "label": "Envoyer un e-mail"
         }
       },
       "discord": {
         "send_message": {
-          "label": "Envoyer un message",
-          "description": "Publie un message dans un salon."
+          "label": "Envoyer un message"
         }
       },
       "logic": {
         "condition": {
-          "label": "Condition",
-          "description": "Sépare le workflow en deux branches : « Si oui » et « Sinon »."
+          "label": "Condition"
         }
       }
     },
@@ -337,7 +333,6 @@
       "value": "Valeur",
       "operator": "Opérateur",
       "compare": "Comparer à",
-      "channel": "Salon",
       "content": "Message",
       "to": "Destinataire",
       "subject": "Objet",
@@ -372,6 +367,11 @@
       "loading": "Chargement du workflow…",
       "notFound": "Ce workflow n'existe pas ou a été supprimé.",
       "failed": "Impossible de charger le workflow."
+    },
+    "catalog": {
+      "loading": "Chargement des étapes disponibles…",
+      "failed": "Impossible de charger les étapes disponibles depuis le serveur.",
+      "retry": "Réessayer"
     },
     "serverIssues": {
       "DUPLICATE_NODE_NAME": "Une autre étape s'appelle déjà « {node} ».",

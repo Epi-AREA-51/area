@@ -371,8 +371,8 @@ export const EXAMPLE_WORKFLOW: Workflow = {
       params: { value: "{{trigger.author}}", operator: "equals", compare: "dependabot" },
     },
     {
-      name: "send_mail",
-      type: "gmail.send_mail",
+      name: "send_email",
+      type: "gmail.send_email",
       params: {
         to: "team@example.com",
         subject: "Bot PR: {{trigger.title}}",
@@ -383,14 +383,13 @@ export const EXAMPLE_WORKFLOW: Workflow = {
       name: "send_message",
       type: "discord.send_message",
       params: {
-        channel: "pull-requests",
         content: "New PR by {{trigger.author}}: {{trigger.url}}",
       },
     },
   ],
   links: [
     { from: "trigger", to: "is_bot" },
-    { from: "is_bot", to: "send_mail", branch: "true" },
+    { from: "is_bot", to: "send_email", branch: "true" },
     { from: "is_bot", to: "send_message", branch: "false" },
   ],
 };
