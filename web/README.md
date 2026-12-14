@@ -14,6 +14,9 @@ pnpm --filter web build        # type check + production build in web/dist
 
 In the full stack (`docker compose up`), nginx serves the build on <http://localhost:8081>.
 
+With `pnpm --filter web dev`, start the server with `AUTH_PUBLIC_URL=http://localhost:5173`
+(`server/.env.example`). Its session cookie and its OAuth callbacks are tied to that origin.
+
 ## Checks
 
 | Command                       | What                                                                                                                |
@@ -100,3 +103,21 @@ gives the cursor of the next page). Each row opens the workflow in the builder, 
 with `PATCH /workflows/{id}` (the switch moves at once and goes back if the server refuses), and
 deletes it with `DELETE /workflows/{id}` after a confirmation. The code is in `src/features/workflows/`;
 `e2e/workflows.spec.ts` answers these routes like the server's contract.
+
+## Accounts and services (#12, #14)
+
+- **Sign-in and sign-up** call the server's Better Auth routes (`/api/auth/*`, described in
+  `server/src/auth/README.md`) with `fetch`. They are not in the OpenAPI contract. The session is an
+  HTTP-only cookie, and `useSession()` (`src/features/auth/lib/session.ts`) reads it.
+- **Signed-in pages**: `AppLayout` sends a visitor without a session to `/login?next=<page>`, and the
+  form brings them back there. `next` is only ever a path of this site.
+- **`/services`** lists the services with `GET /connections`:
+  - GitHub and Gmail are connected with OAuth: the browser goes to the provider and comes back to
+    `/services?connected=<service>`;
+  - Discord is connected with the URL of a channel webhook;
+  - every service can be disconnected.
+
+  The credentials never reach the browser.
+
+- `e2e/session.ts` answers the auth routes in the Playwright tests. Every test of a signed-in page
+  calls `signedIn(page)` first.

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
+import { UserMenu } from "@/features/auth/components/user-menu";
 import { Link } from "@/i18n/navigation";
 
 import { AppNav, MobileNav } from "./app-nav";
@@ -24,7 +25,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo markClassName="text-sidebar-primary" />
         </Link>
         <AppNav />
-        <div className="mt-auto flex items-center gap-2 border-t border-sidebar-border px-1 pt-4">
+        <div className="mt-auto flex flex-col gap-3 border-t border-sidebar-border pt-4">
+          <UserMenu variant="sidebar" />
+        </div>
+        <div className="flex items-center gap-2 px-1">
           <LocaleSwitcher variant="sidebar" />
           <ThemeToggle variant="sidebar" />
         </div>
@@ -39,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-2">
             <LocaleSwitcher />
             <ThemeToggle />
+            <UserMenu />
           </div>
         </header>
         <main
