@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import { ABOUT_FIXTURE } from "../src/features/builder/lib/about.fixture";
+
 export const USER = { id: "user-1", name: "Ada Lovelace", email: "ada@example.com" };
 
 /**
@@ -45,7 +47,13 @@ export async function mockAuth(page: Page, options: { signedIn?: boolean } = {})
   return () => active;
 }
 
+/** Answers GET /api/about.json, the catalogue of node types the builder and the lists read. */
+export async function mockCatalog(page: Page) {
+  await page.route("**/api/about.json", (route) => route.fulfill({ json: ABOUT_FIXTURE }));
+}
+
 /** A page already signed in, for the tests of the signed-in area. */
 export async function signedIn(page: Page) {
   await mockAuth(page, { signedIn: true });
+  await mockCatalog(page);
 }

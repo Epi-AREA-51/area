@@ -30,8 +30,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { getNodeType, type ServiceId } from "@/features/builder/lib/catalog";
-import { SERVICE_ICONS } from "@/features/builder/lib/service-icons";
+import { getNodeType } from "@/features/builder/lib/catalog";
+import { ServiceIcon } from "@/features/builder/lib/service-icons";
 import { useBuilderText } from "@/features/builder/lib/use-builder-text";
 import { Link } from "@/i18n/navigation";
 import type { components } from "@/lib/api/schema";
@@ -228,23 +228,22 @@ function WorkflowRow({
 }
 
 /** The services a workflow uses, in the order of its steps. */
-function ServiceIcons({ services }: { services: ServiceId[] }) {
-  const text = useTranslations("builder.services");
+function ServiceIcons({ services }: { services: string[] }) {
+  const text = useBuilderText();
   if (services.length === 0)
     return <span aria-hidden="true" className="hidden shrink-0 sm:block sm:w-28" />;
   return (
     <ul
       className="flex shrink-0 -space-x-1.5 sm:w-28"
-      aria-label={services.map((s) => text(s)).join(", ")}
+      aria-label={services.map((s) => text.serviceName(s)).join(", ")}
     >
       {services.map((service) => {
-        const Icon = SERVICE_ICONS[service];
         return (
           <li
             key={service}
             className="flex size-8 items-center justify-center rounded-md border-2 border-card bg-accent text-accent-foreground"
           >
-            <Icon aria-hidden="true" className="size-4" />
+            <ServiceIcon service={service} className="size-4" />
           </li>
         );
       })}

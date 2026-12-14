@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTitle } from "@/components/layout/page-title";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CatalogGate } from "@/features/builder/components/catalog-gate";
 import { WorkflowEditor } from "@/features/builder/components/workflow-editor";
 import { isWorkflowId, useWorkflow } from "@/features/builder/lib/api";
 import { ApiError } from "@/lib/api/error";
@@ -21,14 +22,16 @@ export function BuilderPage() {
     <>
       <PageTitle title={t("title")} />
       <PageHeader title={t("title")} description={t("description")} />
-      {isWorkflowId(id) ? (
-        <SavedWorkflow id={id} />
-      ) : (
-        <WorkflowEditor
-          key={id}
-          initial={id === "example" ? EXAMPLE_WORKFLOW : emptyWorkflow("")}
-        />
-      )}
+      <CatalogGate>
+        {isWorkflowId(id) ? (
+          <SavedWorkflow id={id} />
+        ) : (
+          <WorkflowEditor
+            key={id}
+            initial={id === "example" ? EXAMPLE_WORKFLOW : emptyWorkflow("")}
+          />
+        )}
+      </CatalogGate>
     </>
   );
 }

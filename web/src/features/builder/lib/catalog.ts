@@ -1,107 +1,95 @@
 /**
- * Catalogue of node types, kept here until the server publishes its own (#18, #41).
+ * Catalogue of node types, read from the server's discovery endpoint `GET /about.json` (#41): the
+ * client keeps no list of its own, so a plugin added on the server shows up here with no change.
  *
- * Replace this file with the API call: the builder only needs, for each node type, its service, its
- * kind, its parameters and the keys it publishes. The labels come from the `builder.nodeTypes`
- * translations, keyed by type, so a type missing from fr.json or en.json fails the type check.
+ * `CatalogGate` (catalog-gate.tsx) loads it and calls `setCatalog` before rendering the builder or
+ * the workflow list; the pure functions of model.ts then read it through `getNodeType`.
  */
+import type { components } from "@/lib/api/schema";
+
+export type About = components["schemas"]["About"];
+type AboutNodeType = components["schemas"]["AboutNodeType"];
 
 export type NodeKind = "trigger" | "reaction" | "condition";
 
 export type ParamDef = {
-  readonly name: ParamName;
+  readonly name: string;
+  /** The server requires every parameter a node type declares. */
   readonly required: boolean;
+  /** Shown as *** by the server once saved: typed in a password field. */
+  readonly secret: boolean;
   /** A fixed list of values, shown as a select instead of a text field. */
-  readonly options?: readonly ConditionOperator[];
+  readonly options?: readonly string[];
 };
 
 export type NodeTypeDef = {
-  readonly type: NodeTypeId;
-  readonly service: ServiceId;
+  readonly type: string;
+  readonly service: string;
   readonly kind: NodeKind;
   readonly params: readonly ParamDef[];
   /** Keys this node publishes, usable by the next nodes as {{name.key}}. */
   readonly publishes: readonly string[];
+  /** True when the node uses its owner's connection to the service (Services page). */
+  readonly credential: boolean;
+  readonly descriptions: { readonly fr: string; readonly en: string };
 };
 
 export const CONDITION_OPERATORS = ["equals", "not_equals", "contains"] as const;
-export type ConditionOperator = (typeof CONDITION_OPERATORS)[number];
 
-export const SERVICES = ["github", "gmail", "discord", "logic"] as const;
-export type ServiceId = (typeof SERVICES)[number];
+/**
+ * Values the server accepts for some parameters. The plugin SDK only names a parameter, so
+ * about.json cannot say them yet: this is the one thing still written here by hand.
+ */
+const PARAM_OPTIONS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  "logic.condition": { operator: CONDITION_OPERATORS },
+};
 
-export const PARAM_NAMES = [
-  "repository",
-  "value",
-  "operator",
-  "compare",
-  "channel",
-  "content",
-  "to",
-  "subject",
-  "body",
-] as const;
-export type ParamName = (typeof PARAM_NAMES)[number];
+/** The node types of an about.json answer, triggers first, in the server's order. */
+export function catalogFromAbout(about: About): NodeTypeDef[] {
+  return about.server.services.flatMap((service) => [
+    ...service.actions.map((entry) => toDef(service.name, "trigger", entry)),
+    ...service.conditions.map((entry) => toDef(service.name, "condition", entry)),
+    ...service.reactions.map((entry) => toDef(service.name, "reaction", entry)),
+  ]);
+}
 
-// Steps of the server's former demo catalogue. The server now loads its types from plugins/
-// (only logic.condition so far) and does not publish them: this list follows them by hand until it
-// does (#41). The server requires every parameter a type declares.
-export const NODE_TYPES = [
-  {
-    type: "github.pr_opened",
-    service: "github",
-    kind: "trigger",
-    params: [{ name: "repository", required: true }],
-    publishes: ["title", "url", "author", "base", "number"],
-  },
-  {
-    type: "logic.condition",
-    service: "logic",
-    kind: "condition",
-    params: [
-      { name: "value", required: true },
-      { name: "operator", required: true, options: CONDITION_OPERATORS },
-      { name: "compare", required: true },
-    ],
-    publishes: [],
-  },
-  {
-    type: "discord.send_message",
-    service: "discord",
-    kind: "reaction",
-    params: [
-      { name: "channel", required: true },
-      { name: "content", required: true },
-    ],
-    publishes: ["message_url"],
-  },
-  {
-    type: "gmail.send_mail",
-    service: "gmail",
-    kind: "reaction",
-    params: [
-      { name: "to", required: true },
-      { name: "subject", required: true },
-      { name: "body", required: true },
-    ],
-    publishes: ["message_id"],
-  },
-] as const satisfies readonly {
-  type: string;
-  service: ServiceId;
-  kind: NodeKind;
-  params: readonly ParamDef[];
-  publishes: readonly string[];
-}[];
+function toDef(service: string, kind: NodeKind, entry: AboutNodeType): NodeTypeDef {
+  const options = PARAM_OPTIONS[entry.name] ?? {};
+  return {
+    type: entry.name,
+    service,
+    kind,
+    params: entry.params.map(({ name, secret }) => {
+      const values = options[name];
+      return values
+        ? { name, required: true, secret, options: values }
+        : { name, required: true, secret };
+    }),
+    publishes: entry.publishes,
+    credential: entry.credential,
+    descriptions: entry.descriptions,
+  };
+}
 
-export type NodeTypeId = (typeof NODE_TYPES)[number]["type"];
+let current: readonly NodeTypeDef[] = [];
+let byType = new Map<string, NodeTypeDef>();
 
-const BY_TYPE = new Map<string, NodeTypeDef>(NODE_TYPES.map((def) => [def.type, def]));
+/** Replaces the catalogue the builder reads; the same list again changes nothing. */
+export function setCatalog(defs: readonly NodeTypeDef[]): void {
+  if (defs === current) return;
+  current = defs;
+  byType = new Map(defs.map((def) => [def.type, def]));
+}
 
 export function getNodeType(type: string): NodeTypeDef | undefined {
-  return BY_TYPE.get(type);
+  return byType.get(type);
 }
 
 export function nodeTypesOfKinds(kinds: readonly NodeKind[]): NodeTypeDef[] {
-  return NODE_TYPES.filter((def) => kinds.includes(def.kind));
+  return current.filter((def) => kinds.includes(def.kind));
+}
+
+/** The services of the catalogue, in the server's order. */
+export function catalogServices(): string[] {
+  return [...new Set(current.map((def) => def.service))];
 }

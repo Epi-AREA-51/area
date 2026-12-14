@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTitle } from "@/components/layout/page-title";
 import { Button } from "@/components/ui/button";
+import { CatalogGate } from "@/features/builder/components/catalog-gate";
 import { ServiceList } from "@/features/services/components/service-list";
 import { WorkflowList } from "@/features/workflows/components/workflow-list";
 import { Link } from "@/i18n/navigation";
@@ -98,7 +99,9 @@ export function WorkflowsPage() {
           </Button>
         }
       />
-      <WorkflowList />
+      <CatalogGate>
+        <WorkflowList />
+      </CatalogGate>
     </>
   );
 }

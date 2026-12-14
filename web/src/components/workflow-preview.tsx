@@ -96,7 +96,7 @@ export function WorkflowPreview({ tone = "default" }: { tone?: Tone }) {
               icon={SERVICE_ICONS.gmail}
               kind="reaction"
               kindLabel={t("kinds.reaction")}
-              label={t("nodeTypes.gmail.send_mail.label")}
+              label={t("nodeTypes.gmail.send_email.label")}
             />
           </div>
           <div className="flex flex-col gap-1.5 pt-3">

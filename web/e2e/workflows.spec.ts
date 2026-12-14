@@ -25,7 +25,7 @@ function workflow(index: number, enabled: boolean, name = `Workflow ${index}`): 
       {
         name: "notify",
         type: "discord.send_message",
-        params: { channel: "general", content: "{{trigger.title}}" },
+        params: { content: "{{trigger.title}}" },
       },
     ],
     links: [{ from: "trigger", to: "notify" }],

@@ -33,7 +33,7 @@ import {
   type AvailableValue,
   type RenameError,
 } from "../lib/model";
-import { SERVICE_ICONS } from "../lib/service-icons";
+import { ServiceIcon } from "../lib/service-icons";
 import { useBuilderText } from "../lib/use-builder-text";
 import type { WorkflowEditor } from "../lib/use-workflow-editor";
 
@@ -194,11 +194,10 @@ export function NodePanel({ editor, name }: NodePanelProps) {
   );
 }
 
-function PanelIcon({ service }: { service: keyof typeof SERVICE_ICONS }) {
-  const Icon = SERVICE_ICONS[service];
+function PanelIcon({ service }: { service: string }) {
   return (
     <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
-      <Icon aria-hidden="true" className="size-5" />
+      <ServiceIcon service={service} className="size-5" />
     </span>
   );
 }
@@ -294,7 +293,7 @@ function ParamField({
           <SelectContent>
             {param.options.map((option) => (
               <SelectItem key={option} value={option}>
-                {t(`operators.${option}`)}
+                {text.optionLabel(option)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -309,6 +308,7 @@ function ParamField({
             aria-invalid={issues.length > 0}
             aria-describedby={describedBy}
             aria-required={param.required}
+            type={param.secret ? "password" : "text"}
             autoComplete="off"
           />
           <DropdownMenu>

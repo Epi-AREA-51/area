@@ -5,6 +5,7 @@ import { WORKFLOW_LIST_KEY } from "@/features/workflows/lib/api";
 import { ApiError } from "@/lib/api/error";
 import type { components } from "@/lib/api/schema";
 
+import { catalogFromAbout } from "./catalog";
 import type { Workflow } from "./model";
 
 export type SavedWorkflow = components["schemas"]["Workflow"];
@@ -65,4 +66,19 @@ export function issueNode(issue: ServerIssue, sent: Workflow): string | undefine
 /** The parameter an issue of the server points to, when its path is "nodes[2].params.content". */
 export function issueParam(issue: ServerIssue): string | undefined {
   return /^nodes\[\d+\]\.params\.(.+)$/.exec(issue.path)?.[1];
+}
+
+export const ABOUT_KEY = ["about"] as const;
+
+/** GET /about.json: the node types the server knows. They change only when the server restarts. */
+export function useCatalog() {
+  return useQuery({
+    queryKey: ABOUT_KEY,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: async () => {
+      const { data, error, response } = await apiClient.GET("/about.json");
+      if (!data) throw new ApiError(response.status, error);
+      return catalogFromAbout(data);
+    },
+  });
 }

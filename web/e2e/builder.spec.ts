@@ -47,7 +47,6 @@ test("builds a workflow from scratch and saves it", async ({ page }) => {
     .getByRole("button", { name: /Send a message/ })
     .click();
 
-  await page.getByRole("textbox", { name: /Channel/ }).fill("general");
   await page.getByRole("button", { name: "Insert a value in “Message”" }).click();
   await page.getByRole("menuitem", { name: "{{trigger.author}}" }).click();
   const message = page.getByRole("textbox", { name: /^Message/ });
@@ -76,7 +75,7 @@ test("builds a workflow from scratch and saves it", async ({ page }) => {
         {
           name: "send_message",
           type: "discord.send_message",
-          params: { channel: "general", content: "{{trigger.author}}" },
+          params: { content: "{{trigger.author}}" },
         },
       ],
       links: [{ from: "trigger", to: "send_message" }],
@@ -139,9 +138,9 @@ test("shows an issue of the server on the parameter it names", async ({ page }) 
       message: "Validation failed",
       issues: [
         {
-          path: "nodes[3].params.channel",
-          code: "UNKNOWN_PARAM",
-          message: '"send_message" has the parameter "channel", which its type does not declare',
+          path: "nodes[3].params.content",
+          code: "MISSING_PARAM",
+          message: '"send_message" needs the parameter "content"',
         },
       ],
     },
@@ -149,9 +148,25 @@ test("shows an issue of the server on the parameter it names", async ({ page }) 
   await page.goto("/en/workflows/example/builder");
   await page.getByRole("button", { name: "Save" }).click();
 
-  const text = "“send_message”: the parameter “Channel” is not expected by this type of step.";
+  const text = "“send_message”: the parameter “Message” is required.";
   await page.getByRole("region", { name: "Problems" }).getByRole("button", { name: text }).click();
-  await expect(page.getByRole("textbox", { name: /^Channel/ })).toHaveAccessibleDescription(text);
+  await expect(page.getByRole("textbox", { name: /^Message/ })).toHaveAccessibleDescription(text);
+});
+
+test("says when the available steps cannot be loaded, and tries again", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/about.json", async (route) => {
+    if (fail) await route.fulfill({ status: 502, body: "Bad Gateway" });
+    else await route.fallback();
+  });
+  await page.goto("/en/workflows/example/builder");
+
+  await expect(page.getByRole("alert")).toContainText(
+    "The available steps could not be loaded from the server.",
+  );
+  fail = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByTestId("step-send_message")).toBeVisible();
 });
 
 test("the open panel and the picker have no WCAG A/AA violations", async ({ page }) => {

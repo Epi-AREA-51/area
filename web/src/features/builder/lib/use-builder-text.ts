@@ -1,6 +1,6 @@
-import { useTranslations } from "use-intl";
+import { useLocale, useMessages, useTranslations } from "use-intl";
 
-import { getNodeType, PARAM_NAMES, type NodeTypeDef, type ParamName } from "./catalog";
+import { getNodeType, type NodeTypeDef } from "./catalog";
 import type { Issue, WorkflowNode } from "./model";
 import type { ServerIssueView } from "./use-workflow-editor";
 
@@ -29,22 +29,47 @@ function isServerCode(code: string): code is (typeof SERVER_CODES)[number] {
   return (SERVER_CODES as readonly string[]).includes(code);
 }
 
-function isParamName(value: string | undefined): value is ParamName {
-  return (PARAM_NAMES as readonly (string | undefined)[]).includes(value);
+/** "send_message" → "Send message": the label of a step no translation names yet. */
+function humanize(name: string): string {
+  const words = name.replaceAll("_", " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Translated labels of the catalogue and of the validation issues. */
+/** The string at path in a messages table, if there is one. */
+function lookup(table: unknown, ...path: string[]): string | undefined {
+  let value = table;
+  for (const key of path) {
+    if (typeof value !== "object" || value === null) return undefined;
+    value = new Map<string, unknown>(Object.entries(value)).get(key);
+  }
+  return typeof value === "string" ? value : undefined;
+}
+
+/**
+ * Translated labels of the catalogue and of the validation issues. The steps come from the server
+ * (about.json): a translation gives a known step, service or parameter a nicer label, and anything
+ * the server adds later still shows, with a label made from its name and the server's description.
+ */
 export function useBuilderText() {
   const t = useTranslations("builder");
+  const builder = useMessages().builder;
+  const locale = useLocale();
 
-  const typeLabel = (def: NodeTypeDef) => t(`nodeTypes.${def.type}.label`);
+  const typeLabel = (def: NodeTypeDef) => {
+    const [service = def.service, name = def.type] = def.type.split(".");
+    return lookup(builder.nodeTypes, service, name, "label") ?? humanize(name);
+  };
   const paramLabel = (param: string | undefined) =>
-    isParamName(param) ? t(`params.${param}`) : (param ?? "");
+    param === undefined ? "" : (lookup(builder.params, param) ?? humanize(param));
+  const serviceName = (service: string) => lookup(builder.services, service) ?? humanize(service);
 
   return {
     typeLabel,
-    typeDescription: (def: NodeTypeDef) => t(`nodeTypes.${def.type}.description`),
-    serviceLabel: (def: NodeTypeDef) => t(`services.${def.service}`),
+    typeDescription: (def: NodeTypeDef) =>
+      locale === "fr" ? def.descriptions.fr : def.descriptions.en,
+    serviceLabel: (def: NodeTypeDef) => serviceName(def.service),
+    serviceName,
+    optionLabel: (option: string) => lookup(builder.operators, option) ?? humanize(option),
     kindLabel: (def: NodeTypeDef) => t(`kinds.${def.kind}`),
     paramLabel,
     /** Label of a node of the workflow, or its raw type when the catalogue does not know it. */
