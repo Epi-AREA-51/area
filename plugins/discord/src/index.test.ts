@@ -8,7 +8,7 @@ import { checkPlugin, type ExecutionContext, type HttpClient, type Params } from
 import { discordPlugin } from "./index.ts";
 
 const WEBHOOK = "https://discord.com/api/webhooks/123/secret-token";
-const PARAMS = { webhook_url: WEBHOOK, content: "New PR: Fix login" };
+const PARAMS = { content: "New PR: Fix login" };
 
 type Call = { readonly url: string; readonly init: RequestInit | undefined };
 
@@ -24,8 +24,9 @@ function fakeDiscord(status = 200, answer: unknown = { id: "111", channel_id: "2
     return { http, calls };
 }
 
-function contextWith(http: HttpClient): ExecutionContext {
-    return { http, logger: { info() {}, warn() {}, error() {} }, event: {} };
+function contextWith(http: HttpClient, credential: string | undefined): ExecutionContext {
+    const context = { http, logger: { info() {}, warn() {}, error() {} }, event: {} };
+    return credential === undefined ? context : { ...context, credential };
 }
 
 function sendMessage() {
@@ -34,8 +35,8 @@ function sendMessage() {
     return nodeType;
 }
 
-function run(params: Params, http: HttpClient) {
-    return sendMessage().execute(contextWith(http), params);
+function run(params: Params, http: HttpClient, credential: string | undefined = WEBHOOK) {
+    return sendMessage().execute(contextWith(http, credential), params);
 }
 
 function sentBody(call: Call | undefined): unknown {
@@ -48,12 +49,13 @@ describe("Discord plugin", () => {
         assert.deepEqual(checkPlugin(discordPlugin), []);
     });
 
-    test("declares an action taking a secret webhook and a content, publishing message_id", () => {
+    test("declares an action taking a content and the owner's webhook as credential, publishing message_id", () => {
         const nodeType = sendMessage();
 
         assert.equal(nodeType.kind, "action");
-        assert.deepEqual(nodeType.params, ["webhook_url", "content"]);
-        assert.deepEqual(nodeType.secretParams, ["webhook_url"]);
+        assert.deepEqual(nodeType.params, ["content"]);
+        assert.equal(nodeType.credential, true);
+        assert.equal(nodeType.secretParams, undefined);
         assert.deepEqual(nodeType.publishes, ["message_id"]);
     });
 });
@@ -133,11 +135,19 @@ describe("discord.send_message", () => {
         });
     });
 
-    for (const missing of ["webhook_url", "content"]) {
-        test(`fails without calling Discord when ${missing} is empty`, async () => {
+    test("fails without calling Discord when content is empty", async () => {
+        const discord = fakeDiscord();
+
+        await assert.rejects(run({ ...PARAMS, content: "" }, discord.http), /content/);
+        assert.equal(discord.calls.length, 0);
+    });
+
+    for (const [label, credential] of [["missing", undefined], ["empty", ""]] as const) {
+        test(`fails without calling Discord when the owner's webhook is ${label}: Discord is not connected`, async () => {
             const discord = fakeDiscord();
 
-            await assert.rejects(run({ ...PARAMS, [missing]: "" }, discord.http), new RegExp(missing));
+            // Not run(): a default parameter would replace undefined with the test credential.
+            await assert.rejects(sendMessage().execute(contextWith(discord.http, credential), PARAMS), /Discord is not connected/);
             assert.equal(discord.calls.length, 0);
         });
     }
