@@ -34,7 +34,7 @@ class PoolCloser implements OnApplicationShutdown {
       useFactory: (): Pool | undefined => {
         const url = process.env["DATABASE_URL"];
         if (url === undefined || url === "") {
-          new Logger("Database").warn("DATABASE_URL is not set: accounts and connections are kept in memory only");
+          new Logger("Database").warn("DATABASE_URL is not set: accounts, connections and workflows are kept in memory only");
           return undefined;
         }
         return new Pool({ connectionString: url });
