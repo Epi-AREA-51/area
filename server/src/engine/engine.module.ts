@@ -1,9 +1,12 @@
 import { Logger, Module } from "@nestjs/common";
+import { Auth } from "../auth/auth.ts";
+import { AuthModule } from "../auth/auth.module.ts";
 import { plugins } from "../plugins.ts";
+import { AuthCredentialStore } from "./adapters/auth/auth-credential-store.ts";
 import { InMemoryWorkflowRepository } from "./adapters/in-memory/in-memory-workflow-repository.ts";
 import { WorkflowsController } from "./adapters/http/workflows.controller.ts";
 import { NodeTypeRegistry } from "./adapters/registry/node-type-registry.ts";
-import { NODE_EXECUTOR, NODE_TYPE_CATALOG, WORKFLOW_REPOSITORY } from "./engine.tokens.ts";
+import { CREDENTIAL_STORE, NODE_EXECUTOR, NODE_TYPE_CATALOG, WORKFLOW_REPOSITORY } from "./engine.tokens.ts";
 import { SaveWorkflow } from "./inbound/save-workflow.ts";
 import type { NodeTypeCatalog } from "./outbound/node-type-catalog.ts";
 import type { WorkflowRepository } from "./outbound/workflow-repository.ts";
@@ -13,6 +16,7 @@ function pluginLogger(service: string): Logger {
 }
 
 @Module({
+  imports: [AuthModule],
   controllers: [WorkflowsController],
   providers: [
     { provide: WORKFLOW_REPOSITORY, useFactory: () => new InMemoryWorkflowRepository() },
@@ -33,6 +37,7 @@ function pluginLogger(service: string): Logger {
     },
     { provide: NODE_TYPE_CATALOG, useExisting: NodeTypeRegistry },
     { provide: NODE_EXECUTOR, useExisting: NodeTypeRegistry },
+    { provide: CREDENTIAL_STORE, inject: [Auth], useFactory: (auth: Auth) => new AuthCredentialStore(auth) },
     {
       provide: SaveWorkflow,
       useFactory: (repository: WorkflowRepository, catalog: NodeTypeCatalog) =>
