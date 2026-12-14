@@ -8,6 +8,7 @@ import { InMemoryEventStore } from "../adapters/in-memory/in-memory-event-store.
 import { InMemoryWorkflowRepository } from "../adapters/in-memory/in-memory-workflow-repository.ts";
 import { NodeTypeRegistry } from "../adapters/registry/node-type-registry.ts";
 import { Workflow } from "../domain/workflow.ts";
+import type { EventStore } from "../outbound/event-store.ts";
 import { PollTriggers } from "./poll-triggers.ts";
 import { RunWorkflow } from "./run-workflow.ts";
 
@@ -18,7 +19,9 @@ const ENABLED_AT = new Date("2026-12-10T09:00:00.000Z");
 type Poll = { readonly params: Params; readonly since: Date; readonly credential: string | undefined };
 type Sent = { readonly content: string | undefined; readonly credential: string | undefined };
 
-function setUp(options: { credentials?: Record<string, string>; failingRepository?: string } = {}) {
+function setUp(
+  options: { credentials?: Record<string, string>; failingRepository?: string; failingEvent?: string } = {},
+) {
   const polls: Poll[] = [];
   const sent: Sent[] = [];
   let occurrences: Record<string, PolledEvent[]> = {};
@@ -74,7 +77,12 @@ function setUp(options: { credentials?: Record<string, string>; failingRepositor
     },
   );
   const repository = new InMemoryWorkflowRepository();
-  const runWorkflow = new RunWorkflow(new InMemoryEventStore(), registry, registry, credentials);
+  const memory = new InMemoryEventStore();
+  const events: EventStore = {
+    recordIfNew: (event) =>
+      event.eventId === options.failingEvent ? Promise.reject(new Error("the database is unreachable")) : memory.recordIfNew(event),
+  };
+  const runWorkflow = new RunWorkflow(events, registry, registry, credentials);
   const pollTriggers = new PollTriggers(repository, registry, registry, credentials, runWorkflow);
   const occur = (byRepository: Record<string, PolledEvent[]>) => {
     occurrences = byRepository;
@@ -148,7 +156,7 @@ describe("PollTriggers", () => {
     const round = await pollTriggers.execute();
 
     assert.deepEqual(polls.map((poll) => poll.params["repository"]), ["grace/lib"]);
-    assert.deepEqual(round.problems, [{ workflowId: ada.id, error: "Connect github on the Services page first" }]);
+    assert.deepEqual(round.problems, [{ workflowId: ada.id, stage: "poll", error: "Connect github on the Services page first" }]);
   });
 
   test("goes on with the other workflows when a poll fails", async () => {
@@ -160,9 +168,23 @@ describe("PollTriggers", () => {
 
     const round = await pollTriggers.execute();
 
-    assert.deepEqual(round.problems, [{ workflowId: ada.id, error: "github.pr_opened: GitHub answered 502" }]);
+    assert.deepEqual(round.problems, [{ workflowId: ada.id, stage: "poll", error: "github.pr_opened: GitHub answered 502" }]);
     assert.equal(round.polled, 1);
     assert.deepEqual(sent.map((message) => message.content), ["New PR: Add docs"]);
+  });
+
+  test("goes on with the next occurrences when one cannot run, and says it was polled", async () => {
+    const { pollTriggers, repository, sent, occur } = setUp({ failingEvent: "1" });
+    const ada = workflow(ADA, "ada/app");
+    await repository.save(ada);
+    occur({ "ada/app": [pr("1", "Fix login"), pr("4", "Second PR")] });
+
+    const round = await pollTriggers.execute();
+
+    assert.equal(round.polled, 1);
+    assert.deepEqual(round.problems, [{ workflowId: ada.id, stage: "run", error: "Occurrence 1: the database is unreachable" }]);
+    assert.deepEqual(round.runs.map((run) => run.eventId), ["4"]);
+    assert.deepEqual(sent.map((message) => message.content), ["New PR: Second PR"]);
   });
 
   test("polls nothing when no workflow is enabled", async () => {

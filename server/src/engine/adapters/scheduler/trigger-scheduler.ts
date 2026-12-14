@@ -62,7 +62,8 @@ export class TriggerScheduler implements OnApplicationBootstrap, OnApplicationSh
     try {
       const { polled, runs, problems } = await this.pollTriggers.execute();
       for (const problem of problems) {
-        this.logger.warn(`Workflow ${problem.workflowId} was not polled: ${problem.error}`);
+        const what = problem.stage === "poll" ? "was not polled" : "could not run";
+        this.logger.warn(`Workflow ${problem.workflowId} ${what}: ${problem.error}`);
       }
       for (const run of runs) {
         this.logger.log(describe(run));

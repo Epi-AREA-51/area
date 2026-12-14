@@ -115,7 +115,13 @@ export class RunWorkflow {
     const service = this.executor.credentialOf(node.type);
     let credential: string | undefined;
     if (service !== undefined) {
-      credential = await this.credentials.credentialFor(ownerId, service);
+      // The occurrence is already recorded: a credential that cannot be read (a token that no
+      // longer decrypts, a refresh that fails) must fail this node, not throw out of the run.
+      try {
+        credential = await this.credentials.credentialFor(ownerId, service);
+      } catch {
+        return { ok: false, error: `The ${service} connection could not be read: connect ${service} again on the Services page` };
+      }
       if (credential === undefined) {
         return { ok: false, error: `Connect ${service} on the Services page first` };
       }

@@ -68,7 +68,8 @@ For each workflow found:
          whose plugin calls the third-party service (Discord, Gmail…)
        - CredentialStore port (with Auth, #14): when the node type sets `credential: true`, the
          Engine gets the owner's token or webhook for the plugin's service from Auth and gives it
-         to the plugin in `ctx.credential`. A service the owner has not connected fails the node
+         to the plugin in `ctx.credential`. A service the owner has not connected, or a credential
+         that cannot be read (a token that no longer decrypts or refreshes), fails the node
      A NodeRun records what the node produced, and RunRepository saves it after each node
   7. RunRepository saves the Run's final status (success or failed)
 ```
