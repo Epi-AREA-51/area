@@ -80,6 +80,12 @@ Why this order:
 - Runs are independent: a "not new" answer or a failure for one workflow does not stop the others.
 - The Run is saved at creation and after each node, so a stop in the middle still leaves a trace showing how far the execution went.
 
+How it is built today (#27, #57):
+
+- The hook scheduler (`engine/adapters/scheduler`) calls the inbound port `PollTriggers` every `TRIGGER_POLL_SECONDS` (60 by default, 0 turns it off). `PollTriggers` reads every enabled workflow (`WorkflowRepository.listEnabled`) and calls its trigger's `poll` with the node's parameters, the owner's credential when the trigger needs one, and the date the workflow was turned on (`enabledAt`). Each occurrence goes to `RunWorkflow` (steps 4 and 6); an occurrence polled again is "not new".
+- The scheduler runs in the `api` process: Compose has no `worker` service yet. A `worker` service would start the same image with the hooks on, and `api` would set `TRIGGER_POLL_SECONDS=0`. Running both at once stays safe, since EventStore answers "new" once.
+- Runs are returned by `RunWorkflow` and written to the logs, not saved yet: `RunRepository` (steps 5 and 7) is still to build.
+
 ## Aggregates and ports
 
 Rule: **one repository per aggregate root**, not one per table. A repository is an outbound port defined by the Engine's domain; adapters implement it (PostgreSQL in production, in memory in tests).
