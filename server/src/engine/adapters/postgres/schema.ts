@@ -13,7 +13,7 @@ export const triggerEvents = pgTable(
 
 // One row per workflow: its nodes and links are always loaded and saved with it (aggregate root),
 // so they live in JSON columns. owner_id is the Auth user's id, without a foreign key: the Engine
-// never reads the Auth tables (ADR 004). position orders the list and makes its cursor.
+// never reads the Auth tables (ADR 0004). position orders the list and makes its cursor.
 export const workflows = pgTable(
   "workflows",
   {

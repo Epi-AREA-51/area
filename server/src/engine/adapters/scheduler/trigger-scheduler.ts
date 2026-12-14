@@ -1,4 +1,4 @@
-// Hook scheduler (ADR-004: inbound adapter of the worker): runs a round of PollTriggers at a
+// Hook scheduler (ADR-0004: inbound adapter of the worker): runs a round of PollTriggers at a
 // regular interval, with no client open. A round starts only once the previous one has ended.
 //
 // TRIGGER_POLL_SECONDS sets the interval (default 60); 0 turns the hooks off in this process.

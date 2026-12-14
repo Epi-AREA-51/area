@@ -1,5 +1,5 @@
 // The services a user can connect, and how. Until the plugins of these services declare their
-// own connection (ADR "benchmark-technique-backend", Generic OAuth), the list lives here.
+// own connection (docs/tech-selection/backend.md, Generic OAuth), the list lives here.
 
 export const SERVICE_IDS = ["github", "gmail", "discord"] as const;
 export type ServiceId = (typeof SERVICE_IDS)[number];

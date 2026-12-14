@@ -1,11 +1,11 @@
 # Data model (#8)
 
-**Status:** draft, 2026-12-11. Architecture: [ADR-004](adr/004-area-server-architecture.md).
+**Status:** draft, 2026-12-11. Architecture: [ADR-0004](adr/0004-area-server-architecture.md).
 Persistence: [ADR-0001](adr/0001-postgresql-for-persistence.md).
 
 ## Scope
 
-This document describes the domain data of the AREA server as designed in ADR-004: which data exist,
+This document describes the domain data of the AREA server as designed in ADR-0004: which data exist,
 which module owns and writes each of them, what each one is responsible for, and the rules that must
 always hold. It is the input for the OpenAPI contract (#9), which needs to know which module acts on
 which data.
@@ -20,7 +20,7 @@ Not covered yet:
 | | Role | Woken up by |
 | --- | --- | --- |
 | **Workflow** | Data created by the user, stored in PostgreSQL | Nothing: it is read, it does not act |
-| **Engine** | Code that validates and runs a workflow (the hexagon of ADR-004) | The api or the worker |
+| **Engine** | Code that validates and runs a workflow (the hexagon of ADR-0004) | The api or the worker |
 | **api** | Entry point, process | The user |
 | **worker** | Entry point, process | Third-party services and time (polling) |
 
@@ -160,14 +160,14 @@ Other outbound ports (not repositories):
 - **Owner:** Auth. The Engine asks for a token; it never stores one.
 - **Readers:** Engine, through `CredentialStore`, only while running a node that needs the token. Never Admin.
 - **Invariants:** a token is never readable by a module other than Auth.
-- **Sensitive data:** the OAuth token (SEC-SECRETS), stored encrypted (ADR-0001, ADR-004).
+- **Sensitive data:** the OAuth token (SEC-SECRETS), stored encrypted (ADR-0001, ADR-0004).
 
 ### NodeType (Connectors)
 
 - **Responsibility:** describes a type of trigger, condition or action (e.g. "PR opened", "Discord: send a message") and the code that runs it. Written as a `NodeTypeDefinition` of `@area/plugin-sdk`: `key`, `kind`, `params`, `secretParams`, `publishes`, `description` (fr, en) and `execute`. Adding a service means adding a plugin, without changing the Engine (ENG-EXT).
 - **Owner:** Connectors, the plugins in `plugins/` (one pnpm package per service). It is code, not data written by the user: no table.
 - **Identity:** a key such as `github.pr_opened` or `discord.send_message`, frozen once published.
-- **Readers:** Engine, through the `NodeTypeRegistry`. It is filled once at startup from `server/src/plugins.ts` (ADR-004), refuses a plugin that breaks a rule, and keeps each type by its key in memory. It answers both `NodeTypeCatalog` (validation) and `NodeExecutor` (execution). The domain knows the key, never the plugin.
+- **Readers:** Engine, through the `NodeTypeRegistry`. It is filled once at startup from `server/src/plugins.ts` (ADR-0004), refuses a plugin that breaks a rule, and keeps each type by its key in memory. It answers both `NodeTypeCatalog` (validation) and `NodeExecutor` (execution). The domain knows the key, never the plugin.
 - **Relations:** used by 0..N Nodes.
 
 ### User (Auth)
@@ -218,7 +218,7 @@ TriggerEvent and NodeRun, never in Node.
 | The Workflow root guarantees its invariants before saving | A Node or a Link alone cannot see the other nodes | Checking each part separately |
 | A node is identified by a fixed name, unique in its workflow | Errors (#21) and published keys (#24) must keep pointing to the right node | Its position in the workflow |
 | TriggerEvent key is `event_id` + `workflow_id` | Each workflow listening to the same event gets its own occurrence | `event_id` alone (the POC's key, which would let one workflow "consume" the event for the others) |
-| Recording an event and knowing whether it is new is one atomic operation | Two workers seeing the same event cannot both run it (answers ADR-004 "two workers on the same event") | Check first, then write |
+| Recording an event and knowing whether it is new is one atomic operation | Two workers seeing the same event cannot both run it (answers ADR-0004 "two workers on the same event") | Check first, then write |
 | "Not new": do nothing for that workflow | Someone already handles it; running again would send a second message and a second mail | Re-running the existing Run |
 | At most one Run per TriggerEvent (0 or 1) | Follows from the key: one TriggerEvent per workflow | - |
 | Workflows are looked up before the event is recorded | The key needs `workflow_id` | Recording the event first |
@@ -231,7 +231,7 @@ TriggerEvent and NodeRun, never in Node.
 | Trigger, condition and action are all Nodes; their NodeType gives the `kind` (#155) | The structure rules read the kind, without special nodes | A separate trigger entity |
 | A service credential (webhook, token) is kept by Auth and given to the node in `ctx.credential` when it runs, never a parameter of the workflow (#169, #173) | Stored once per user, encrypted, refreshed by Auth; workflows hold no secret | A secret parameter in each node, stored in clear in the workflow (the MVP's first version, #159) |
 
-The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.md); data ownership will be added to ADR-004
+The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.md); data ownership will be added to ADR-0004
 ("Communication between modules").
 
 ## Open decisions

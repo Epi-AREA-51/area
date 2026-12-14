@@ -1,4 +1,4 @@
-# ADR-004 — AREA server architecture
+# 0004. AREA server architecture
 
 - **Date:** 2026-11-28
 - **Status:** Proposed (to be validated by the group, Milestone 2)

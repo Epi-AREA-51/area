@@ -27,7 +27,7 @@ Image tags are pinned to the patch version, so a build only changes when this re
 
 | Package | Range | Kind | Why | License |
 | --- | --- | --- | --- | --- |
-| `@nestjs/core`, `@nestjs/common` | ^12.6.3 | runtime | Framework: modules and dependency injection ([backend benchmark](adr/benchmark-technique-backend.md)) | MIT |
+| `@nestjs/core`, `@nestjs/common` | ^12.6.3 | runtime | Framework: modules and dependency injection ([backend benchmark](tech-selection/backend.md)) | MIT |
 | `@nestjs/platform-express` | ^12.6.3 | runtime | HTTP adapter used by NestJS, the one the spike ran on | MIT |
 | `reflect-metadata` | ^0.2.2 | runtime | Peer of NestJS: reads decorator metadata for dependency injection | Apache-2.0 |
 | `rxjs` | ^7.8.2 | runtime | Peer of NestJS: interceptors and streams | Apache-2.0 |
@@ -35,7 +35,7 @@ Image tags are pinned to the patch version, so a build only changes when this re
 | `zod` | 4.6.7 | runtime | Schemas of requests and responses: validates them and describes them in the OpenAPI document (Standard Schema) | MIT |
 | `drizzle-orm` | ^0.45.4 | runtime | Typed SQL queries in the PostgreSQL adapters, and `migrate()`, which applies the migrations ([ADR 0001](adr/0001-postgresql-for-persistence.md)). Only the adapters import it | Apache-2.0 |
 | `pg` | ^8.23.1 | runtime | PostgreSQL driver under Drizzle: connection pool, parameterised queries | MIT |
-| `better-auth` | ^1.7.30 | runtime | Accounts (email and password) and the OAuth connections of the services: stores their tokens encrypted and refreshes them ([backend benchmark](adr/benchmark-technique-backend.md#authentication-and-delegated-access)). Only `server/src/auth/` imports it. Its telemetry is turned off | MIT |
+| `better-auth` | ^1.7.30 | runtime | Accounts (email and password) and the OAuth connections of the services: stores their tokens encrypted and refreshes them ([backend benchmark](tech-selection/backend.md#authentication-and-delegated-access)). Only `server/src/auth/` imports it. Its telemetry is turned off | MIT |
 | `typescript` | ~7.0.2 | build | Compiler | Apache-2.0 |
 | `@types/node` | ^26.6.11 | build | Node.js types, same major as the runtime | MIT |
 | `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
