@@ -1,7 +1,7 @@
 // Workflow: aggregate root holding its Nodes and Links (docs/data-model.md).
 // Nodes and Links cannot see each other, so the root checks their invariants.
 import { randomUUID } from "node:crypto";
-import type { Link, Node, PublishedKeys } from "./types.ts";
+import type { DeclaredParams, Link, Node, NodeKinds, PublishedKeys } from "./types.ts";
 import type { ValidationError } from "./errors.ts";
 import { findReferences } from "./references.ts";
 import { checkStructure } from "./structure.ts";
@@ -52,16 +52,33 @@ export class Workflow implements WorkflowProps {
     });
   }
 
-  validate(): ValidationError[] {
+  validate(kinds?: NodeKinds): ValidationError[] {
     const errors = [
       ...this.duplicateNodeNames(),
       ...this.linksToUnknownNodes(),
       ...this.duplicateLinks(),
     ];
-    if (errors.length > 0) {
+    if (errors.length > 0 || kinds === undefined || this.nodes.some((node) => !kinds.has(node.type))) {
       return errors;
     }
-    return checkStructure(this.nodes, this.links);
+    return checkStructure(this.nodes, this.links, kinds);
+  }
+
+  checkParams(declared: DeclaredParams): ValidationError[] {
+    const errors: ValidationError[] = [];
+    for (const node of this.nodes) {
+      const params = declared.get(node.type);
+      if (params === undefined) {
+        continue;
+      }
+      for (const param of params.filter((name) => !Object.hasOwn(node.params, name))) {
+        errors.push({ code: "MISSING_PARAM", node: node.name, param });
+      }
+      for (const param of Object.keys(node.params).filter((name) => !params.includes(name))) {
+        errors.push({ code: "UNKNOWN_PARAM", node: node.name, param });
+      }
+    }
+    return errors;
   }
 
   checkReferences(publishedKeys: PublishedKeys): ValidationError[] {

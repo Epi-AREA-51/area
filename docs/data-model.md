@@ -103,7 +103,7 @@ Other outbound ports (not repositories):
 - **Readers:** Engine (called by the api and the worker). Admin goes through the Engine (`ListWorkflows`), never through the table.
 - **Lifecycle:** draft in the builder → saved (validated on "Save") → editable. Active / paused states (`EnableWorkflow`) are still open.
 - **Invariants:** two nodes of the same workflow never share a name; no link points to a node that does not exist.
-- **Structure rules (subject p.5, #20):** a linear chain; at most one condition, never nested; the condition has exactly two successors; the two branches never merge. A workflow with no condition, or with a single reaction, stays valid. The Workflow root checks these rules with the others before saving.
+- **Structure rules (subject p.5, #20):** exactly one trigger; a linear chain; at most one condition, never nested; the condition has one or two successors, on different branches (`"true"`, `"false"`), and a branch left out means "do nothing"; the two branches never merge. The kind of each node (trigger, condition, action) comes from its NodeType. A workflow with no condition, or with a single reaction, stays valid. The Workflow root checks these rules with the others before saving.
 - **Relations:** contains N Nodes and N Links; saved by `WorkflowRepository` as a whole.
 
 ### Node
@@ -202,6 +202,7 @@ TriggerEvent and NodeRun, never in Node.
 
 | Decision | Why | Rejected alternative |
 | --- | --- | --- |
+| A condition may have a single branch; the branch left out does nothing | The MVP workflow notifies nobody for a pull request towards another branch | Two branches always, with a node that does nothing |
 | Three aggregates (Workflow, TriggerEvent, Run), one repository each | Nodes and Links never exist without their workflow; TriggerEvent can exist without a Run; Run history must survive workflow changes | One repository per table |
 | The Workflow root guarantees its invariants before saving | A Node or a Link alone cannot see the other nodes | Checking each part separately |
 | A node is identified by a fixed name, unique in its workflow | Errors (#21) and published keys (#24) must keep pointing to the right node | Its position in the workflow |
@@ -224,7 +225,6 @@ The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.
 | Question | What it affects |
 | --- | --- |
 | Which data structure holds the two successors of the condition? The shape is fixed by #20 (two successors, no nesting, no merge); only the representation is open. | Links, RunWorkflow, OpenAPI contract |
-| Is an empty branch valid (e.g. the "no" branch of the MVP workflow)? | Workflow structure rules (#20, #23) |
 | Is the draft stored on the server or only in the client? | Workflow lifecycle, validation status (#21) |
 | NodeType: a table in the database or code only? | NodeType, `catalogVersion`, ENG-EXT |
 | Does a "no" answer of a condition create a Run? | Run, history (SYS-OBS) |

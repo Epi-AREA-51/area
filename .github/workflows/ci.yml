@@ -54,7 +54,10 @@ jobs:
           restore-keys: pnpm-
 
       - name: Install
-        run: pnpm install --frozen-lockfile --filter ${{ matrix.app }}
+        run: pnpm install --frozen-lockfile --filter "${{ matrix.app }}..."
+
+      - name: Build workspace packages
+        run: pnpm --filter "${{ matrix.app }}^..." build
 
       - name: Lint
         run: pnpm --filter ${{ matrix.app }} lint

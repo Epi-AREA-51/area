@@ -7,7 +7,7 @@ type Definition = {
   readonly links: readonly Link[];
 };
 
-const MESSAGES: Record<ValidationErrorCode, (node: string) => string> = {
+const MESSAGES: Record<ValidationErrorCode, (node: string, param: string) => string> = {
   DUPLICATE_NODE_NAME: (node) => `Another node is already named "${node}"`,
   LINK_TO_UNKNOWN_NODE: (node) => `A link refers to "${node}", which is not a node of this workflow`,
   DUPLICATE_LINK: (node) => `"${node}" is linked twice to the same node`,
@@ -15,12 +15,15 @@ const MESSAGES: Record<ValidationErrorCode, (node: string) => string> = {
   UNDECLARED_REFERENCE: (node) => `"${node}" refers to a node that does not exist`,
   UNDECLARED_KEY: (node) => `"${node}" refers to a key its node does not publish`,
   UNKNOWN_NODE_TYPE: (node) => `"${node}" has a type that is not in the catalog`,
-  MISSING_TRIGGER: () => "The workflow has no trigger: one node must have no incoming link",
-  MULTIPLE_TRIGGERS: (node) => `"${node}" is a second trigger: only one node may have no incoming link`,
+  MISSING_PARAM: (node, param) => `"${node}" needs the parameter "${param}", which its type declares`,
+  UNKNOWN_PARAM: (node, param) => `"${node}" has the parameter "${param}", which its type does not declare`,
+  MISSING_TRIGGER: () => "The workflow has no trigger: exactly one node must be of a trigger type",
+  MULTIPLE_TRIGGERS: (node) => `"${node}" is a second trigger: a workflow has exactly one`,
   NOT_LINEAR: (node) => `"${node}" breaks the chain: each node has one predecessor and one successor`,
   MULTIPLE_CONDITIONS: (node) => `"${node}" is a second condition: a workflow has at most one`,
   INVALID_CONDITION_BRANCHES: (node) =>
-    `The condition "${node}" needs exactly two links, one with branch "true" and one with branch "false"`,
+    `The condition "${node}" needs one or two links, each with a different branch, "true" or "false"`,
+  BRANCH_OUTSIDE_CONDITION: (node) => `"${node}" is not a condition, so its links cannot carry a branch`,
   BRANCHES_MERGE: (node) => `The two branches of the condition meet again at "${node}"`,
   FORWARD_REFERENCE: (node) => `"${node}" refers to a node that does not run before it`,
   SELF_REFERENCE: (node) => `"${node}" refers to itself`,
@@ -30,7 +33,7 @@ export function toIssues(errors: readonly ValidationError[], definition: Definit
   return errors.map((error) => ({
     path: pathOf(error, definition),
     code: error.code,
-    message: MESSAGES[error.code](error.node),
+    message: MESSAGES[error.code](error.node, error.param ?? ""),
   }));
 }
 
@@ -53,5 +56,8 @@ function pathOf(error: ValidationError, { nodes, links }: Definition): string {
     return index === -1 ? "nodes" : `nodes[${index}].name`;
   }
   const index = nodes.findIndex((node) => node.name === error.node);
-  return index === -1 ? "nodes" : `nodes[${index}]`;
+  if (index === -1) {
+    return "nodes";
+  }
+  return error.param === undefined ? `nodes[${index}]` : `nodes[${index}].params.${error.param}`;
 }

@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import { Body, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
 import { Contract, PageQuery, ValidationFailedException } from "../../../shared/contract/index.ts";
 import { DEMO_USER_ID } from "../../demo.ts";
-import { WORKFLOW_REPOSITORY } from "../../engine.tokens.ts";
+import type { Workflow } from "../../domain/workflow.ts";
+import { NODE_EXECUTOR, WORKFLOW_REPOSITORY } from "../../engine.tokens.ts";
 import { SaveWorkflow } from "../../inbound/save-workflow.ts";
+import type { NodeExecutor } from "../../outbound/node-executor.ts";
 import { InvalidCursorError, type WorkflowRepository } from "../../outbound/workflow-repository.ts";
 import { toIssues } from "./issues.ts";
 import { NewWorkflow, toView, WorkflowEnabled, WorkflowPage, WorkflowView } from "./workflow.schemas.ts";
@@ -12,13 +14,16 @@ import { NewWorkflow, toView, WorkflowEnabled, WorkflowPage, WorkflowView } from
 export class WorkflowsController {
   private readonly saveWorkflow: SaveWorkflow;
   private readonly repository: WorkflowRepository;
+  private readonly executor: NodeExecutor;
 
   constructor(
     @Inject(SaveWorkflow) saveWorkflow: SaveWorkflow,
     @Inject(WORKFLOW_REPOSITORY) repository: WorkflowRepository,
+    @Inject(NODE_EXECUTOR) executor: NodeExecutor,
   ) {
     this.saveWorkflow = saveWorkflow;
     this.repository = repository;
+    this.executor = executor;
   }
 
   @Post()
@@ -29,7 +34,7 @@ export class WorkflowsController {
     if (!result.ok) {
       throw new ValidationFailedException(toIssues(result.errors, input));
     }
-    return toView(await this.found(id));
+    return this.view(await this.found(id));
   }
 
   @Get()
@@ -37,7 +42,7 @@ export class WorkflowsController {
   async list(@Query({ schema: PageQuery }) query: PageQuery): Promise<WorkflowPage> {
     try {
       const page = await this.repository.list(query);
-      return { items: page.items.map(toView), nextCursor: page.nextCursor };
+      return { items: page.items.map((workflow) => this.view(workflow)), nextCursor: page.nextCursor };
     } catch (error) {
       if (error instanceof InvalidCursorError) {
         throw new ValidationFailedException([
@@ -51,7 +56,7 @@ export class WorkflowsController {
   @Get(":id")
   @Contract({ summary: "Get a workflow", status: 200, response: WorkflowView, errors: [401, 404] })
   async get(@Param("id") id: string): Promise<WorkflowView> {
-    return toView(await this.found(id));
+    return this.view(await this.found(id));
   }
 
   @Patch(":id")
@@ -64,7 +69,7 @@ export class WorkflowsController {
     if (!workflow) {
       throw notFound(id);
     }
-    return toView(workflow);
+    return this.view(workflow);
   }
 
   @Delete(":id")
@@ -73,6 +78,10 @@ export class WorkflowsController {
     if (!(await this.repository.delete(id))) {
       throw notFound(id);
     }
+  }
+
+  private view(workflow: Workflow): WorkflowView {
+    return toView(workflow, (type, params) => this.executor.maskSecrets(type, params));
   }
 
   private async found(id: string) {

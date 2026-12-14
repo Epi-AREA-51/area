@@ -1,27 +1,32 @@
 import type { ValidationError } from "./errors.ts";
 import { findReferences } from "./references.ts";
-import type { Link, Node } from "./types.ts";
+import type { Link, Node, NodeKinds } from "./types.ts";
 
 type Graph = {
   readonly incoming: ReadonlyMap<string, readonly Link[]>;
   readonly outgoing: ReadonlyMap<string, readonly Link[]>;
 };
 
-export function checkStructure(nodes: readonly Node[], links: readonly Link[]): ValidationError[] {
+export function checkStructure(
+  nodes: readonly Node[],
+  links: readonly Link[],
+  kinds: NodeKinds,
+): ValidationError[] {
   const graph = graphOf(nodes, links);
-  const triggers = nodes.filter((node) => incomingOf(graph, node.name).length === 0);
+  const triggers = nodes.filter((node) => kinds.get(node.type) === "trigger");
   if (triggers.length === 0) {
     return [{ code: "MISSING_TRIGGER", node: nodes[0]?.name ?? "" }];
   }
-  const conditions = nodes.filter((node) =>
-    outgoingOf(graph, node.name).some((link) => link.branch !== undefined),
-  );
+  const conditions = nodes.filter((node) => kinds.get(node.type) === "condition");
   const errors: ValidationError[] = [
     ...triggers.slice(1).map((node) => error("MULTIPLE_TRIGGERS", node)),
     ...conditions.slice(1).map((node) => error("MULTIPLE_CONDITIONS", node)),
-    ...conditions.filter((node) => !hasTrueAndFalse(graph, node)).map((node) =>
+    ...conditions.filter((node) => !hasValidBranches(graph, node)).map((node) =>
       error("INVALID_CONDITION_BRANCHES", node),
     ),
+    ...nodes
+      .filter((node) => !conditions.includes(node) && hasBranchLink(graph, node))
+      .map((node) => error("BRANCH_OUTSIDE_CONDITION", node)),
     ...notLinear(nodes, graph, triggers, conditions),
   ];
   if (errors.length > 0) {
@@ -43,7 +48,11 @@ function notLinear(
     if (!conditions.includes(node) && outgoingOf(graph, node.name).length > 1) {
       errors.push(error("NOT_LINEAR", node));
     }
-    if (incomingOf(graph, node.name).length > 1) {
+    if (triggers.includes(node)) {
+      if (incomingOf(graph, node.name).length > 0) {
+        errors.push(error("NOT_LINEAR", node));
+      }
+    } else if (incomingOf(graph, node.name).length > 1) {
       errors.push(error(merged.has(node.name) ? "BRANCHES_MERGE" : "NOT_LINEAR", node));
     } else if (!reachable.has(node.name)) {
       errors.push(error("NOT_LINEAR", node));
@@ -52,9 +61,18 @@ function notLinear(
   return errors;
 }
 
-function hasTrueAndFalse(graph: Graph, condition: Node): boolean {
+function hasBranchLink(graph: Graph, node: Node): boolean {
+  return outgoingOf(graph, node.name).some((link) => link.branch !== undefined);
+}
+
+function hasValidBranches(graph: Graph, condition: Node): boolean {
   const branches = outgoingOf(graph, condition.name).map((link) => link.branch);
-  return branches.length === 2 && branches.includes("true") && branches.includes("false");
+  return (
+    branches.length >= 1 &&
+    branches.length <= 2 &&
+    branches.every((branch) => branch !== undefined) &&
+    new Set(branches).size === branches.length
+  );
 }
 
 function mergedByBranches(graph: Graph, condition: Node): Set<string> {

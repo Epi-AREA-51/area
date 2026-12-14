@@ -21,8 +21,16 @@ export class SaveWorkflow {
   async execute(props: WorkflowProps): Promise<SaveWorkflowResult> {
     const workflow = new Workflow(props);
     const types = [...new Set(workflow.nodes.map((node) => node.type))];
-    const publishedKeys = await this.catalog.publishedKeysOf(types);
-    const errors = [...workflow.validate(), ...workflow.checkReferences(publishedKeys)];
+    const [publishedKeys, kinds, params] = await Promise.all([
+      this.catalog.publishedKeysOf(types),
+      this.catalog.kindsOf(types),
+      this.catalog.paramsOf(types),
+    ]);
+    const errors = [
+      ...workflow.validate(kinds),
+      ...workflow.checkReferences(publishedKeys),
+      ...workflow.checkParams(params),
+    ];
     if (errors.length > 0) {
       return { ok: false, errors };
     }

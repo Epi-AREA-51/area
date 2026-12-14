@@ -1,0 +1,83 @@
+import {
+    checkPlugins,
+    type NodeTypeDefinition,
+    type Plugin,
+    type PluginContext,
+} from "@area/plugin-sdk";
+import type { DeclaredParams, NodeKind, NodeKinds, NodeParams, PublishedKeys } from "../../domain/types.ts";
+import type { NodeExecutor, NodeOutcome, NodeRequest } from "../../outbound/node-executor.ts";
+import type { NodeTypeCatalog } from "../../outbound/node-type-catalog.ts";
+
+export const MASKED = "***";
+
+export class PluginCheckError extends Error {
+    readonly problems: readonly string[];
+
+    constructor(problems: readonly string[]) {
+        super(`Plugins refused at startup:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
+        this.name = "PluginCheckError";
+        this.problems = problems;
+    }
+}
+
+type Registered = {
+    readonly definition: NodeTypeDefinition;
+    readonly context: PluginContext;
+};
+
+export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
+    private readonly types = new Map<string, Registered>();
+
+    constructor(plugins: readonly Plugin[], contextFor: (service: string) => PluginContext) {
+        const problems = checkPlugins(plugins);
+        if (problems.length > 0) {
+            throw new PluginCheckError(problems);
+        }
+        for (const plugin of plugins) {
+            const context = contextFor(plugin.service);
+            for (const definition of plugin.nodeTypes) {
+                this.types.set(definition.key, { definition, context });
+            }
+        }
+    }
+
+    async publishedKeysOf(types: readonly string[]): Promise<PublishedKeys> {
+        return new Map(this.known(types).map(({ definition }) => [definition.key, definition.publishes]));
+    }
+
+    async kindsOf(types: readonly string[]): Promise<NodeKinds> {
+        return new Map<string, NodeKind>(this.known(types).map(({ definition }) => [definition.key, definition.kind]));
+    }
+
+    async paramsOf(types: readonly string[]): Promise<DeclaredParams> {
+        return new Map(this.known(types).map(({ definition }) => [definition.key, definition.params]));
+    }
+
+    async execute(key: string, request: NodeRequest): Promise<NodeOutcome> {
+        const registered = this.types.get(key);
+        if (registered === undefined) {
+            throw new Error(`Unknown node type ${key}`);
+        }
+        const result = await registered.definition.execute(
+            { ...registered.context, event: request.event },
+            request.params,
+        );
+        return result.branch === undefined
+            ? { output: result.outputs }
+            : { output: result.outputs, branch: result.branch };
+    }
+
+    maskSecrets(key: string, params: NodeParams): NodeParams {
+        const secrets = this.types.get(key)?.definition.secretParams ?? [];
+        return Object.fromEntries(
+            Object.entries(params).map(([name, value]) => [name, secrets.includes(name) && value !== "" ? MASKED : value]),
+        );
+    }
+
+    private known(keys: readonly string[]): Registered[] {
+        return keys.flatMap((key) => {
+            const registered = this.types.get(key);
+            return registered === undefined ? [] : [registered];
+        });
+    }
+}
