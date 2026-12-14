@@ -1,0 +1,44 @@
+{
+  "@@locale": "en",
+  "appTitle": "AREA",
+  "serverAddressTitle": "Server address",
+  "serverAddressIntro": "Type the address of your AREA server.",
+  "serverAddressLabel": "Server address",
+  "serverAddressHint": "http://192.168.1.10:8080",
+  "serverAddressEmulatorTip": "From the Android emulator, your computer is 10.0.2.2.",
+  "serverAddressNotEncrypted": "Not encrypted: people on the same network can read what the app sends.",
+  "connectButton": "Connect",
+  "checkingServer": "Checking the server…",
+  "addressEmpty": "Type the server address.",
+  "addressMalformed": "This is not a valid address.",
+  "addressMissingScheme": "Start the address with http:// or https://.",
+  "addressUnsupportedScheme": "Only http:// and https:// addresses are supported.",
+  "addressMissingHost": "The address has no server name or IP address.",
+  "addressHasCredentials": "Remove the user name and password from the address.",
+  "addressHasQueryOrFragment": "Remove the part that starts with ? or # from the address.",
+  "serverNotArea": "{address} answered, but it is not an AREA server.",
+  "@serverNotArea": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "serverUnreachable": "Cannot reach {address}. Check the address, and that the phone is on the same network as the server.",
+  "@serverUnreachable": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "serverTimedOut": "{address} did not answer within {seconds} seconds.",
+  "@serverTimedOut": {
+    "placeholders": { "address": { "type": "String" }, "seconds": { "type": "int" } }
+  },
+  "serverConnected": "Connected to {address}.",
+  "@serverConnected": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "serverDegraded": "Connected to {address}, but the server reports a failing service.",
+  "@serverDegraded": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "homeServer": "Server: {address}",
+  "@homeServer": {
+    "placeholders": { "address": { "type": "String" } }
+  },
+  "changeServer": "Change server"
+}

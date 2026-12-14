@@ -16,6 +16,10 @@ docker compose up --build
 | Web client | <http://localhost:8081>, which forwards `/api/*` to the server |
 | Android APK | <http://localhost:8081/client.apk> |
 
+On first launch, the Android app asks for the server's address: `http://10.0.2.2:8080` from the
+Android emulator, or `http://<your computer's address on the network>:8080` from a phone on the
+same network. It checks the address before saving it.
+
 The first build takes about 7 minutes, mostly for the APK. The `mobile` service copies the APK
 for the web client to serve, then exits. The other services keep running.
 

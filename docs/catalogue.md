@@ -25,8 +25,8 @@ Three services, enough for the MVP workflow (#57): a trigger, a condition and tw
 | Service | Component | Kind | Key | Parameters | Published keys |
 | --- | --- | --- | --- | --- | --- |
 | GitHub | Pull request opened | Action | `github.pr_opened` | `repository` | `title`, `url`, `author`, `base`, `number` |
-| Discord | Send a message | REAction | `discord.send_message` | `channel`, `content` | `message_url` |
-| Gmail | Send an email | REAction | `gmail.send_email` (proposed) | `to`, `subject`, `body` | `message_id` |
+| Discord | Send a message | REAction | `discord.send_message` | `content` | `message_id` |
+| Gmail | Send an email | REAction | `gmail.send_email` | `to`, `subject`, `body` | `message_id` |
 
 Keys are frozen once published: renaming one breaks saved workflows
 ([backend benchmark](adr/benchmark-technique-backend.md)).
@@ -53,17 +53,29 @@ towards another branch notifies nobody.
 
 - **Why:** one message in a team channel reaches everyone at once, instantly.
 - **Access:** OAuth2. The user picks a server and a channel on Discord's consent screen.
-- **Open question (#14):** which credential is stored.
-  - With the `webhook.incoming` scope, Discord returns a webhook for the chosen channel. It
-    belongs to the user, is stored encrypted like any token (SEC-CRYPTO) and needs no bot.
-  - With the `bot` scope, the bot joins the user's server and posts with the application's single
-    bot token, which is then a server secret (SYS-SECRETS).
+- **Credential (#146, to confirm in #14):** the channel's incoming webhook, from the
+  `webhook.incoming` scope. Discord returns a webhook for the chosen channel; it belongs to the
+  user, is stored encrypted like any token (SEC-CRYPTO) and needs no bot. Rejected: the `bot`
+  scope, where the bot joins the user's server and posts with the application's single bot token,
+  which would then be a server secret (SYS-SECRETS).
+- **Consequences:** the webhook already names the channel, so `discord.send_message` takes no
+  `channel` parameter. It publishes `message_id`: the webhook answer has no server id, and
+  building a message URL would need a second request. Mentions are disabled
+  (`allowed_mentions`), so a pull request title containing `@everyone` notifies nobody.
 
 ### Gmail
 
 - **Why:** the reviewer gets a personal, searchable trace outside the team channel.
 - **Access:** OAuth2 with Google, scope `https://www.googleapis.com/auth/gmail.send` (sensitive:
   send only, no reading of the mailbox).
+- **Credential (#148):** the user's access token, sent as `Authorization: Bearer`. The adapter
+  receives a valid token; refreshing it with the refresh token belongs to the CredentialStore (#14).
+- **Sending:** the Gmail API `users.messages.send`, with the email built as RFC 2822 plain text
+  (UTF-8, subject encoded per RFC 2047) and sent base64url-encoded in `raw`. There is no `From`:
+  Gmail uses the account that owns the token. `message_id` is the id Gmail returns.
+- **Header injection:** `to` and `subject` may carry third-party data, such as a pull request
+  title. A line break in either is refused before calling Gmail, so it cannot add a header such as
+  `Bcc:`. The body may contain line breaks.
 - **Constraint:** while the Google project is in "Testing" status, only its listed test users can
   connect, and their refresh tokens expire after 7 days. Hooks then stop until the user connects
   again. Publishing the app, or reconnecting before the demo, must be planned.
