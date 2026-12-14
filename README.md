@@ -16,6 +16,10 @@ docker compose up --build
 | Web client | <http://localhost:8081>, which forwards `/api/*` to the server |
 | Android APK | <http://localhost:8081/client.apk> |
 
+For development, `./run.sh` starts the server and the web client on this machine, reloaded on
+change (web on <http://localhost:5173>). `./run.sh stack` starts the containers without the APK,
+`./run.sh stack --mobile` with it, and `./run.sh down` stops them.
+
 On first launch, the Android app asks for the server's address: `http://10.0.2.2:8080` from the
 Android emulator, or `http://<your computer's address on the network>:8080` from a phone on the
 same network. It checks the address before saving it.
