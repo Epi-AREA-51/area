@@ -5,7 +5,8 @@ import {
     type PluginContext,
 } from "@area/plugin-sdk";
 import type { DeclaredParams, NodeKind, NodeKinds, NodeParams, PublishedKeys } from "../../domain/types.ts";
-import type { NodeExecutor, NodeOutcome, NodeRequest } from "../../outbound/node-executor.ts";
+import type { TriggerOccurrence } from "../../domain/run.ts";
+import type { NodeExecutor, NodeOutcome, NodeRequest, PollRequest } from "../../outbound/node-executor.ts";
 import type { NodeTypeCatalog } from "../../outbound/node-type-catalog.ts";
 
 export const MASKED = "***";
@@ -66,6 +67,18 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
         return result.branch === undefined
             ? { output: result.outputs }
             : { output: result.outputs, branch: result.branch };
+    }
+
+    async poll(key: string, request: PollRequest): Promise<readonly TriggerOccurrence[]> {
+        const registered = this.types.get(key);
+        if (registered?.definition.poll === undefined) {
+            throw new Error(`${key} is not a trigger the server can poll`);
+        }
+        const context = request.credential === undefined
+            ? registered.context
+            : { ...registered.context, credential: request.credential };
+        const events = await registered.definition.poll(context, request.params, request.since);
+        return events.map((event) => ({ eventId: event.eventId, data: event.data }));
     }
 
     maskSecrets(key: string, params: NodeParams): NodeParams {

@@ -8,11 +8,12 @@ import { InvalidCursorError, type WorkflowRepository } from "./workflow-reposito
 const ADA = "user-ada";
 const GRACE = "user-grace";
 
-function workflow(ownerId: string, name: string, id?: string): Workflow {
+function workflow(ownerId: string, name: string, id?: string, enabled = false): Workflow {
   return new Workflow({
     ...(id === undefined ? {} : { id }),
     ownerId,
     name,
+    enabled,
     nodes: [
       { name: "trigger", type: "github.pr_opened", params: { repository: "area/area" } },
       { name: "check", type: "logic.condition", params: { value: "{{ trigger.title }}", operator: "contains", compare: "fix" } },
@@ -117,6 +118,47 @@ export function workflowRepositoryContract(adapterName: string, createRepository
       assert.equal(await repository.delete(ADA, saved.id), true);
       assert.equal(await repository.get(ADA, saved.id), undefined);
       assert.equal(await repository.delete(ADA, saved.id), false);
+    });
+
+    test("lists the enabled workflows of every owner, for the worker", async () => {
+      const repository = createRepository();
+      await repository.save(workflow(ADA, "Ada on", undefined, true));
+      await repository.save(workflow(ADA, "Ada off"));
+      await repository.save(workflow(GRACE, "Grace on", undefined, true));
+
+      assert.deepEqual(
+        (await repository.listEnabled()).map((item) => [item.ownerId, item.name]),
+        [
+          [ADA, "Ada on"],
+          [GRACE, "Grace on"],
+        ],
+      );
+    });
+
+    test("remembers when a workflow was turned on, until it is turned off", async () => {
+      const repository = createRepository();
+      const saved = workflow(ADA, "PR to Discord");
+      await repository.save(saved);
+      assert.equal((await repository.get(ADA, saved.id))?.enabledAt, undefined);
+
+      const enabled = await repository.setEnabled(ADA, saved.id, true);
+      const enabledAt = enabled?.enabledAt;
+      assert.ok(enabledAt instanceof Date);
+      assert.deepEqual((await repository.get(ADA, saved.id))?.enabledAt, enabledAt);
+
+      const again = await repository.setEnabled(ADA, saved.id, true);
+      assert.deepEqual(again?.enabledAt, enabledAt);
+
+      assert.equal((await repository.setEnabled(ADA, saved.id, false))?.enabledAt, undefined);
+      assert.equal((await repository.get(ADA, saved.id))?.enabledAt, undefined);
+    });
+
+    test("keeps the date a workflow saved enabled was turned on", async () => {
+      const repository = createRepository();
+      const saved = workflow(ADA, "Saved on", undefined, true);
+      await repository.save(saved);
+
+      assert.deepEqual((await repository.get(ADA, saved.id))?.enabledAt, new Date("2026-12-01T10:00:00.000Z"));
     });
   });
 }

@@ -10,6 +10,7 @@ import { PostgresEventStore } from "./adapters/postgres/postgres-event-store.ts"
 import { PostgresWorkflowRepository } from "./adapters/postgres/postgres-workflow-repository.ts";
 import { WorkflowsController } from "./adapters/http/workflows.controller.ts";
 import { NodeTypeRegistry } from "./adapters/registry/node-type-registry.ts";
+import { TriggerScheduler } from "./adapters/scheduler/trigger-scheduler.ts";
 import {
   CREDENTIAL_STORE,
   EVENT_STORE,
@@ -17,6 +18,7 @@ import {
   NODE_TYPE_CATALOG,
   WORKFLOW_REPOSITORY,
 } from "./engine.tokens.ts";
+import { PollTriggers } from "./inbound/poll-triggers.ts";
 import { RunWorkflow } from "./inbound/run-workflow.ts";
 import { SaveWorkflow } from "./inbound/save-workflow.ts";
 import type { CredentialStore } from "./outbound/credential-store.ts";
@@ -74,7 +76,19 @@ function pluginLogger(service: string): Logger {
         new RunWorkflow(events, catalog, executor, credentials),
       inject: [EVENT_STORE, NODE_TYPE_CATALOG, NODE_EXECUTOR, CREDENTIAL_STORE],
     },
+    {
+      provide: PollTriggers,
+      useFactory: (
+        repository: WorkflowRepository,
+        catalog: NodeTypeCatalog,
+        executor: NodeExecutor,
+        credentials: CredentialStore,
+        runWorkflow: RunWorkflow,
+      ) => new PollTriggers(repository, catalog, executor, credentials, runWorkflow),
+      inject: [WORKFLOW_REPOSITORY, NODE_TYPE_CATALOG, NODE_EXECUTOR, CREDENTIAL_STORE, RunWorkflow],
+    },
+    TriggerScheduler,
   ],
-  exports: [RunWorkflow, WORKFLOW_REPOSITORY],
+  exports: [RunWorkflow, PollTriggers],
 })
 export class EngineModule {}

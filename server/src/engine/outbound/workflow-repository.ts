@@ -26,4 +26,6 @@ export interface WorkflowRepository {
   list(ownerId: string, query: WorkflowListQuery): Promise<WorkflowPage>;
   setEnabled(ownerId: string, id: string, enabled: boolean): Promise<Workflow | undefined>;
   delete(ownerId: string, id: string): Promise<boolean>;
+  /** Every enabled workflow, whatever its owner: only for the worker, which polls their triggers. */
+  listEnabled(): Promise<readonly Workflow[]>;
 }

@@ -1,5 +1,5 @@
 // PostgreSQL adapter of the WorkflowRepository port: one row per workflow, nodes and links in JSON.
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Workflow } from "../../domain/workflow.ts";
 import type { WorkflowListQuery, WorkflowPage, WorkflowRepository } from "../../outbound/workflow-repository.ts";
@@ -22,6 +22,7 @@ export class PostgresWorkflowRepository implements WorkflowRepository {
     const values = {
       name: workflow.name,
       enabled: workflow.enabled,
+      enabledAt: workflow.enabledAt ?? null,
       nodes: [...workflow.nodes],
       links: [...workflow.links],
       updatedAt: workflow.updatedAt,
@@ -54,9 +55,10 @@ export class PostgresWorkflowRepository implements WorkflowRepository {
   }
 
   async setEnabled(ownerId: string, id: string, enabled: boolean): Promise<Workflow | undefined> {
+    const at = new Date();
     const [row] = await this.#db
       .update(workflows)
-      .set({ enabled, updatedAt: new Date() })
+      .set({ enabled, enabledAt: enabled ? sql`coalesce(${workflows.enabledAt}, ${at})` : null, updatedAt: at })
       .where(owned(ownerId, id))
       .returning();
     return row && toWorkflow(row);
@@ -65,6 +67,11 @@ export class PostgresWorkflowRepository implements WorkflowRepository {
   async delete(ownerId: string, id: string): Promise<boolean> {
     const deleted = await this.#db.delete(workflows).where(owned(ownerId, id)).returning({ id: workflows.id });
     return deleted.length === 1;
+  }
+
+  async listEnabled(): Promise<readonly Workflow[]> {
+    const rows = await this.#db.select().from(workflows).where(eq(workflows.enabled, true)).orderBy(asc(workflows.position));
+    return rows.map(toWorkflow);
   }
 }
 
@@ -78,6 +85,7 @@ function toWorkflow(row: Row): Workflow {
     ownerId: row.ownerId,
     name: row.name,
     enabled: row.enabled,
+    ...(row.enabledAt === null ? {} : { enabledAt: row.enabledAt }),
     nodes: row.nodes,
     links: row.links,
     createdAt: row.createdAt,
