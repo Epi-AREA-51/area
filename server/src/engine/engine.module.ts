@@ -4,12 +4,24 @@ import { AuthModule } from "../auth/auth.module.ts";
 import { DATABASE, type Database } from "../shared/database/database.module.ts";
 import { plugins } from "../plugins.ts";
 import { AuthCredentialStore } from "./adapters/auth/auth-credential-store.ts";
+import { InMemoryEventStore } from "./adapters/in-memory/in-memory-event-store.ts";
 import { InMemoryWorkflowRepository } from "./adapters/in-memory/in-memory-workflow-repository.ts";
+import { PostgresEventStore } from "./adapters/postgres/postgres-event-store.ts";
 import { PostgresWorkflowRepository } from "./adapters/postgres/postgres-workflow-repository.ts";
 import { WorkflowsController } from "./adapters/http/workflows.controller.ts";
 import { NodeTypeRegistry } from "./adapters/registry/node-type-registry.ts";
-import { CREDENTIAL_STORE, NODE_EXECUTOR, NODE_TYPE_CATALOG, WORKFLOW_REPOSITORY } from "./engine.tokens.ts";
+import {
+  CREDENTIAL_STORE,
+  EVENT_STORE,
+  NODE_EXECUTOR,
+  NODE_TYPE_CATALOG,
+  WORKFLOW_REPOSITORY,
+} from "./engine.tokens.ts";
+import { RunWorkflow } from "./inbound/run-workflow.ts";
 import { SaveWorkflow } from "./inbound/save-workflow.ts";
+import type { CredentialStore } from "./outbound/credential-store.ts";
+import type { EventStore } from "./outbound/event-store.ts";
+import type { NodeExecutor } from "./outbound/node-executor.ts";
 import type { NodeTypeCatalog } from "./outbound/node-type-catalog.ts";
 import type { WorkflowRepository } from "./outbound/workflow-repository.ts";
 
@@ -26,6 +38,11 @@ function pluginLogger(service: string): Logger {
       inject: [DATABASE],
       useFactory: (db: Database): WorkflowRepository =>
         db ? new PostgresWorkflowRepository(db) : new InMemoryWorkflowRepository(),
+    },
+    {
+      provide: EVENT_STORE,
+      inject: [DATABASE],
+      useFactory: (db: Database): EventStore => (db ? new PostgresEventStore(db) : new InMemoryEventStore()),
     },
     {
       provide: NodeTypeRegistry,
@@ -51,6 +68,13 @@ function pluginLogger(service: string): Logger {
         new SaveWorkflow(repository, catalog),
       inject: [WORKFLOW_REPOSITORY, NODE_TYPE_CATALOG],
     },
+    {
+      provide: RunWorkflow,
+      useFactory: (events: EventStore, catalog: NodeTypeCatalog, executor: NodeExecutor, credentials: CredentialStore) =>
+        new RunWorkflow(events, catalog, executor, credentials),
+      inject: [EVENT_STORE, NODE_TYPE_CATALOG, NODE_EXECUTOR, CREDENTIAL_STORE],
+    },
   ],
+  exports: [RunWorkflow, WORKFLOW_REPOSITORY],
 })
 export class EngineModule {}
