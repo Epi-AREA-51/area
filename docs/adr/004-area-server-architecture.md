@@ -65,7 +65,7 @@ Onion's rings organize the **direction of dependencies**; they are not security 
 
 | Port (core interface) | Adapters | Feature served |
 | --- | --- | --- |
-| Node type (Action, REAction) | One adapter per third-party service | ENG-EXT |
+| Node types: `NodeTypeCatalog` (validation) and `NodeExecutor` (execution) | `NodeTypeRegistry`, filled at startup with the plugins of `plugins/` | ENG-EXT |
 | Workflow, event and run repositories | PostgreSQL, or in memory for tests | SYS-OBS, tests |
 | Identity provider and OAuth | One per provider | SEC-AUTH |
 | Trigger (hook) | Polling, webhook | Common base |
@@ -85,7 +85,7 @@ flowchart TB
         worker["worker process<br/>hooks, no client open<br/>workflow execution"]
         auth["Auth<br/>accounts, OIDC"]
         engine["Engine<br/>hexagonal core"]
-        connectors["Connectors<br/>adapters"]
+        connectors["Connectors<br/>plugins/* packages<br/>on @area/plugin-sdk"]
         admin["Admin<br/>role, audit"]
         obs["Observability<br/>runs, metrics"]
         api --> engine
@@ -98,7 +98,7 @@ flowchart TB
     obs -- metrics --> mon["Prometheus + Grafana"]
 ```
 
-Both processes come from the same code and share the same database: `api` answers the clients, `worker` runs the hooks and executes workflows with no client open. Modules call each other through their public interfaces. The Connectors module is not a neighbor of the engine: it is the set of adapters implementing the NodeType port defined by the engine's core. The dependency therefore goes from the connectors to the core, never the other way, and `api` or `worker` registers them at startup.
+Both processes come from the same code and share the same database: `api` answers the clients, `worker` runs the hooks and executes workflows with no client open. Modules call each other through their public interfaces. The Connectors module is not a neighbor of the engine: it is the set of plugins in `plugins/`, one pnpm package per service (`plugins/logic`, `plugins/discord`, `plugins/gmail`). A plugin depends only on `@area/plugin-sdk` (`packages/plugin-sdk`), so it cannot import the engine: the boundary is guaranteed by the dependencies between packages. At startup, `api` or `worker` reads the list in `server/src/plugins.ts`; the `NodeTypeRegistry` checks each plugin (`checkPlugins`, a refused plugin stops the startup) and keeps its node types by key, in memory.
 
 ### Engine organization
 
@@ -110,16 +110,18 @@ flowchart TB
     subgraph engine["Engine (hexagon)"]
         inports["Inbound ports: the use cases<br/>SaveWorkflow · EnableWorkflow · RunWorkflow · ListRuns"]
         domain["Domain (the core)<br/>Entities: Workflow, Node, TriggerEvent, Run, NodeRun<br/>Rules: validator, key resolver, executor"]
-        outports["Outbound ports: defined by the core<br/>WorkflowRepository · EventStore · RunRepository<br/>NodeType · CredentialStore"]
+        outports["Outbound ports: defined by the core<br/>WorkflowRepository · EventStore · RunRepository<br/>NodeTypeCatalog · NodeExecutor · CredentialStore"]
         inports --> domain --> outports
     end
 
     pg["PostgreSQL<br/>or in memory"] -- implement --> outports
-    conn["Connectors<br/>Gmail, Discord…"] -- implement --> outports
+    registry["NodeTypeRegistry<br/>filled at startup"] -- implements --> outports
+    plugins["Plugins: plugins/*<br/>logic, Discord, Gmail…"] -- loaded by --> registry
+    plugins -- depend only on --> sdk["@area/plugin-sdk<br/>NodeTypeDefinition · definePlugin · checkPlugins"]
     tokens["Tokens<br/>encrypted in DB"] -- implement --> outports
 ```
 
-The bottom arrows point up: adapters depend on the ports defined by the core, never the reverse. In tests, PostgreSQL and the connectors are replaced by in-memory adapters, without touching the domain.
+The bottom arrows point up: adapters depend on the ports defined by the core, never the reverse. The registry is one object behind two ports: `SaveWorkflow` asks `NodeTypeCatalog` for the kinds, parameters and published keys of each type, and `RunWorkflow` asks `NodeExecutor` to run a node by its key. Validation and execution therefore read the same source. In tests, PostgreSQL and the plugins are replaced by in-memory adapters and fake executors, without touching the domain; each plugin is tested on its own with a fake HTTP client.
 
 ### Communication between modules
 
@@ -149,14 +151,14 @@ Each piece of data has exactly one module allowed to write it; the others go thr
 | Run, with its NodeRuns | Engine, through the Run aggregate root | Observability (read only), Admin through `ListRuns` |
 | ServiceConnection (OAuth tokens) | Auth | Engine through `CredentialStore`, only while running a node; never Admin |
 | User | Auth | Admin through the Auth public interface |
-| NodeType | Connectors (code, not user data) | Engine |
+| NodeType | Plugins in `plugins/` (code loaded at startup, no table) | Engine, through the `NodeTypeRegistry` |
 
 ## Accepted consequences
 
 **Positive**
 
 - The engine is tested with in-memory adapters, without a database or third-party API, which serves CI.
-- Adding a connector = adding an adapter and its registration, without touching the core: this is the evidence ENG-EXT expects.
+- Adding a service = adding a plugin package and one line in `server/src/plugins.ts`, without touching the core: this is the evidence ENG-EXT expects.
 - History, metrics and web views read the same database, as SYS-OBS requires.
 - A single Docker Compose deployment, easy to reproduce.
 - If a module ever had to become a separate service, its boundaries already exist.
