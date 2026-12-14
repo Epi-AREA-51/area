@@ -172,7 +172,7 @@ mail to the reviewer. Node names below are illustrative.
 **After the user clicks "Save"** (definition, nothing has happened yet):
 
 - one Workflow, owned by the user;
-- its Nodes: the trigger, the condition, the Discord node and the Gmail node, each with its name and parameters (`repository`, `channel`, `content`, `to`…);
+- its Nodes: the trigger, the condition, the Discord node and the Gmail node, each with its name and parameters (`repository`, `content`, `to`…);
 - the Links between them.
 
 **At 10:00, PR #1 ("Fix login", towards `main`); at 10:05, PR #2 ("Add tests", towards `dev`).**
