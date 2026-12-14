@@ -79,8 +79,8 @@ so it cannot import the server, and the engine does not change.
    The fields and their rules are in the [SDK README](packages/plugin-sdk/README.md). A call to
    another service goes through `ctx.http`, with a timeout. A trigger (`kind: "trigger"`) also needs
    `poll(ctx, params, since)`, which returns its new events. A node that needs the user's token or
-   webhook sets `credential: true` and reads `ctx.credential`, which the workflow runner fills
-   (Discord and Gmail still take theirs as `secretParams` until they move to it).
+   webhook sets `credential: true` and reads `ctx.credential`, which the workflow runner fills, as
+   Discord and Gmail do. Never take a token or a webhook as a parameter.
 2. **Register it** in `server/src/plugins.ts`: import it and add it to the list `plugins()` returns.
    Then add the package to the server, which updates `server/package.json` and `pnpm-lock.yaml`:
 

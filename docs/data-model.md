@@ -222,7 +222,7 @@ TriggerEvent and NodeRun, never in Node.
 | A Node refers to its NodeType by a key; the `NodeTypeRegistry`, filled at startup, maps keys to the node types of the plugins | Several plugins are active at once and the domain must not import any of them (ENG-EXT: a new service is one plugin plus one line in `server/src/plugins.ts`) | The domain choosing the plugin itself |
 | NodeType is code only: plugins compiled in the image, loaded at startup, no table (#155) | A type is code; a table would be a second source that can disagree with it | A `node_types` table |
 | Trigger, condition and action are all Nodes; their NodeType gives the `kind` (#155) | The structure rules read the kind, without special nodes | A separate trigger entity |
-| A secret (webhook, token) is a secret parameter of the node until Auth exists; the server shows it as `***` (#159) | The MVP runs without Auth; the SDK rule keeps secrets out of every answer | Waiting for Auth (#14) before any run |
+| A service credential (webhook, token) is kept by Auth and given to the node in `ctx.credential` when it runs, never a parameter of the workflow (#169, #173) | Stored once per user, encrypted, refreshed by Auth; workflows hold no secret | A secret parameter in each node, stored in clear in the workflow (the MVP's first version, #159) |
 
 The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.md); data ownership will be added to ADR-004
 ("Communication between modules").
