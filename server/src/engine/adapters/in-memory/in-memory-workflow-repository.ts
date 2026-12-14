@@ -1,11 +1,11 @@
-// In-memory adapter of the WorkflowRepository port, for tests.
+// In-memory adapter of the WorkflowRepository port: for the tests, and when DATABASE_URL is not set.
 import type { Workflow } from "../../domain/workflow.ts";
-import {
-  InvalidCursorError,
-  type WorkflowListQuery,
-  type WorkflowPage,
-  type WorkflowRepository,
+import type {
+  WorkflowListQuery,
+  WorkflowPage,
+  WorkflowRepository,
 } from "../../outbound/workflow-repository.ts";
+import { decodeCursor, encodeCursor } from "../position-cursor.ts";
 
 type Entry = {
   readonly position: number;
@@ -19,7 +19,9 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
   async save(workflow: Workflow): Promise<void> {
     const entry = this.entries.get(workflow.id);
     if (entry) {
-      entry.workflow = workflow;
+      if (entry.workflow.ownerId === workflow.ownerId) {
+        entry.workflow = workflow;
+      }
       return;
     }
     this.entries.set(workflow.id, { position: this.nextPosition, workflow });
@@ -64,16 +66,4 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     const entry = this.entries.get(id);
     return entry?.workflow.ownerId === ownerId ? entry : undefined;
   }
-}
-
-function encodeCursor(position: number): string {
-  return Buffer.from(String(position)).toString("base64url");
-}
-
-function decodeCursor(cursor: string): number {
-  const position = Number(Buffer.from(cursor, "base64url").toString());
-  if (!Number.isSafeInteger(position) || position < 1 || encodeCursor(position) !== cursor) {
-    throw new InvalidCursorError(cursor);
-  }
-  return position;
 }
