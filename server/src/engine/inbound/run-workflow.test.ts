@@ -9,6 +9,7 @@ import { InMemoryCredentialStore } from "../adapters/in-memory/in-memory-credent
 import { InMemoryEventStore } from "../adapters/in-memory/in-memory-event-store.ts";
 import { NodeTypeRegistry } from "../adapters/registry/node-type-registry.ts";
 import type { Link, Node } from "../domain/types.ts";
+import type { CredentialStore } from "../outbound/credential-store.ts";
 import { Workflow } from "../domain/workflow.ts";
 import { RunWorkflow } from "./run-workflow.ts";
 
@@ -17,7 +18,10 @@ const WEBHOOK = "https://discord.com/api/webhooks/1/secret";
 
 type Call = { readonly type: string; readonly params: Params; readonly credential: string | undefined };
 
-function setUp(credentials: Record<string, string> = { [`${OWNER}:discord`]: WEBHOOK }) {
+function setUp(
+  credentials: Record<string, string> = { [`${OWNER}:discord`]: WEBHOOK },
+  credentialStore: CredentialStore = new InMemoryCredentialStore(credentials),
+) {
   const calls: Call[] = [];
   const record = (type: string) => async (ctx: ExecutionContext, params: Params) => {
     calls.push({ type, params, credential: ctx.credential });
@@ -82,7 +86,7 @@ function setUp(credentials: Record<string, string> = { [`${OWNER}:discord`]: WEB
     events,
     registry,
     registry,
-    new InMemoryCredentialStore(credentials),
+    credentialStore,
     () => new Date(Date.UTC(2026, 11, 14, 12, 0, tick++)),
   );
   return { runWorkflow, calls };
@@ -223,6 +227,24 @@ describe("RunWorkflow", () => {
       startedAt: result.run.nodes.at(-1)?.startedAt,
       finishedAt: result.run.nodes.at(-1)?.finishedAt,
     });
+  });
+
+  test("fails the node, without throwing, when the owner's credential cannot be read", async () => {
+    const unreadable: CredentialStore = {
+      credentialFor: () => Promise.reject(new Error("the token does not decrypt with this secret")),
+    };
+    const { runWorkflow, calls } = setUp({}, unreadable);
+    const saved = workflow([trigger, notify], [{ from: "trigger", to: "notify" }]);
+
+    const result = await runWorkflow.execute(saved, PR);
+
+    assert.deepEqual(calls, []);
+    assert.ok(result.ran);
+    assert.equal(result.run.status, "failed");
+    assert.deepEqual(result.run.nodes.map((node) => [node.node, node.status, node.error]), [
+      ["trigger", "success", undefined],
+      ["notify", "failed", "The discord connection could not be read: connect discord again on the Services page"],
+    ]);
   });
 
   test("stops at the first node that fails, with its message", async () => {
