@@ -1,6 +1,8 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { signedIn } from "./session";
+
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 type Saved = {
@@ -89,6 +91,10 @@ async function mockServer(
 
   return calls;
 }
+
+test.beforeEach(async ({ page }) => {
+  await signedIn(page);
+});
 
 test("lists the workflows, turns one on and deletes another", async ({ page }) => {
   const stored = [workflow(1, true, "PR to Discord"), workflow(2, false, "Weekly digest")];
