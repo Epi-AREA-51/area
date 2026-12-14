@@ -76,8 +76,10 @@ It follows the API contract (`server/openapi.json`): the edited workflow has the
 `GET /workflows/{id}`, and the issues of a rejected save (400) are shown on the step their `path`
 points to. Still missing on the server side:
 
-- **The catalogue of steps** (#18, #41): `lib/catalog.ts` copies the server's demo catalogue
-  (`server/src/engine/demo.ts`). The parameters of each step are not in the contract yet.
+- **The catalogue of steps** (#18, #41): the server loads its step types from the plugins in
+  `plugins/`, but does not publish them. `lib/catalog.ts` keeps the steps of the former demo
+  catalogue; only `logic.condition` has a plugin yet, so the server refuses the GitHub, Gmail and
+  Discord steps (`UNKNOWN_NODE_TYPE`) until theirs land. Every parameter a type declares is required.
 - **Changing a saved workflow**: the contract has no `PUT`, so a saved workflow opens read only.
 
 | File                             | Role                                                                        |
