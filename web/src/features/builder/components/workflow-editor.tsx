@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { useRouter } from "@/i18n/navigation";
 
-import { ApiError, issueNode, useCreateWorkflow } from "../lib/api";
+import { ApiError, issueNode, issueParam, useCreateWorkflow } from "../lib/api";
 import type { Workflow } from "../lib/model";
 import { useBuilderText } from "../lib/use-builder-text";
 import { useWorkflowEditor, type WorkflowEditor as Editor } from "../lib/use-workflow-editor";
@@ -59,7 +59,11 @@ export function WorkflowEditor({ initial, savedId }: WorkflowEditorProps) {
         const issues = error instanceof ApiError ? (error.body?.issues ?? []) : [];
         if (error instanceof ApiError && error.status === 400 && issues.length > 0) {
           editor.setServerIssues(
-            issues.map((issue) => ({ ...issue, node: issueNode(issue, sent) })),
+            issues.map((issue) => ({
+              ...issue,
+              node: issueNode(issue, sent),
+              param: issueParam(issue),
+            })),
           );
           toast.error(t("save.rejected", { count: issues.length }));
         } else {

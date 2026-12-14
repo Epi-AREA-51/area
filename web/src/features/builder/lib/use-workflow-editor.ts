@@ -18,6 +18,8 @@ export type ServerIssueView = {
   readonly code: string;
   readonly message: string;
   readonly node?: string;
+  /** The parameter concerned, when the issue's path ends in params.<name>. */
+  readonly param?: string;
 };
 
 type State = {

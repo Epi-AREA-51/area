@@ -16,7 +16,10 @@ const SERVER_CODES = [
   "MULTIPLE_TRIGGERS",
   "NOT_LINEAR",
   "MULTIPLE_CONDITIONS",
+  "MISSING_PARAM",
+  "UNKNOWN_PARAM",
   "INVALID_CONDITION_BRANCHES",
+  "BRANCH_OUTSIDE_CONDITION",
   "BRANCHES_MERGE",
   "FORWARD_REFERENCE",
   "SELF_REFERENCE",
@@ -60,7 +63,10 @@ export function useBuilderText() {
     /** Translated when the code is known, else the server's own message (in English). */
     serverIssueText: (issue: ServerIssueView) =>
       isServerCode(issue.code)
-        ? t(`serverIssues.${issue.code}`, { node: issue.node ?? "" })
+        ? t(`serverIssues.${issue.code}`, {
+            node: issue.node ?? "",
+            param: paramLabel(issue.param),
+          })
         : issue.message,
   };
 }

@@ -72,3 +72,8 @@ export function issueNode(issue: ServerIssue, sent: Workflow): string | undefine
   const index = Number(match[2]);
   return match[1] === "nodes" ? sent.nodes[index]?.name : sent.links[index]?.from;
 }
+
+/** The parameter an issue of the server points to, when its path is "nodes[2].params.content". */
+export function issueParam(issue: ServerIssue): string | undefined {
+  return /^nodes\[\d+\]\.params\.(.+)$/.exec(issue.path)?.[1];
+}

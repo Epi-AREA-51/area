@@ -79,7 +79,7 @@
     "title": "Éditeur de workflow",
     "description": "Assemblez le déclencheur, la condition et les réactions de votre workflow.",
     "canvasLabel": "Zone d'édition du workflow",
-    "simulated": "Catalogue d'étapes provisoire : il reprend celui de démonstration du serveur, qui ne le publie pas encore.",
+    "simulated": "Catalogue d'étapes provisoire : le serveur ne le publie pas encore, et n'accepte pour l'instant que la condition.",
     "toolbar": {
       "name": "Nom du workflow",
       "view": "Affichage",
@@ -154,7 +154,7 @@
       "requiredParam": "{node} : « {param} » est obligatoire.",
       "invalidReference": "{node} : {detail} n'est pas une référence valide.",
       "unknownReference": "{node} : {detail} ne correspond à aucune valeur d'une étape précédente.",
-      "emptyBranch": "{node} : la branche « Si oui » est vide.",
+      "emptyBranch": "{node} : la condition n'a aucune branche.",
       "noName": "Donnez un nom au workflow.",
       "serverTitle": "Refusé par le serveur"
     },
@@ -243,7 +243,10 @@
       "MULTIPLE_TRIGGERS": "« {node} » est un deuxième déclencheur.",
       "NOT_LINEAR": "« {node} » casse la chaîne d'étapes.",
       "MULTIPLE_CONDITIONS": "« {node} » est une deuxième condition.",
-      "INVALID_CONDITION_BRANCHES": "La condition « {node} » doit avoir une branche « Si oui » et une branche « Sinon ».",
+      "MISSING_PARAM": "« {node} » : le paramètre « {param} » est obligatoire.",
+      "UNKNOWN_PARAM": "« {node} » : le paramètre « {param} » n'est pas attendu par ce type d'étape.",
+      "INVALID_CONDITION_BRANCHES": "La condition « {node} » doit avoir une ou deux branches, « Si oui » et « Sinon ».",
+      "BRANCH_OUTSIDE_CONDITION": "« {node} » n'est pas une condition : ses liens ne peuvent pas porter de branche.",
       "BRANCHES_MERGE": "Les deux branches se rejoignent sur « {node} ».",
       "FORWARD_REFERENCE": "« {node} » utilise une valeur d'une étape qui s'exécute après elle.",
       "SELF_REFERENCE": "« {node} » fait référence à elle-même."
