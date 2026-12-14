@@ -11,6 +11,8 @@ export type WorkflowProps = {
   readonly ownerId?: string;
   readonly name: string;
   readonly enabled?: boolean;
+  /** When the workflow was last turned on: its trigger looks for events from then on. */
+  readonly enabledAt?: Date;
   readonly nodes: readonly Node[];
   readonly links: readonly Link[];
   readonly createdAt?: Date;
@@ -22,6 +24,7 @@ export class Workflow implements WorkflowProps {
   readonly ownerId: string | undefined;
   readonly name: string;
   readonly enabled: boolean;
+  readonly enabledAt: Date | undefined;
   readonly nodes: readonly Node[];
   readonly links: readonly Link[];
   readonly createdAt: Date;
@@ -37,6 +40,7 @@ export class Workflow implements WorkflowProps {
     this.links = [...props.links];
     this.createdAt = props.createdAt ?? now;
     this.updatedAt = props.updatedAt ?? this.createdAt;
+    this.enabledAt = this.enabled ? (props.enabledAt ?? this.createdAt) : undefined;
   }
 
   withEnabled(enabled: boolean, at: Date = new Date()): Workflow {
@@ -45,6 +49,7 @@ export class Workflow implements WorkflowProps {
       ownerId: this.ownerId,
       name: this.name,
       enabled,
+      ...(enabled ? { enabledAt: this.enabledAt ?? at } : {}),
       nodes: this.nodes,
       links: this.links,
       createdAt: this.createdAt,

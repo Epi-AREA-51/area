@@ -58,6 +58,10 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     return this.owned(ownerId, id) !== undefined && this.entries.delete(id);
   }
 
+  async listEnabled(): Promise<readonly Workflow[]> {
+    return this.all().filter((workflow) => workflow.enabled);
+  }
+
   all(): readonly Workflow[] {
     return [...this.entries.values()].map((entry) => entry.workflow);
   }

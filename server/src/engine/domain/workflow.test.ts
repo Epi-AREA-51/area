@@ -138,3 +138,21 @@ describe("Workflow.checkReferences", () => {
     ]);
   });
 });
+
+describe("Workflow.enabledAt", () => {
+  const createdAt = new Date("2026-12-01T10:00:00.000Z");
+  const later = new Date("2026-12-02T10:00:00.000Z");
+
+  test("a disabled workflow has none; one created enabled was turned on when created", () => {
+    assert.equal(new Workflow({ name: "off", nodes: [], links: [], createdAt }).enabledAt, undefined);
+    assert.deepEqual(new Workflow({ name: "on", enabled: true, nodes: [], links: [], createdAt }).enabledAt, createdAt);
+  });
+
+  test("turning on sets it once; turning off clears it", () => {
+    const off = new Workflow({ name: "w", nodes: [], links: [], createdAt });
+    const on = off.withEnabled(true, later);
+    assert.deepEqual(on.enabledAt, later);
+    assert.deepEqual(on.withEnabled(true, new Date("2026-12-03T10:00:00.000Z")).enabledAt, later);
+    assert.equal(on.withEnabled(false, later).enabledAt, undefined);
+  });
+});

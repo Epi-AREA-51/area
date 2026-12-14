@@ -22,6 +22,7 @@ export const workflows = pgTable(
     ownerId: text("owner_id").notNull(),
     name: text("name").notNull(),
     enabled: boolean("enabled").notNull(),
+    enabledAt: timestamp("enabled_at", { withTimezone: true }),
     nodes: jsonb("nodes").$type<Node[]>().notNull(),
     links: jsonb("links").$type<Link[]>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
