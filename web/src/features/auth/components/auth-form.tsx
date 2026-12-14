@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "use-intl";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { useSearchParams } from "react-router";
+import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,44 +21,78 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 
+import { AuthError, useSignIn, useSignUp } from "../lib/session";
 import {
   credentialsSchema,
+  PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   registerSchema,
+  safeNextPath,
   type CredentialsValues,
 } from "../schemas";
 
-const ERROR_KEYS = ["emailInvalid", "passwordRequired", "passwordTooShort"] as const;
+const ERROR_KEYS = [
+  "nameRequired",
+  "nameTooLong",
+  "emailInvalid",
+  "emailTaken",
+  "passwordRequired",
+  "passwordTooShort",
+  "passwordTooLong",
+] as const;
 
 /** Zod error messages are keys of `auth.errors` (see schemas.ts). */
 function isErrorKey(key: string | undefined): key is (typeof ERROR_KEYS)[number] {
   return (ERROR_KEYS as readonly (string | undefined)[]).includes(key);
 }
 
+type FormError = "wrongCredentials" | "tooManyAttempts" | "unreachable";
+
 type AuthFormProps = {
   mode: "login" | "register";
 };
 
-/** Demo form: validates on the client only, no request is sent to the server yet. */
+/** Sign-in and sign-up, on the server's Better Auth routes. */
 export function AuthForm({ mode }: AuthFormProps) {
   const t = useTranslations("auth");
+  const router = useRouter();
+  const [searchParams] = useSearchParams();
+  const signIn = useSignIn();
+  const signUp = useSignUp();
   const form = useForm<CredentialsValues>({
     resolver: zodResolver(mode === "login" ? credentialsSchema : registerSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: { name: "", email: "", password: "" },
   });
 
-  function onSubmit() {
-    toast.success(t("demoSubmitted"));
+  async function onSubmit(values: CredentialsValues) {
+    try {
+      if (mode === "login")
+        await signIn.mutateAsync({ email: values.email, password: values.password });
+      else await signUp.mutateAsync(values);
+      void router.replace(safeNextPath(searchParams.get("next")));
+    } catch (error) {
+      const code = error instanceof AuthError ? error.code : "";
+      if (code.startsWith("USER_ALREADY_EXISTS")) {
+        form.setError("email", { message: "emailTaken" }, { shouldFocus: true });
+      } else if (code === "PASSWORD_TOO_SHORT") {
+        form.setError("password", { message: "passwordTooShort" }, { shouldFocus: true });
+      } else {
+        form.setError("root", { message: formError(error) });
+      }
+    }
   }
 
   function errorText(key: string | undefined) {
     if (!isErrorKey(key)) return null;
-    return t(`errors.${key}`, { min: PASSWORD_MIN_LENGTH });
+    return t(`errors.${key}`, { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH });
   }
 
-  const otherHref = mode === "login" ? "/register" : "/login";
+  const rootError = form.formState.errors.root?.message;
+  // The other form keeps where the user was going.
+  const next = searchParams.get("next");
+  const otherHref = `${mode === "login" ? "/register" : "/login"}${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   return (
     <Card>
@@ -71,6 +105,29 @@ export function AuthForm({ mode }: AuthFormProps) {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <CardContent className="space-y-4">
+            {isFormError(rootError) && (
+              <p
+                role="alert"
+                className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {t(`errors.${rootError}`)}
+              </p>
+            )}
+            {mode === "register" && (
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field, fieldState }) => (
+                  <FormItem>
+                    <FormLabel>{t("fields.name")}</FormLabel>
+                    <FormControl>
+                      <Input autoComplete="name" required {...field} />
+                    </FormControl>
+                    <FormMessage>{errorText(fieldState.error?.message)}</FormMessage>
+                  </FormItem>
+                )}
+              />
+            )}
             <FormField
               control={form.control}
               name="email"
@@ -105,7 +162,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </CardContent>
           <CardFooter className="mt-6 flex flex-col items-stretch gap-3">
             <Button type="submit" disabled={form.formState.isSubmitting}>
-              {t(`${mode}.submit`)}
+              {form.formState.isSubmitting ? t("submitting") : t(`${mode}.submit`)}
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               {mode === "login" ? t("login.noAccount") : t("register.hasAccount")}{" "}
@@ -121,4 +178,16 @@ export function AuthForm({ mode }: AuthFormProps) {
       </Form>
     </Card>
   );
+}
+
+function formError(error: unknown): FormError {
+  if (error instanceof AuthError) {
+    if (error.status === 429) return "tooManyAttempts";
+    if (error.code === "INVALID_EMAIL_OR_PASSWORD") return "wrongCredentials";
+  }
+  return "unreachable";
+}
+
+function isFormError(value: string | undefined): value is FormError {
+  return value === "wrongCredentials" || value === "tooManyAttempts" || value === "unreachable";
 }
