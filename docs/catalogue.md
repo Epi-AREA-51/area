@@ -25,7 +25,7 @@ Three services, enough for the MVP workflow (#57): a trigger, a condition and tw
 | Service | Component | Kind | Key | Parameters | Published keys |
 | --- | --- | --- | --- | --- | --- |
 | GitHub | Pull request opened | Action | `github.pr_opened` | `repository` | `title`, `url`, `author`, `base`, `number` |
-| Discord | Send a message | REAction | `discord.send_message` | `channel`, `content` | `message_url` |
+| Discord | Send a message | REAction | `discord.send_message` | `content` | `message_id` |
 | Gmail | Send an email | REAction | `gmail.send_email` (proposed) | `to`, `subject`, `body` | `message_id` |
 
 Keys are frozen once published: renaming one breaks saved workflows
@@ -53,11 +53,15 @@ towards another branch notifies nobody.
 
 - **Why:** one message in a team channel reaches everyone at once, instantly.
 - **Access:** OAuth2. The user picks a server and a channel on Discord's consent screen.
-- **Open question (#14):** which credential is stored.
-  - With the `webhook.incoming` scope, Discord returns a webhook for the chosen channel. It
-    belongs to the user, is stored encrypted like any token (SEC-CRYPTO) and needs no bot.
-  - With the `bot` scope, the bot joins the user's server and posts with the application's single
-    bot token, which is then a server secret (SYS-SECRETS).
+- **Credential (#146, to confirm in #14):** the channel's incoming webhook, from the
+  `webhook.incoming` scope. Discord returns a webhook for the chosen channel; it belongs to the
+  user, is stored encrypted like any token (SEC-CRYPTO) and needs no bot. Rejected: the `bot`
+  scope, where the bot joins the user's server and posts with the application's single bot token,
+  which would then be a server secret (SYS-SECRETS).
+- **Consequences:** the webhook already names the channel, so `discord.send_message` takes no
+  `channel` parameter. It publishes `message_id`: the webhook answer has no server id, and
+  building a message URL would need a second request. Mentions are disabled
+  (`allowed_mentions`), so a pull request title containing `@everyone` notifies nobody.
 
 ### Gmail
 
