@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { signedIn } from "./session";
+
 test.describe("locale detection", () => {
   test.describe("French browser", () => {
     test.use({ locale: "fr-FR" });
@@ -48,6 +50,7 @@ test("skip link moves focus to the main content", async ({ page }) => {
 });
 
 test("language switcher changes the locale", async ({ page }) => {
+  await signedIn(page);
   await page.goto("/fr/dashboard");
 
   await page.getByRole("combobox", { name: "Langue" }).click();
@@ -59,6 +62,7 @@ test("language switcher changes the locale", async ({ page }) => {
 });
 
 test("builder page shows the workflow canvas", async ({ page }) => {
+  await signedIn(page);
   await page.goto("/en/workflows/example/builder");
 
   await expect(page.getByRole("region", { name: "Workflow editing area" })).toBeVisible();

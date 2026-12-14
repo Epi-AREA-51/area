@@ -1,6 +1,8 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { signedIn } from "./session";
+
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const ID = "3f0c8a52-6a4e-4c1f-9a39-2f1c0b7d4e11";
 
@@ -20,6 +22,10 @@ async function mockServer(page: Page, answer: { status: number; body?: unknown }
   });
   return sent;
 }
+
+test.beforeEach(async ({ page }) => {
+  await signedIn(page);
+});
 
 test("builds a workflow from scratch and saves it", async ({ page }) => {
   const sent = await mockServer(page, { status: 201 });
