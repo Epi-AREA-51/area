@@ -1,7 +1,6 @@
-// The Gmail plugin: gmail.send_email (#159, formerly the connector of #148).
+// The Gmail plugin: gmail.send_email.
 // A fake HTTP client stands for Google: no email is ever sent by the tests.
-// Decided: the access token is a secret parameter, publishes message_id,
-// refuses a line break in to or subject (header injection).
+
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { inspect } from "node:util";
@@ -10,7 +9,7 @@ import { gmailPlugin } from "./index.ts";
 
 const TOKEN = "ya29.secret-access-token";
 const SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
-const PARAMS = { access_token: TOKEN, to: "reviewer@example.com", subject: "New PR: Fix login", body: "Please review it." };
+const PARAMS = { to: "reviewer@example.com", subject: "New PR: Fix login", body: "Please review it." };
 
 type Call = { readonly url: string; readonly init: RequestInit | undefined };
 
@@ -26,8 +25,9 @@ function fakeGoogle(status = 200, answer: unknown = { id: "18c1f2", threadId: "1
     return { http, calls };
 }
 
-function contextWith(http: HttpClient): ExecutionContext {
-    return { http, logger: { info() {}, warn() {}, error() {} }, event: {} };
+function contextWith(http: HttpClient, credential: string | undefined): ExecutionContext {
+    const context = { http, logger: { info() {}, warn() {}, error() {} }, event: {} };
+    return credential === undefined ? context : { ...context, credential };
 }
 
 function sendEmail() {
@@ -36,8 +36,8 @@ function sendEmail() {
     return nodeType;
 }
 
-function run(params: Params, http: HttpClient) {
-    return sendEmail().execute(contextWith(http), params);
+function run(params: Params, http: HttpClient, credential: string | undefined = TOKEN) {
+    return sendEmail().execute(contextWith(http, credential), params);
 }
 
 // The email as Google would read it: the "raw" field, decoded from base64url.
@@ -60,12 +60,13 @@ describe("Gmail plugin", () => {
         assert.deepEqual(checkPlugin(gmailPlugin), []);
     });
 
-    test("declares an action taking a secret token, a recipient, a subject and a body, publishing message_id", () => {
+    test("declares an action taking a recipient, a subject, a body and the owner's token as credential, publishing message_id", () => {
         const nodeType = sendEmail();
 
         assert.equal(nodeType.kind, "action");
-        assert.deepEqual(nodeType.params, ["access_token", "to", "subject", "body"]);
-        assert.deepEqual(nodeType.secretParams, ["access_token"]);
+        assert.deepEqual(nodeType.params, ["to", "subject", "body"]);
+        assert.equal(nodeType.credential, true);
+        assert.equal(nodeType.secretParams, undefined);
         assert.deepEqual(nodeType.publishes, ["message_id"]);
     });
 });
@@ -156,11 +157,21 @@ describe("gmail.send_email", () => {
         });
     });
 
-    for (const missing of ["access_token", "to", "subject", "body"]) {
+    for (const missing of ["to", "subject", "body"]) {
         test(`fails without calling Gmail when ${missing} is empty`, async () => {
             const google = fakeGoogle();
 
             await assert.rejects(run({ ...PARAMS, [missing]: "" }, google.http), new RegExp(missing));
+            assert.equal(google.calls.length, 0);
+        });
+    }
+
+    for (const [label, credential] of [["missing", undefined], ["empty", ""]] as const) {
+        test(`fails without calling Gmail when the owner's token is ${label}: Gmail is not connected`, async () => {
+            const google = fakeGoogle();
+
+            // Not run(): a default parameter would replace undefined with the test credential.
+            await assert.rejects(sendEmail().execute(contextWith(google.http, credential), PARAMS), /Gmail is not connected/);
             assert.equal(google.calls.length, 0);
         });
     }

@@ -1,6 +1,7 @@
 // Discord plugin: discord.send_message.
+// The channel webhook is the owner's credential, given by the server in ctx.credential.
 
-import { definePlugin, type Params } from "@area/plugin-sdk";
+import { definePlugin, type Params, type PluginContext } from "@area/plugin-sdk";
 
 const TIMEOUT_MS = 10_000;
 
@@ -10,15 +11,15 @@ export const discordPlugin = definePlugin({
         {
             key: "discord.send_message",
             kind: "action",
-            params: ["webhook_url", "content"],
-            secretParams: ["webhook_url"],
+            params: ["content"],
+            credential: true,
             publishes: ["message_id"],
             description: {
                 fr: "Envoie un message dans un salon Discord, par son webhook",
                 en: "Sends a message to a Discord channel, through its webhook",
             },
             async execute(ctx, params) {
-                const webhook = required(params, "webhook_url");
+                const webhook = credentialOf(ctx);
                 const content = required(params, "content");
                 let response: Response;
                 try {
@@ -43,6 +44,13 @@ export const discordPlugin = definePlugin({
         },
     ],
 });
+
+function credentialOf(ctx: PluginContext): string {
+    if (ctx.credential === undefined || ctx.credential === "") {
+        throw new Error("discord.send_message: Discord is not connected");
+    }
+    return ctx.credential;
+}
 
 function required(params: Params, name: string): string {
     const value = params[name];

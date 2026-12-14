@@ -1,7 +1,8 @@
 // Gmail plugin: gmail.send_email.
-// Sends through the Gmail API with an OAuth access token (scope gmail.send), given as a secret parameter.
+// Sends through the Gmail API with the owner's OAuth access token (scope gmail.send), given by the
+// server in ctx.credential.
 
-import { definePlugin, type Params } from "@area/plugin-sdk";
+import { definePlugin, type Params, type PluginContext } from "@area/plugin-sdk";
 
 const SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
 const LINE_BREAK = /[\r\n]/;
@@ -13,15 +14,15 @@ export const gmailPlugin = definePlugin({
         {
             key: "gmail.send_email",
             kind: "action",
-            params: ["access_token", "to", "subject", "body"],
-            secretParams: ["access_token"],
+            params: ["to", "subject", "body"],
+            credential: true,
             publishes: ["message_id"],
             description: {
                 fr: "Envoie un e-mail depuis le compte Gmail de l'utilisateur",
                 en: "Sends an email from the user's Gmail account",
             },
             async execute(ctx, params) {
-                const token = required(params, "access_token");
+                const token = credentialOf(ctx);
                 const to = required(params, "to");
                 const subject = required(params, "subject");
                 const body = required(params, "body");
@@ -62,6 +63,13 @@ export const gmailPlugin = definePlugin({
         },
     ],
 });
+
+function credentialOf(ctx: PluginContext): string {
+    if (ctx.credential === undefined || ctx.credential === "") {
+        throw new Error("gmail.send_email: Gmail is not connected");
+    }
+    return ctx.credential;
+}
 
 function required(params: Params, name: string): string {
     const value = params[name];
