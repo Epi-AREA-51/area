@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Reach the server at the address typed by the user (ADR 0006). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="AREA"
+        android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

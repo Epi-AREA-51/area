@@ -4,7 +4,7 @@ Date: 2026-12-13
 
 ## Status
 
-Proposed. Issue #36. Builds on [ADR 0003](0003-flutter-for-android.md) (Flutter for Android).
+Accepted, implemented in #36. Builds on [ADR 0003](0003-flutter-for-android.md) (Flutter for Android).
 
 ## Context
 
@@ -33,7 +33,8 @@ kept, so `http://192.168.1.10:8081/api`, through the web client's nginx, works t
 | `http://192.168.1.10:8080` | accepted |
 | `https://area.example.com/api/` | accepted, stored without the final `/` |
 | `192.168.1.10:8080` | rejected: scheme missing. The error says to start with `http://` or `https://` |
-| `ftp://…`, a query string, a fragment, no host | rejected |
+| `ftp://…`, a query string, a fragment, no host, a port above 65535 | rejected |
+| `http://user:secret@host` | rejected: a password would be stored in clear on the phone |
 
 **The address is checked before it is saved.** The app calls `GET <base>/health` with a 5 s
 timeout. It saves the address only if the answer is a Health object (`{"status": ...}`):
@@ -63,9 +64,9 @@ check result is announced to screen readers; touch targets are at least 48 dp; t
 at 200 % text size. Widget tests check Flutter's `androidTapTargetGuideline`,
 `labeledTapTargetGuideline` and `textContrastGuideline`.
 
-## Dependencies to add
+## Dependencies
 
-Each one is listed in [dependencies.md](../dependencies.md) in the commit that adds it.
+Listed in [dependencies.md](../dependencies.md).
 
 | Package | Publisher | Why | Alternative |
 | --- | --- | --- | --- |
@@ -73,6 +74,7 @@ Each one is listed in [dependencies.md](../dependencies.md) in the commit that a
 | `http` | dart.dev | Calls the server. `MockClient` tests the check without a server | `dart:io` `HttpClient`: no package, but harder to replace in tests |
 | `flutter_localizations` | Flutter SDK | French and English | None: required by the subject |
 | `intl` | dart.dev | Brought by `gen-l10n` for plurals and dates | None |
+| `shared_preferences_platform_interface` (tests only) | flutter.dev | In-memory preferences, so tests run without a phone | A hand-written fake of the preferences |
 
 ## Consequences
 
@@ -80,7 +82,7 @@ Each one is listed in [dependencies.md](../dependencies.md) in the commit that a
   (#12, SEC-AUTH) are readable on that network. The address screen says so when the address is
   `http://`, and `https://` works without change.
 - From the Android emulator, the host computer is `10.0.2.2`, not `localhost`. From a phone, it is
-  the computer's address on the same network. The README says so once #36 is done.
+  the computer's address on the same network, as the README says.
 - `GET /health` becomes part of what the Android client relies on: its path and the `status` field
   stay stable when SYS-HEALTH (#104) adds per-dependency detail.
 - The address check and parsing are plain Dart, unit tested without a device. The screen is

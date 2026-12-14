@@ -80,8 +80,13 @@ Dart packages, locked by `mobile/pubspec.lock`.
 | --- | --- | --- | --- | --- |
 | `flutter` | Flutter SDK | runtime | UI framework ([ADR 0003](adr/0003-flutter-for-android.md)) | BSD-3-Clause |
 | `material_ui` | ^1.13.0 | runtime | Material widgets, a package of their own that `flutter create` adds | BSD-3-Clause |
+| `flutter_localizations` | Flutter SDK | runtime | French and English, with texts generated from `lib/l10n/*.arb` ([ADR 0006](adr/0006-server-address-in-the-android-client.md)) | BSD-3-Clause |
+| `intl` | any | runtime | Required by the generated translations; the version is the one `flutter_localizations` pins | BSD-3-Clause |
+| `http` | ^1.7.0 | runtime | Calls the server. `MockClient` tests the calls without a server | BSD-3-Clause |
+| `shared_preferences` | ^2.5.6 | runtime | Keeps the server address across restarts (ADR 0006) | BSD-3-Clause |
 | `flutter_test` | Flutter SDK | build | Widget tests | BSD-3-Clause |
 | `flutter_lints` | ^6.0.0 | build | Rules for `flutter analyze` | BSD-3-Clause |
+| `shared_preferences_platform_interface` | ^2.4.2 | build | In-memory preferences for tests, the way `shared_preferences` documents | BSD-3-Clause |
 
 ## Continuous integration (`.github/`)
 
@@ -109,7 +114,8 @@ the same one.
 - Downloads outside a package manager (Flutter, Android command-line tools) are pinned by version
   and checked against the checksum their publisher gives.
 - Transitive licenses: 222 production npm packages, all permissive (MIT, ISC, BSD-3-Clause,
-  Apache-2.0, 0BSD, and PSF-2.0 for `argparse`, brought by `@nestjs/swagger`). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
+  Apache-2.0, 0BSD, and PSF-2.0 for `argparse`, brought by `@nestjs/swagger`). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause, except `material_color_utilities`, `clock` and
+  `fake_async` (Apache-2.0) and `yaml` (MIT).
 
 ## Updating
 
