@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/main.js",
+    "start": "node --env-file-if-exists=.env dist/main.js",
     "lint": "oxlint --type-aware --deny-warnings",
     "test": "vitest run",
     "openapi": "tsc -p tsconfig.build.json && node dist/write-openapi.js",
@@ -17,6 +17,7 @@
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/swagger": "12.1.3",
+    "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

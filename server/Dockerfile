@@ -18,6 +18,7 @@ WORKDIR /app
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules node_modules
 COPY --from=build /out/dist dist
+COPY --from=build /repo/server/drizzle drizzle
 USER node
 EXPOSE 8080
 CMD ["node", "dist/main.js"]
