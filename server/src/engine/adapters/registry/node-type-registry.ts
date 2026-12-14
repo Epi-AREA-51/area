@@ -21,6 +21,7 @@ export class PluginCheckError extends Error {
 }
 
 type Registered = {
+    readonly service: string;
     readonly definition: NodeTypeDefinition;
     readonly context: PluginContext;
 };
@@ -36,7 +37,7 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
         for (const plugin of plugins) {
             const context = contextFor(plugin.service);
             for (const definition of plugin.nodeTypes) {
-                this.types.set(definition.key, { definition, context });
+                this.types.set(definition.key, { service: plugin.service, definition, context });
             }
         }
     }
@@ -58,10 +59,10 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
         if (registered === undefined) {
             throw new Error(`Unknown node type ${key}`);
         }
-        const result = await registered.definition.execute(
-            { ...registered.context, event: request.event },
-            request.params,
-        );
+        const context = request.credential === undefined
+            ? { ...registered.context, event: request.event }
+            : { ...registered.context, event: request.event, credential: request.credential };
+        const result = await registered.definition.execute(context, request.params);
         return result.branch === undefined
             ? { output: result.outputs }
             : { output: result.outputs, branch: result.branch };
@@ -72,6 +73,11 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
         return Object.fromEntries(
             Object.entries(params).map(([name, value]) => [name, secrets.includes(name) && value !== "" ? MASKED : value]),
         );
+    }
+
+    credentialOf(key: string): string | undefined {
+        const registered = this.types.get(key);
+        return registered?.definition.credential === true ? registered.service : undefined;
     }
 
     private known(keys: readonly string[]): Registered[] {

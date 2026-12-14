@@ -66,8 +66,9 @@ For each workflow found:
   6. Each node runs:
        - NodeExecutor port: the NodeTypeRegistry runs the node type of the node's key,
          whose plugin calls the third-party service (Discord, Gmail…)
-       - CredentialStore port (with Auth, #14): the Engine gets the user's token from Auth,
-         only when the node needs it. Until then, secrets are secret parameters of the node
+       - CredentialStore port (with Auth, #14): when the node type sets `credential: true`, the
+         Engine gets the owner's token or webhook for the plugin's service from Auth and gives it
+         to the plugin in `ctx.credential`. A service the owner has not connected fails the node
      A NodeRun records what the node produced, and RunRepository saves it after each node
   7. RunRepository saves the Run's final status (success or failed)
 ```

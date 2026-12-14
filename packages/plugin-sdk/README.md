@@ -34,8 +34,8 @@ package, so it cannot import the server. The SDK has no runtime dependency.
   OAuth access token or a webhook URL, kept encrypted by the Auth module). It is given in
   `ctx.credential`, never as a parameter. The service name must be the one the Auth module uses
   (`github`, `gmail`, `discord`).
-- The server does not pass the credential nor call `poll` yet: #169 adds them to the SDK only; the
-  engine and the worker (#27) come next.
+- The workflow runner (`RunWorkflow`) passes the credential to `execute`, and calls `execute` of
+  the trigger with each occurrence. Nothing calls `poll` yet: the worker (#27) comes next.
 - `execute` gets the parameters after substitution. To fail, throw an `Error` whose message can be
   shown to the user and never contains a secret. Calls to other services go through `ctx.http`,
   with a timeout.
