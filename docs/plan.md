@@ -1,0 +1,75 @@
+# Plan at the MVP (#59, #75)
+
+Draft of 2026-12-14, for the team to check before Suivi 2 (Monday 2026-12-21). The subject asks
+for an updated plan and, for each change, the evidence behind it and its cost (p.2, p.12).
+
+## Where we are
+
+| Deliverable | Issue | State |
+| --- | --- | --- |
+| Deployable product | #56 | Done: `podman compose up` |
+| Workflow running end to end | #57 | **Not yet**, see [below](#mvp-workflow) |
+| Technical documentation | #58 | Done: [ADR-004](adr/004-area-server-architecture.md), [data model](data-model.md) |
+| Progress on 6 of the 16 catalogue points | #60 | SYS-HEALTH, SYS-SECRETS, ENG-EXT started; SEC-CRYPTO designed |
+| CI on every contribution | #42 | Done, on a [mirror](ci.md) |
+| OpenAPI covering the MVP | #61 | Served, covers `/health` only |
+| Android client | #36 | Done (#152), tested on a phone |
+
+## Changes since M1
+
+| Change | Evidence | Cost |
+| --- | --- | --- |
+| Android: Expo → Flutter ([ADR 0003](adr/0003-flutter-for-android.md)) | Rebuild 404 s → 82 s, APK 37 → 30 MB, JS packages 455 → 94 | Two front-end languages, nothing shared between clients; Expo skeleton thrown away after 3 days |
+| CI on a mirror repository | No admin rights on the Epitech repository | Results up to 5 min late, a second repository, a token with write access to commit statuses |
+| ENG-ADMIN added, 14 → 16 points | 7 features could not give 4 members two each (p.10) | 2 more points for M3 |
+| M2 limited to GitHub, Discord, Gmail ([catalogue](catalogue.md)) | M2 needs one workflow; the counts apply at Final | M3 must add 2 services and 7 components |
+| PostgreSQL 18 → 19 | 19.0 released; same checks, same results | Checks run again |
+
+Decisions taken since, none reversing M1: event deduplication
+([ADR 0005](adr/0005-event-deduplication.md)), Discord through a channel webhook (#147), Drizzle
+for migrations (#151), server address on Android
+([ADR 0006](adr/0006-server-address-in-the-android-client.md)).
+
+## What did not go to plan
+
+- The task breakdown (#10) and method (#4) were never finished: the board has no dates, efforts
+  or dependencies. The gaps below surfaced one week before the deadline, and no time was tracked.
+- Branches are not protected: on 2026-12-13 two docs commits reached `dev` without review.
+
+## MVP workflow
+
+GitHub "pull request opened" → condition "base is `main`" → Discord message → email.
+
+| Done or approved | Missing |
+| --- | --- |
+| Save, validate and substitute (#20, #21, #24, #26) | **GitHub Action: no issue, no owner** |
+| Discord and Gmail reactions (#147, #149) | **Condition node and workflow runner: no issue, no owner** |
+| Event recorded once in PostgreSQL (#151, approved) | Hooks, #27: no owner |
+| | Services endpoint, #18 and #41: no owner |
+| | Accounts and service tokens on the server, #12 and #14: @Ilhan-Davenne |
+
+## Plan to 2026-12-21
+
+| By | What |
+| --- | --- |
+| Tue 12-15 | Open the missing issues, assign every M2 "Must", put dates on the board; merge #151 |
+| Thu 12-17 | Accounts and tokens with Better Auth (#12, #14); GitHub Action, condition, runner |
+| Fri 12-18 | Hooks (#27); services endpoint and OpenAPI (#18, #41, #61) |
+| Sat 12-19 | Workflow created from the builder (#29), or the API if late; SYS-HEALTH and SEC-CRYPTO progress |
+| Sun 12-20 | Full run on a clean stack, demo rehearsed |
+
+If the full run is not ready, we show each piece on its own and say so (#71).
+
+## After the MVP
+
+- **12-22 → 01-03:** 2 more services and a second component per service; build the 8 features.
+- **01-04 → 01-10:** every acceptance criterion observable ([features](features.md)), security
+  evidence notes.
+- **01-11 → 01-17:** accessibility audit, post-mortem, presentation.
+
+## Risks
+
+- **Unowned MVP pieces:** no end-to-end run on 12-21. Assign them on 12-15.
+- **Better Auth late:** #14, SEC-AUTH and SEC-CRYPTO all wait on it.
+- **Gmail in "Testing" mode:** tokens expire after 7 days. Reconnect before each demo.
+- **Holidays:** availability unknown. Ask at the next meeting.

@@ -9,7 +9,7 @@
 | `plugins/` | one package per service, giving its node types ([Add a plugin](#add-a-plugin)) |
 | `web/` | web client (React + Vite) |
 | `mobile/` | Android client (Flutter) |
-| `shared/` | files used by more than one app, such as the OpenAPI description |
+| `shared/` | files used by more than one app |
 | `docs/` | technical documentation, `docs/adr/` for decisions |
 | `decision/` | tech selection recommendation and matrix |
 | `poc/` | throwaway spike code, never imported by the product |
@@ -23,7 +23,11 @@ the root: `packageManager` in `package.json` fixes the pnpm version and `pnpm-lo
 dependency version. To run the whole product, see the [README](README.md).
 
 `mobile/` is a Flutter project. Install the Flutter version set by `FLUTTER` in
-`mobile/Dockerfile`, then run `flutter pub get` in `mobile/`.
+`mobile/Dockerfile`, then run `flutter pub get` in `mobile/`. How to run it against the stack:
+[mobile/README.md](mobile/README.md).
+
+The API is described in `server/openapi.json`, which `pnpm --filter server openapi` writes from
+the server code. Both clients follow it; the server serves it at `/openapi.json`.
 
 - Add a dependency with `pnpm --filter <folder> add <package>`, or `flutter pub add <package>` in
   `mobile/`. Say why in [docs/dependencies.md](docs/dependencies.md), in the same commit.

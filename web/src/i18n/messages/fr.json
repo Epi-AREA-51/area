@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "title": "AREA",
+    "description": "Automatisez vos services en reliant des actions à des réactions."
+  },
+  "common": {
+    "appName": "AREA",
+    "skipToContent": "Aller au contenu principal",
+    "homeLink": "AREA, accueil"
+  },
+  "header": {
+    "language": {
+      "label": "Langue",
+      "fr": "Français",
+      "en": "English"
+    },
+    "theme": {
+      "label": "Changer de thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    }
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "dashboard": "Tableau de bord",
+    "services": "Services",
+    "workflows": "Workflows",
+    "login": "Se connecter",
+    "register": "Créer un compte"
+  },
+  "home": {
+    "title": "Bienvenue sur AREA",
+    "description": "Connectez vos services et automatisez vos tâches en reliant une action à une réaction.",
+    "login": "Se connecter",
+    "register": "Créer un compte"
+  },
+  "auth": {
+    "fields": {
+      "email": "Adresse e-mail",
+      "password": "Mot de passe"
+    },
+    "errors": {
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins {min} caractères."
+    },
+    "demoSubmitted": "Formulaire valide (démonstration : aucun appel au serveur).",
+    "login": {
+      "title": "Connexion",
+      "description": "Connectez-vous à votre compte AREA.",
+      "submit": "Se connecter",
+      "noAccount": "Pas encore de compte ?",
+      "registerLink": "Créer un compte"
+    },
+    "register": {
+      "title": "Créer un compte",
+      "description": "Inscrivez-vous pour créer vos premiers workflows.",
+      "submit": "Créer mon compte",
+      "hasAccount": "Déjà un compte ?",
+      "loginLink": "Se connecter"
+    }
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "description": "Vue d'ensemble de vos workflows et de leur activité."
+  },
+  "services": {
+    "title": "Services",
+    "description": "Connectez les services utilisés par vos workflows."
+  },
+  "workflows": {
+    "title": "Workflows",
+    "description": "Créez, activez et suivez vos workflows.",
+    "openExample": "Ouvrir le builder (exemple)"
+  },
+  "builder": {
+    "title": "Builder du workflow {id}",
+    "description": "Assemblez les actions et les réactions de votre workflow.",
+    "canvasLabel": "Zone d'édition du workflow",
+    "flow": {
+      "nodeDescription": "Appuyez sur Entrée ou Espace pour sélectionner un nœud. Utilisez ensuite les flèches pour le déplacer. Appuyez sur Suppr pour le retirer et sur Échap pour annuler.",
+      "nodeDescriptionKeyboardDisabled": "Appuyez sur Entrée ou Espace pour sélectionner un nœud. Appuyez sur Suppr pour le retirer et sur Échap pour annuler.",
+      "nodeMoved": "Nœud sélectionné déplacé vers {direction}. Nouvelle position : x {x}, y {y}",
+      "edgeDescription": "Appuyez sur Entrée ou Espace pour sélectionner un lien. Appuyez ensuite sur Suppr pour le retirer ou sur Échap pour annuler.",
+      "controls": "Commandes du canevas",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "fitView": "Ajuster à la vue",
+      "interactive": "Activer ou désactiver l’édition",
+      "minimap": "Mini-carte",
+      "handle": "Point de connexion"
+    }
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "Cette page n'existe pas ou a été déplacée.",
+    "home": "Retour à l'accueil"
+  }
+}

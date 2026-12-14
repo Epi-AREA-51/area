@@ -172,7 +172,7 @@ mail to the reviewer. Node names below are illustrative.
 **After the user clicks "Save"** (definition, nothing has happened yet):
 
 - one Workflow, owned by the user;
-- its Nodes: the trigger, the condition, the Discord node and the Gmail node, each with its name and parameters (`repository`, `channel`, `content`, `to`…);
+- its Nodes: the trigger, the condition, the Discord node and the Gmail node, each with its name and parameters (`repository`, `content`, `to`…);
 - the Links between them.
 
 **At 10:00, PR #1 ("Fix login", towards `main`); at 10:05, PR #2 ("Add tests", towards `dev`).**
@@ -182,7 +182,7 @@ What exists at 10:06 (execution):
 | --- | --- | --- |
 | TriggerEvent (`event_id` + `workflow_id`) | yes | yes |
 | Run | yes, `success` | depends on the open decision on the "no" branch |
-| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_url`), Gmail (publishes `message_id`) | depends on the same decision |
+| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_id`), Gmail (publishes `message_id`) | depends on the same decision |
 
 Nothing created at 10:06 existed at "Save" time: the PR titles and the Discord message URL live in
 TriggerEvent and NodeRun, never in Node.

@@ -25,5 +25,7 @@ release.
 - Foreign keys reject broken workflows and cascade user deletion, `ON CONFLICT DO NOTHING` stops
   duplicate runs, and workers never take the same job.
 - One more container to run, secure and back up.
-- Schema changes need a migration tool, chosen with the back-end (#2).
+- Schema changes go through migrations: the tables are described with Drizzle ORM in the
+  PostgreSQL adapters, `drizzle-kit` generates numbered SQL files in `server/drizzle/`, reviewed
+  and committed, and `migrate()` applies the missing ones.
 - If ENG-ASYNC is selected, the queue may move to a dedicated broker.

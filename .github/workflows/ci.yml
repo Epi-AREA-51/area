@@ -24,6 +24,20 @@ jobs:
       fail-fast: false
       matrix:
         app: [server, web]
+    services:
+      postgres:
+        image: ${{ matrix.app == 'server' && 'docker.io/library/postgres:19.0' || '' }}
+        env:
+          POSTGRES_USER: area
+          POSTGRES_PASSWORD: area
+          POSTGRES_DB: area_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U area -d area_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -64,6 +78,8 @@ jobs:
 
       - name: Test
         run: pnpm --filter ${{ matrix.app }} test
+        env:
+          TEST_DATABASE_URL: ${{ matrix.app == 'server' && 'postgres://area:area@localhost:5432/area_test' || '' }}
 
       - name: Build
         run: pnpm --filter ${{ matrix.app }} build
