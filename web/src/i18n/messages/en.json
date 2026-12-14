@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "title": "AREA",
+    "description": "Automate your services by linking actions to reactions."
+  },
+  "common": {
+    "appName": "AREA",
+    "skipToContent": "Skip to main content",
+    "homeLink": "AREA, home"
+  },
+  "header": {
+    "language": {
+      "label": "Language",
+      "fr": "Français",
+      "en": "English"
+    },
+    "theme": {
+      "label": "Change theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
+  },
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Dashboard",
+    "services": "Services",
+    "workflows": "Workflows",
+    "login": "Sign in",
+    "register": "Sign up"
+  },
+  "home": {
+    "title": "Welcome to AREA",
+    "description": "Connect your services and automate your tasks by linking an action to a reaction.",
+    "login": "Sign in",
+    "register": "Sign up"
+  },
+  "auth": {
+    "fields": {
+      "email": "Email address",
+      "password": "Password"
+    },
+    "errors": {
+      "emailInvalid": "Enter a valid email address.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "The password must be at least {min} characters long."
+    },
+    "demoSubmitted": "Form is valid (demo: no request sent to the server).",
+    "login": {
+      "title": "Sign in",
+      "description": "Sign in to your AREA account.",
+      "submit": "Sign in",
+      "noAccount": "No account yet?",
+      "registerLink": "Sign up"
+    },
+    "register": {
+      "title": "Sign up",
+      "description": "Create an account to build your first workflows.",
+      "submit": "Create my account",
+      "hasAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Overview of your workflows and their activity."
+  },
+  "services": {
+    "title": "Services",
+    "description": "Connect the services your workflows use."
+  },
+  "workflows": {
+    "title": "Workflows",
+    "description": "Create, enable and monitor your workflows.",
+    "openExample": "Open the builder (example)"
+  },
+  "builder": {
+    "title": "Builder for workflow {id}",
+    "description": "Assemble the actions and reactions of your workflow.",
+    "canvasLabel": "Workflow editing area",
+    "flow": {
+      "nodeDescription": "Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.",
+      "nodeDescriptionKeyboardDisabled": "Press enter or space to select a node. Press delete to remove it and escape to cancel.",
+      "nodeMoved": "Moved selected node {direction}. New position, x: {x}, y: {y}",
+      "edgeDescription": "Press enter or space to select an edge. You can then press delete to remove it or escape to cancel.",
+      "controls": "Canvas controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fitView": "Fit view",
+      "interactive": "Toggle editing",
+      "minimap": "Mini map",
+      "handle": "Connection handle"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This page does not exist or has moved.",
+    "home": "Back to home"
+  }
+}

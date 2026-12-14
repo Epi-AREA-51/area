@@ -165,3 +165,8 @@ its cipher is authenticated and that a tampered token is refused, not silently u
 
 The Compose health check of `api` keeps testing that the process answers. If it used this
 endpoint, a GitHub outage would mark the server unhealthy.
+
+The Android client calls this endpoint to check a typed server address (#36,
+[ADR 0006](adr/0006-server-address-in-the-android-client.md)). It accepts `200` and `503` when the
+body is a Health object, so the path and the `status` field stay stable when the detail per
+dependency is added.

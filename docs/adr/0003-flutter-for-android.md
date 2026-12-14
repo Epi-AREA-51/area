@@ -66,4 +66,4 @@ web client stays React 19 + Vite, as in ADR 0002.
 - Gradle, the Android Gradle plugin and Kotlin stay at the newest versions Flutter supports
   (9.5.0, 9.3.1, 2.4.20), behind their own latest releases.
 - As in the spike, the release APK has no `INTERNET` permission and blocks `http://`. #36 adds
-  both.
+  both ([ADR 0006](0006-server-address-in-the-android-client.md)).

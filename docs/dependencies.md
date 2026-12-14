@@ -47,13 +47,30 @@ sends usage data. `pnpm-workspace.yaml` refuses to run it (`allowBuilds`).
 | Package | Range | Kind | Why | License |
 | --- | --- | --- | --- | --- |
 | `react`, `react-dom` | ^19.3.1 | runtime | UI library ([ADR 0002](adr/0002-react-and-expo-for-clients.md)) | MIT |
-| `vite` | ^8.4.2 | build | Dev server and production bundler | MIT |
-| `@vitejs/plugin-react` | ^6.3.1 | build | JSX and fast refresh for Vite | MIT |
-| `typescript` | ~7.0.2 | build | Type checking before the build | Apache-2.0 |
-| `@types/react`, `@types/react-dom` | ^19.3.3, ^19.3.0 | build | React types | MIT |
-| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
+| `react-router` | ^8.5.4 | runtime | Routes, with the locale as the first segment (`/fr/...`) | MIT |
+| `use-intl` | ^4.16.2 | runtime | Translations in ICU format, typed keys | MIT |
+| `@tanstack/react-query` | ^5.108.7 | runtime | Server data: cache, loading and error states | MIT |
+| `openapi-fetch` | ^0.17.0 | runtime | API calls typed from the server's OpenAPI document | MIT |
+| `react-hook-form`, `@hookform/resolvers`, `zod` | ^7.93.0, ^7.0.14, ^4.6.7 | runtime | Forms and their validation | MIT |
+| `@xyflow/react` | ^13.1.0 | runtime | Workflow builder canvas | MIT |
+| `radix-ui` | ^1.8.4 | runtime | Accessible primitives behind the shadcn components | MIT |
+| `class-variance-authority`, `cn`, `tw-animate-css` | ^0.7.1, ^0.5.2, ^1.4.0 | runtime | Variants, class merging and animations of the shadcn components | Apache-2.0, MIT, MIT |
+| `lucide-react` | ^1.91.0 | runtime | Icons | ISC |
+| `sonner` | ^2.0.8 | runtime | Toast notifications | MIT |
+| `next-themes` | ^0.4.6 | runtime | Light, dark and system theme. Works without Next.js | MIT |
+| `vite`, `@vitejs/plugin-react` | ^8.4.2, ^6.3.1 | build | Dev server and production bundler | MIT |
+| `tailwindcss`, `@tailwindcss/vite` | ^4.3.5 | build | Styles | MIT |
+| `shadcn` | ^4.24.1 | build | CLI that adds components, and its base stylesheet imported at build time | MIT |
+| `@typescript/native` (alias of `typescript`) | ~7.0.2 | build | `tsc`: type checking before the build | Apache-2.0 |
+| `typescript` (alias of `@typescript/typescript6`) | ^6.0.2 | build | TypeScript 7 has no JavaScript API: `openapi-typescript` needs the 6.0 one. Remove when it supports 7 | Apache-2.0 |
+| `@types/react`, `@types/react-dom`, `@types/node` | ^19.3.3, ^19.3.0, ^26.6.11 | build | Types | MIT |
+| `openapi-typescript` | ^7.13.0 | build | Generates `src/lib/api/schema.d.ts` from `server/openapi.json` | MIT |
+| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules, `jsx-a11y` included. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
 | `oxlint-tsgolint` | ^7.0.2009 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
-| `vitest` | ^5.1.2 | build | Test runner, reuses the Vite configuration | MIT |
+| `prettier`, `prettier-plugin-tailwindcss` | ^3.10.2, ^0.8.1 | build | Formatting, Tailwind class order | MIT |
+| `vitest`, `jsdom` | ^5.1.2, ^31.2.0 | build | Unit tests, reusing the Vite configuration, in a simulated browser | MIT |
+| `@testing-library/react`, `@testing-library/dom`, `@testing-library/jest-dom` | ^16.3.3, ^10.4.2, ^8.0.0 | build | Render components and query them as a user would | MIT |
+| `@playwright/test`, `@axe-core/playwright` | ^1.66.0, ^4.14.1 | build | Browser tests and accessibility checks | Apache-2.0, MPL-2.0 |
 
 ## Android client (`mobile/`)
 
@@ -91,7 +108,7 @@ the same one.
   hijacked release out of the lockfile.
 - Downloads outside a package manager (Flutter, Android command-line tools) are pinned by version
   and checked against the checksum their publisher gives.
-- Transitive licenses: 103 production npm packages, all permissive (MIT, ISC, BSD-3-Clause,
+- Transitive licenses: 222 production npm packages, all permissive (MIT, ISC, BSD-3-Clause,
   Apache-2.0, 0BSD, and PSF-2.0 for `argparse`, brought by `@nestjs/swagger`). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
 
 ## Updating
