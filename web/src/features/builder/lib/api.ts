@@ -1,25 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/api/client";
+import { WORKFLOW_LIST_KEY } from "@/features/workflows/lib/api";
+import { ApiError } from "@/lib/api/error";
 import type { components } from "@/lib/api/schema";
 
 import type { Workflow } from "./model";
 
-type ErrorResponse = components["schemas"]["ErrorResponse"];
 export type SavedWorkflow = components["schemas"]["Workflow"];
 export type ServerIssue = components["schemas"]["Issue"];
-
-/** An error answer of the server, with its status and its body (ErrorResponse in the contract). */
-export class ApiError extends Error {
-  readonly status: number;
-  readonly body: ErrorResponse | undefined;
-
-  constructor(status: number, body: ErrorResponse | undefined) {
-    super(body?.message ?? `HTTP ${status}`);
-    this.status = status;
-    this.body = body;
-  }
-}
 
 /** The server gives workflow ids as UUIDs: anything else is not worth asking for. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,7 +46,7 @@ export function useCreateWorkflow() {
     },
     onSuccess: (saved) => {
       queryClient.setQueryData(["workflows", saved.id], saved);
-      void queryClient.invalidateQueries({ queryKey: ["workflows"], exact: true });
+      void queryClient.invalidateQueries({ queryKey: WORKFLOW_LIST_KEY });
     },
   });
 }

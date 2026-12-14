@@ -130,6 +130,40 @@
     "empty": {
       "title": "No workflow yet",
       "text": "Create your first workflow, or start from the example to see how one is built."
+    },
+    "list": {
+      "title": "Your workflows",
+      "loading": "Loading workflows…",
+      "count": "{total, plural, one {# workflow} other {# workflows}}, {enabled, plural, =0 {none active} other {# active}}",
+      "noTrigger": "No trigger",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "updated": "updated {date}",
+      "toggle": "Enable “{name}”",
+      "enabled": "Active",
+      "disabled": "Inactive",
+      "actions": "Actions for “{name}”",
+      "open": "Open in the editor",
+      "delete": "Delete",
+      "more": "Show more",
+      "loadingMore": "Loading…"
+    },
+    "toggle": {
+      "enabled": "“{name}” is enabled.",
+      "disabled": "“{name}” is disabled.",
+      "failed": "Could not change the state of “{name}”."
+    },
+    "delete": {
+      "title": "Delete “{name}”?",
+      "text": "The workflow stops and cannot be recovered.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "done": "“{name}” was deleted.",
+      "failed": "Could not delete “{name}”."
+    },
+    "error": {
+      "title": "Could not load your workflows",
+      "text": "The server does not answer. Check that it is running, then try again.",
+      "retry": "Try again"
     }
   },
   "builder": {

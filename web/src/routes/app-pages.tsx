@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTitle } from "@/components/layout/page-title";
 import { Button } from "@/components/ui/button";
+import { WorkflowList } from "@/features/workflows/components/workflow-list";
 import { Link } from "@/i18n/navigation";
 
 const START = [
@@ -96,21 +97,7 @@ export function WorkflowsPage() {
           </Button>
         }
       />
-      <EmptyState
-        icon={WorkflowIcon}
-        title={t("empty.title")}
-        description={t("empty.text")}
-        actions={
-          <>
-            <Button asChild>
-              <Link href="/workflows/new/builder">{t("new")}</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/workflows/example/builder">{t("openExample")}</Link>
-            </Button>
-          </>
-        }
-      />
+      <WorkflowList />
     </>
   );
 }

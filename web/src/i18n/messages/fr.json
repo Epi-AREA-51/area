@@ -130,6 +130,40 @@
     "empty": {
       "title": "Aucun workflow pour l'instant",
       "text": "Créez votre premier workflow, ou partez de l'exemple pour voir comment il est construit."
+    },
+    "list": {
+      "title": "Vos workflows",
+      "loading": "Chargement des workflows…",
+      "count": "{total, plural, one {# workflow} other {# workflows}}, {enabled, plural, =0 {aucun actif} one {# actif} other {# actifs}}",
+      "noTrigger": "Sans déclencheur",
+      "steps": "{count, plural, one {# étape} other {# étapes}}",
+      "updated": "modifié le {date}",
+      "toggle": "Activer « {name} »",
+      "enabled": "Actif",
+      "disabled": "Inactif",
+      "actions": "Actions pour « {name} »",
+      "open": "Ouvrir dans l'éditeur",
+      "delete": "Supprimer",
+      "more": "Afficher plus",
+      "loadingMore": "Chargement…"
+    },
+    "toggle": {
+      "enabled": "« {name} » est activé.",
+      "disabled": "« {name} » est désactivé.",
+      "failed": "Impossible de changer l'état de « {name} »."
+    },
+    "delete": {
+      "title": "Supprimer « {name} » ?",
+      "text": "Le workflow s'arrête et ne pourra pas être récupéré.",
+      "cancel": "Annuler",
+      "confirm": "Supprimer",
+      "done": "« {name} » a été supprimé.",
+      "failed": "Impossible de supprimer « {name} »."
+    },
+    "error": {
+      "title": "Impossible de charger vos workflows",
+      "text": "Le serveur ne répond pas. Vérifiez qu'il est lancé, puis réessayez.",
+      "retry": "Réessayer"
     }
   },
   "builder": {
