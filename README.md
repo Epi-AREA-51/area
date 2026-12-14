@@ -43,5 +43,27 @@ Settings, read from the environment or from a `.env` file at the root:
 | `SERVER_PORT` | `8080` |
 | `WEB_PORT` | `8081` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `area` |
+| `BETTER_AUTH_SECRET` | None: a new one at each start, so a restart signs everyone out and loses the Discord webhooks |
+| `AUTH_PUBLIC_URL` | `http://localhost:8081`: set it when you change `WEB_PORT` |
+| `AUTH_TRUSTED_ORIGINS` | None |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | None: GitHub is unavailable |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | None: Gmail is unavailable |
+| `TRIGGER_POLL_SECONDS` | `60`, `0` turns the hooks off |
 
 The database is only reachable from inside the stack. Set your own password outside local use.
+
+Beyond a quick try, set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`): it signs the sessions and
+encrypts the service connections. `.env` is ignored by git: never commit it.
+
+To connect GitHub and Gmail, create their OAuth clients once for the whole installation. The
+callback URL is `<AUTH_PUBLIC_URL>/api/auth/callback/<service>`, so
+`http://localhost:8081/api/auth/callback/github` with the default settings:
+
+- GitHub: Settings > Developer settings > OAuth Apps > New OAuth App. A GitHub OAuth app has one
+  callback URL: use a second app for `pnpm dev` (`http://localhost:5173`).
+- Google: in the Google Cloud console, enable the Gmail API, set up the OAuth consent screen and add
+  the test users (only they can connect while the app is in testing, and Google asks them to
+  connect again after 7 days), then Credentials > OAuth client ID > Web application, with the
+  redirect URI `.../api/auth/callback/google`.
+
+Discord needs no client: each user pastes a channel webhook on the Services page.
