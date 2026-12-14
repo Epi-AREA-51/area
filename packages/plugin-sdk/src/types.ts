@@ -26,10 +26,18 @@ export interface Logger {
 export interface PluginContext {
     readonly http: HttpClient;
     readonly logger: Logger;
+    /** The user's credential for the plugin's service, when the node type sets credential: true. */
+    readonly credential?: string;
 }
 
 export interface ExecutionContext extends PluginContext {
     readonly event: EventData;
+}
+
+/** One occurrence a trigger found: eventId is the service's own id (e.g. the pull request id). */
+export interface PolledEvent {
+    readonly eventId: string;
+    readonly data: EventData;
 }
 
 export interface NodeResult {
@@ -44,6 +52,10 @@ export interface NodeTypeDefinition {
     readonly secretParams?: readonly string[];
     readonly publishes: readonly string[];
     readonly description: Description;
+    /** True when the node needs the user's credential for the plugin's service (ctx.credential). */
+    readonly credential?: boolean;
+    /** Triggers only: the events that happened after since. */
+    poll?(ctx: PluginContext, params: Params, since: Date): Promise<readonly PolledEvent[]>;
     execute(ctx: ExecutionContext, params: Params): Promise<NodeResult>;
 }
 
