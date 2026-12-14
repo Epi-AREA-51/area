@@ -91,8 +91,8 @@ so it cannot import the server, and the engine does not change.
 3. **Check it:** `pnpm -r build && pnpm --filter server lint && pnpm --filter server test`, plus the
    plugin's own tests if it has a `test` script (`pnpm --filter @area/plugin-<service> test`), then start
    the server. A plugin that breaks a rule stops the startup with `Plugins refused at startup:` and
-   one line per problem. Once started, `POST /workflows` accepts its keys and checks their
-   parameters, kinds and published keys. The Dockerfile and the CI build every package the server
+   one line per problem. Once started, `GET /about.json` lists its node types, and
+   `POST /workflows` accepts its keys and checks their parameters, kinds and published keys. The Dockerfile and the CI build every package the server
    depends on before the server: nothing to change there.
 4. **Document it** in [docs/catalogue.md](docs/catalogue.md) if users are offered the component.
 

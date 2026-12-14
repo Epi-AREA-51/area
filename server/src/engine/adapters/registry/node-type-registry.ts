@@ -7,7 +7,7 @@ import {
 import type { DeclaredParams, NodeKind, NodeKinds, NodeParams, PublishedKeys } from "../../domain/types.ts";
 import type { TriggerOccurrence } from "../../domain/run.ts";
 import type { NodeExecutor, NodeOutcome, NodeRequest, PollRequest } from "../../outbound/node-executor.ts";
-import type { NodeTypeCatalog } from "../../outbound/node-type-catalog.ts";
+import type { NodeTypeCatalog, NodeTypeInfo } from "../../outbound/node-type-catalog.ts";
 
 export const MASKED = "***";
 
@@ -53,6 +53,23 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
 
     async paramsOf(types: readonly string[]): Promise<DeclaredParams> {
         return new Map(this.known(types).map(({ definition }) => [definition.key, definition.params]));
+    }
+
+    async describeAll(): Promise<readonly NodeTypeInfo[]> {
+        return [...this.types.values()]
+            .map(({ service, definition }) => {
+                const secrets = definition.secretParams ?? [];
+                return {
+                    key: definition.key,
+                    service,
+                    kind: definition.kind,
+                    params: definition.params.map((name) => ({ name, secret: secrets.includes(name) })),
+                    publishes: [...definition.publishes],
+                    credential: definition.credential === true,
+                    description: { fr: definition.description.fr, en: definition.description.en },
+                };
+            })
+            .toSorted((a, b) => (a.key < b.key ? -1 : 1));
     }
 
     async execute(key: string, request: NodeRequest): Promise<NodeOutcome> {
