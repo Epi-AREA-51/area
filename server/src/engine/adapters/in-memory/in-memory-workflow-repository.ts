@@ -26,13 +26,15 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     this.nextPosition += 1;
   }
 
-  async get(id: string): Promise<Workflow | undefined> {
-    return this.entries.get(id)?.workflow;
+  async get(ownerId: string, id: string): Promise<Workflow | undefined> {
+    return this.owned(ownerId, id)?.workflow;
   }
 
-  async list(query: WorkflowListQuery): Promise<WorkflowPage> {
+  async list(ownerId: string, query: WorkflowListQuery): Promise<WorkflowPage> {
     const after = query.cursor === undefined ? 0 : decodeCursor(query.cursor);
-    const following = [...this.entries.values()].filter((entry) => entry.position > after);
+    const following = [...this.entries.values()].filter(
+      (entry) => entry.workflow.ownerId === ownerId && entry.position > after,
+    );
     const page = following.slice(0, query.limit);
     const last = page.at(-1);
     return {
@@ -41,8 +43,8 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     };
   }
 
-  async setEnabled(id: string, enabled: boolean): Promise<Workflow | undefined> {
-    const entry = this.entries.get(id);
+  async setEnabled(ownerId: string, id: string, enabled: boolean): Promise<Workflow | undefined> {
+    const entry = this.owned(ownerId, id);
     if (!entry) {
       return undefined;
     }
@@ -50,12 +52,17 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     return entry.workflow;
   }
 
-  async delete(id: string): Promise<boolean> {
-    return this.entries.delete(id);
+  async delete(ownerId: string, id: string): Promise<boolean> {
+    return this.owned(ownerId, id) !== undefined && this.entries.delete(id);
   }
 
   all(): readonly Workflow[] {
     return [...this.entries.values()].map((entry) => entry.workflow);
+  }
+
+  private owned(ownerId: string, id: string): Entry | undefined {
+    const entry = this.entries.get(id);
+    return entry?.workflow.ownerId === ownerId ? entry : undefined;
   }
 }
 

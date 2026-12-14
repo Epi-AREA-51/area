@@ -1,7 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { Body, Controller, Delete, Get, Inject, NotFoundException, Param, Patch, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from "@nestjs/common";
+import { CurrentUser, SessionGuard } from "../../../auth/auth.guard.ts";
 import { Contract, PageQuery, ValidationFailedException } from "../../../shared/contract/index.ts";
-import { DEMO_USER_ID } from "../../demo.ts";
 import type { Workflow } from "../../domain/workflow.ts";
 import { NODE_EXECUTOR, WORKFLOW_REPOSITORY } from "../../engine.tokens.ts";
 import { SaveWorkflow } from "../../inbound/save-workflow.ts";
@@ -10,7 +22,9 @@ import { InvalidCursorError, type WorkflowRepository } from "../../outbound/work
 import { toIssues } from "./issues.ts";
 import { NewWorkflow, toView, WorkflowEnabled, WorkflowPage, WorkflowView } from "./workflow.schemas.ts";
 
+// Each route acts for the signed-in user, on their own workflows only.
 @Controller("workflows")
+@UseGuards(SessionGuard)
 export class WorkflowsController {
   private readonly saveWorkflow: SaveWorkflow;
   private readonly repository: WorkflowRepository;
@@ -28,20 +42,23 @@ export class WorkflowsController {
 
   @Post()
   @Contract({ summary: "Save a new workflow", status: 201, response: WorkflowView, errors: [400, 401] })
-  async create(@Body({ schema: NewWorkflow }) input: NewWorkflow): Promise<WorkflowView> {
+  async create(
+    @CurrentUser() userId: string,
+    @Body({ schema: NewWorkflow }) input: NewWorkflow,
+  ): Promise<WorkflowView> {
     const id = randomUUID();
-    const result = await this.saveWorkflow.execute({ ...input, id, ownerId: DEMO_USER_ID });
+    const result = await this.saveWorkflow.execute({ ...input, id, ownerId: userId });
     if (!result.ok) {
       throw new ValidationFailedException(toIssues(result.errors, input));
     }
-    return this.view(await this.found(id));
+    return this.view(await this.found(userId, id));
   }
 
   @Get()
   @Contract({ summary: "List workflows", status: 200, response: WorkflowPage, errors: [400, 401] })
-  async list(@Query({ schema: PageQuery }) query: PageQuery): Promise<WorkflowPage> {
+  async list(@CurrentUser() userId: string, @Query({ schema: PageQuery }) query: PageQuery): Promise<WorkflowPage> {
     try {
-      const page = await this.repository.list(query);
+      const page = await this.repository.list(userId, query);
       return { items: page.items.map((workflow) => this.view(workflow)), nextCursor: page.nextCursor };
     } catch (error) {
       if (error instanceof InvalidCursorError) {
@@ -55,17 +72,18 @@ export class WorkflowsController {
 
   @Get(":id")
   @Contract({ summary: "Get a workflow", status: 200, response: WorkflowView, errors: [401, 404] })
-  async get(@Param("id") id: string): Promise<WorkflowView> {
-    return this.view(await this.found(id));
+  async get(@CurrentUser() userId: string, @Param("id") id: string): Promise<WorkflowView> {
+    return this.view(await this.found(userId, id));
   }
 
   @Patch(":id")
   @Contract({ summary: "Enable or disable a workflow", status: 200, response: WorkflowView, errors: [400, 401, 404] })
   async setEnabled(
+    @CurrentUser() userId: string,
     @Param("id") id: string,
     @Body({ schema: WorkflowEnabled }) input: WorkflowEnabled,
   ): Promise<WorkflowView> {
-    const workflow = await this.repository.setEnabled(id, input.enabled);
+    const workflow = await this.repository.setEnabled(userId, id, input.enabled);
     if (!workflow) {
       throw notFound(id);
     }
@@ -74,8 +92,8 @@ export class WorkflowsController {
 
   @Delete(":id")
   @Contract({ summary: "Delete a workflow", status: 204, errors: [401, 404] })
-  async delete(@Param("id") id: string): Promise<void> {
-    if (!(await this.repository.delete(id))) {
+  async delete(@CurrentUser() userId: string, @Param("id") id: string): Promise<void> {
+    if (!(await this.repository.delete(userId, id))) {
       throw notFound(id);
     }
   }
@@ -84,8 +102,8 @@ export class WorkflowsController {
     return toView(workflow, (type, params) => this.executor.maskSecrets(type, params));
   }
 
-  private async found(id: string) {
-    const workflow = await this.repository.get(id);
+  private async found(userId: string, id: string) {
+    const workflow = await this.repository.get(userId, id);
     if (!workflow) {
       throw notFound(id);
     }
