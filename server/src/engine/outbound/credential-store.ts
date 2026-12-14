@@ -1,4 +1,4 @@
-// Outbound port CredentialStore (ADR 004): the credential a node uses for the owner of the
+// Outbound port CredentialStore (ADR 0004): the credential a node uses for the owner of the
 // workflow, read only while the node runs. Its adapter asks the Auth module; the engine never
 // reads the tokens' table.
 

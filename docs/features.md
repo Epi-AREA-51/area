@@ -2,7 +2,7 @@
 
 **Status:** selected at M1. The selection may still change at M2 (#84) and is frozen afterwards.
 Criteria are quoted from `area-additional_features.pdf` (v6.4.0). Architecture:
-[ADR-004](adr/004-area-server-architecture.md), data: [data-model.md](data-model.md).
+[ADR-0004](adr/0004-area-server-architecture.md), data: [data-model.md](data-model.md).
 
 ## Selection
 
@@ -12,7 +12,7 @@ Criteria are quoted from `area-additional_features.pdf` (v6.4.0). Architecture:
 | SYS-OBS | Observability | 3 | #106 | @Aa-D-Wlter | Designed: Run and NodeRun in the data model |
 | SEC-AUTH | Authentication hardening | 2 | #97 | @Ilhan-Davenne | Designed: Better Auth chosen |
 | ENG-EXT | Extensible connectors | 2 | #94 | @gankkai404 | Designed: plugins and registry |
-| ENG-ADMIN | Administration area | 2 | #91 | @gankkai404 | Designed: Admin module in ADR-004 |
+| ENG-ADMIN | Administration area | 2 | #91 | @gankkai404 | Designed: Admin module in ADR-0004 |
 | SEC-CRYPTO | Encryption at rest | 2 | #98 | @PHILIPPEEwan | Designed: tokens encrypted by Auth |
 | SYS-SECRETS | Secrets management | 1 | #108 | @Aa-D-Wlter | Started: settings come from the environment |
 | SYS-HEALTH | Health checks | 1 | #104 | @PHILIPPEEwan | Started: `/health` and Compose health checks |
@@ -39,7 +39,7 @@ with it while nobody watches. The selection follows that risk:
 - **What happened while nobody watched, and what is broken now:** SYS-OBS and SYS-HEALTH.
 - **Growing to 5 services without touching the engine:** ENG-EXT.
 - **Supporting users without opening the database or seeing their tokens:** ENG-ADMIN, the Admin
-  module ADR-004 already plans.
+  module ADR-0004 already plans.
 - **Sharing a workflow without sharing the account behind it:** ENG-TEMPLATES, which tests that
   the data model really keeps workflows apart from credentials.
 
@@ -78,7 +78,7 @@ signature by the server.
 | Run count, failure rate and duration over HTTP, readable by a market tool | `curl /metrics` | Prometheus format, computed from the run table |
 | A provisioned dashboard comes up with the stack, filled after a few runs | `docker compose up`, open Grafana | Prometheus and Grafana in `compose.yaml`, dashboard as a file |
 | From the web client alone: how much it ran over a period, which AREA fails most | Open the statistics page | Web: history and statistics |
-| History, metrics and web views read one single store | Show that `/metrics` and the pages query the run table | Observability module, read only (ADR-004) |
+| History, metrics and web views read one single store | Show that `/metrics` and the pages query the run table | Observability module, read only (ADR-0004) |
 
 Metrics are computed from the run table, not kept as separate counters, so the store stays single.
 
@@ -104,7 +104,7 @@ evidence.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
-| Nodes follow one documented interface covering validation and execution | Read the interface | `@area/plugin-sdk` ([benchmark](adr/benchmark-technique-backend.md)) |
+| Nodes follow one documented interface covering validation and execution | Read the interface | `@area/plugin-sdk` ([benchmark](tech-selection/backend.md)) |
 | Node types register at startup, apart from execution logic, no dynamic loading of third-party code | Read the loader | Plugins compiled in the image, registry filled at startup |
 | Adding the last node type did not change the engine | `git show --stat` on that commit | Only the plugin and its registration change |
 | `HOWTOCONTRIBUTE.md` has a procedure, and a trivial node is added from it at the defense | Follow the procedure live | `HOWTOCONTRIBUTE.md` |
@@ -118,7 +118,7 @@ credentials.
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
 | An administrator role protects an administration area; a normal user is refused | Call an admin route as a normal user | `403` from the api, role checked at the entry point |
-| Administrators inspect and disable users and services; a disabled user cannot authenticate, and AREA using a disabled service stop triggering | Disable a user and log in as them; disable GitHub and open a pull request | Admin through the Auth public interface; a service flag the engine reads (ADR-004) |
+| Administrators inspect and disable users and services; a disabled user cannot authenticate, and AREA using a disabled service stop triggering | Disable a user and log in as them; disable GitHub and open a pull request | Admin through the Auth public interface; a service flag the engine reads (ADR-0004) |
 | Administrators inspect user AREA without learning third-party tokens | Open a user's workflow as admin, look for the token | Admin through the Engine (`ListWorkflows`), never `ServiceConnection` |
 | State-changing admin actions are audited with actor and time | Disable a user, read the audit log | Admin module, audit table |
 | The admin area links to execution records instead of copying them, since SYS-OBS is selected | Follow a link from a user to their runs | Admin pages link to the SYS-OBS history |

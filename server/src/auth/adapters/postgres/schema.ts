@@ -1,5 +1,5 @@
 // Drizzle schema of the Auth tables. Lives only in the PostgreSQL adapter of Auth: the other
-// modules never read these tables, they go through the Auth class (ADR 004, "Data ownership").
+// modules never read these tables, they go through the Auth class (ADR 0004, "Data ownership").
 //
 // user, session, account and verification are Better Auth's own tables (its core schema, with the
 // field names it expects). account holds the OAuth tokens of the connected services, encrypted

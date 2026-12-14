@@ -9,7 +9,7 @@ for an updated plan and, for each change, the evidence behind it and its cost (p
 | --- | --- | --- |
 | Deployable product | #56 | Done: `podman compose up` |
 | Workflow running end to end | #57 | **Not yet**, see [below](#mvp-workflow) |
-| Technical documentation | #58 | Done: [ADR-004](adr/004-area-server-architecture.md), [data model](data-model.md) |
+| Technical documentation | #58 | Done: [ADR-0004](adr/0004-area-server-architecture.md), [data model](data-model.md) |
 | Progress on 6 of the 16 catalogue points | #60 | SYS-HEALTH, SYS-SECRETS, ENG-EXT started; SEC-CRYPTO designed |
 | CI on every contribution | #42 | Done, on a [mirror](ci.md) |
 | OpenAPI covering the MVP | #61 | Served, covers `/health` only |
