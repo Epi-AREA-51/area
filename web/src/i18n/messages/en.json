@@ -27,13 +27,35 @@
     "services": "Services",
     "workflows": "Workflows",
     "login": "Sign in",
-    "register": "Sign up"
+    "register": "Sign up",
+    "menu": "Navigation menu"
   },
   "home": {
-    "title": "Welcome to AREA",
-    "description": "Connect your services and automate your tasks by linking an action to a reaction.",
+    "title": "Automate what keeps repeating between your services.",
+    "description": "Pick a trigger, add a condition if needed, then the reactions. AREA runs them for you, even when the app is closed.",
     "login": "Sign in",
-    "register": "Sign up"
+    "register": "Create an account",
+    "example": "See an example",
+    "preview": {
+      "label": "Example: when a pull request is opened, send an email if the author is dependabot, otherwise a Discord message.",
+      "condition": "Author = dependabot?"
+    },
+    "steps": {
+      "title": "How it works",
+      "trigger": {
+        "title": "A trigger",
+        "text": "An event on a service: a pull request opened, an email received…"
+      },
+      "condition": {
+        "title": "A condition, if needed",
+        "text": "It splits the workflow into two branches on a value, such as the author."
+      },
+      "reactions": {
+        "title": "Reactions",
+        "text": "What AREA does next, reusing the trigger's values."
+      }
+    },
+    "footer": "AREA, an Epitech project."
   },
   "auth": {
     "fields": {
@@ -59,21 +81,56 @@
       "submit": "Create my account",
       "hasAccount": "Already have an account?",
       "loginLink": "Sign in"
+    },
+    "aside": {
+      "label": "About AREA",
+      "title": "Your services, working together.",
+      "text": "A workflow links a trigger to reactions. Once enabled, it runs without you."
     }
   },
   "dashboard": {
     "title": "Dashboard",
-    "description": "Overview of your workflows and their activity."
+    "description": "Where to start, and what your workflows did.",
+    "start": {
+      "title": "Getting started",
+      "services": {
+        "title": "Connect a service",
+        "text": "Let AREA use your GitHub, Gmail or Discord accounts.",
+        "action": "See the services"
+      },
+      "create": {
+        "title": "Create a workflow",
+        "text": "Put a trigger, a condition and reactions together in the editor.",
+        "action": "Open the editor"
+      },
+      "example": {
+        "title": "Start from an example",
+        "text": "A pull request that tells the team by email or on Discord.",
+        "action": "Open the example"
+      }
+    },
+    "activity": {
+      "title": "Recent activity",
+      "empty": "No runs yet. The history of your workflows will show here."
+    }
   },
   "services": {
     "title": "Services",
-    "description": "Connect the services your workflows use."
+    "description": "Connect the services your workflows use.",
+    "empty": {
+      "title": "No service connected",
+      "text": "Connecting your accounts will go through each service's own authorisation. It comes with the server."
+    }
   },
   "workflows": {
     "title": "Workflows",
     "description": "Create, enable and monitor your workflows.",
     "openExample": "Open the example",
-    "new": "New workflow"
+    "new": "New workflow",
+    "empty": {
+      "title": "No workflow yet",
+      "text": "Create your first workflow, or start from the example to see how one is built."
+    }
   },
   "builder": {
     "title": "Workflow editor",

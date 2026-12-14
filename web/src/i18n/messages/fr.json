@@ -27,13 +27,35 @@
     "services": "Services",
     "workflows": "Workflows",
     "login": "Se connecter",
-    "register": "Créer un compte"
+    "register": "Créer un compte",
+    "menu": "Menu de navigation"
   },
   "home": {
-    "title": "Bienvenue sur AREA",
-    "description": "Connectez vos services et automatisez vos tâches en reliant une action à une réaction.",
+    "title": "Automatisez ce qui se répète entre vos services.",
+    "description": "Choisissez un déclencheur, ajoutez une condition si besoin, puis les réactions. AREA les exécute pour vous, même quand l'application est fermée.",
     "login": "Se connecter",
-    "register": "Créer un compte"
+    "register": "Créer un compte",
+    "example": "Voir un exemple",
+    "preview": {
+      "label": "Exemple : quand une pull request s'ouvre, envoyer un e-mail si l'auteur est dependabot, sinon un message Discord.",
+      "condition": "Auteur = dependabot ?"
+    },
+    "steps": {
+      "title": "Comment ça marche",
+      "trigger": {
+        "title": "Un déclencheur",
+        "text": "Un événement sur un service : une pull request ouverte, un e-mail reçu…"
+      },
+      "condition": {
+        "title": "Une condition, si besoin",
+        "text": "Elle sépare le workflow en deux branches selon une valeur, par exemple l'auteur."
+      },
+      "reactions": {
+        "title": "Des réactions",
+        "text": "Ce qu'AREA fait ensuite, en réutilisant les valeurs du déclencheur."
+      }
+    },
+    "footer": "AREA, projet Epitech."
   },
   "auth": {
     "fields": {
@@ -59,21 +81,56 @@
       "submit": "Créer mon compte",
       "hasAccount": "Déjà un compte ?",
       "loginLink": "Se connecter"
+    },
+    "aside": {
+      "label": "Présentation d'AREA",
+      "title": "Vos services travaillent ensemble.",
+      "text": "Un workflow relie un déclencheur à des réactions. Une fois activé, il tourne sans vous."
     }
   },
   "dashboard": {
     "title": "Tableau de bord",
-    "description": "Vue d'ensemble de vos workflows et de leur activité."
+    "description": "Par où commencer, et l'activité de vos workflows.",
+    "start": {
+      "title": "Pour commencer",
+      "services": {
+        "title": "Connecter un service",
+        "text": "Autorisez AREA à utiliser vos comptes GitHub, Gmail ou Discord.",
+        "action": "Voir les services"
+      },
+      "create": {
+        "title": "Créer un workflow",
+        "text": "Assemblez un déclencheur, une condition et des réactions dans l'éditeur.",
+        "action": "Ouvrir l'éditeur"
+      },
+      "example": {
+        "title": "Partir d'un exemple",
+        "text": "Une pull request qui prévient l'équipe par e-mail ou sur Discord.",
+        "action": "Ouvrir l'exemple"
+      }
+    },
+    "activity": {
+      "title": "Activité récente",
+      "empty": "Aucune exécution pour l'instant. L'historique de vos workflows apparaîtra ici."
+    }
   },
   "services": {
     "title": "Services",
-    "description": "Connectez les services utilisés par vos workflows."
+    "description": "Connectez les services utilisés par vos workflows.",
+    "empty": {
+      "title": "Aucun service connecté",
+      "text": "La connexion à vos comptes passera par l'autorisation de chaque service. Elle arrive avec le serveur."
+    }
   },
   "workflows": {
     "title": "Workflows",
     "description": "Créez, activez et suivez vos workflows.",
     "openExample": "Ouvrir l'exemple",
-    "new": "Nouveau workflow"
+    "new": "Nouveau workflow",
+    "empty": {
+      "title": "Aucun workflow pour l'instant",
+      "text": "Créez votre premier workflow, ou partez de l'exemple pour voir comment il est construit."
+    }
   },
   "builder": {
     "title": "Éditeur de workflow",

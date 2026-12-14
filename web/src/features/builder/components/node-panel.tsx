@@ -33,6 +33,7 @@ import {
   type AvailableValue,
   type RenameError,
 } from "../lib/model";
+import { SERVICE_ICONS } from "../lib/service-icons";
 import { useBuilderText } from "../lib/use-builder-text";
 import type { WorkflowEditor } from "../lib/use-workflow-editor";
 
@@ -89,10 +90,11 @@ export function NodePanel({ editor, name }: NodePanelProps) {
   return (
     <aside
       aria-labelledby={`${id}-heading`}
-      className="flex flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground"
+      className="flex flex-col gap-5 rounded-lg border bg-card p-5 text-card-foreground shadow-sm lg:sticky lg:top-6"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div>
+      <div className="flex items-start gap-3 border-b pb-4">
+        {def && <PanelIcon service={def.service} />}
+        <div className="min-w-0 flex-1">
           <p className="text-xs text-muted-foreground">
             {def ? `${text.kindLabel(def)} · ${text.serviceLabel(def)}` : node.type}
           </p>
@@ -160,6 +162,7 @@ export function NodePanel({ editor, name }: NodePanelProps) {
               type="button"
               variant="outline"
               size="sm"
+              className="h-auto min-h-8 max-w-full justify-start py-1.5 text-left whitespace-normal"
               onClick={() => editor.openPicker({ after: node.name, branch })}
             >
               <PlusIcon aria-hidden="true" />
@@ -183,6 +186,15 @@ export function NodePanel({ editor, name }: NodePanelProps) {
         </Button>
       </div>
     </aside>
+  );
+}
+
+function PanelIcon({ service }: { service: keyof typeof SERVICE_ICONS }) {
+  const Icon = SERVICE_ICONS[service];
+  return (
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-accent-foreground">
+      <Icon aria-hidden="true" className="size-5" />
+    </span>
   );
 }
 

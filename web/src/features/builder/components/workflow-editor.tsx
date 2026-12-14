@@ -1,4 +1,4 @@
-import { BracesIcon, SaveIcon } from "lucide-react";
+import { BracesIcon, InfoIcon, SaveIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -71,12 +71,13 @@ export function WorkflowEditor({ initial, savedId }: WorkflowEditorProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
+      <p className="flex items-start gap-2 rounded-md border-l-4 border-l-primary bg-accent px-3 py-2 text-sm text-accent-foreground">
+        <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {savedId ? t("save.readOnly") : t("simulated")}
       </p>
 
       <Tabs defaultValue="canvas" className="gap-4">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3 shadow-xs">
           <div className="flex min-w-60 flex-1 flex-col gap-2">
             <Label htmlFor={nameId}>{t("toolbar.name")}</Label>
             <Input
@@ -140,7 +141,10 @@ function IssueList({ editor }: { editor: Editor }) {
   }));
 
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3 rounded-lg border p-4">
+    <section
+      aria-labelledby={id}
+      className="flex flex-col gap-3 rounded-lg border bg-card p-5 shadow-sm lg:sticky lg:top-6"
+    >
       <h2 id={id} className="font-semibold">
         {t("title")}
       </h2>

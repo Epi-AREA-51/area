@@ -4,7 +4,7 @@
  */
 import { outgoing, rootNode, type Branch, type Workflow } from "./model";
 
-export const COLUMN_WIDTH = 280;
+export const COLUMN_WIDTH = 310;
 export const BRANCH_OFFSET = 110;
 
 export type Position = { readonly x: number; readonly y: number };
