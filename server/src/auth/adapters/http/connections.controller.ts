@@ -1,8 +1,8 @@
 // The services a signed-in user has connected (#14). The credentials themselves never leave the
 // server: these routes only say whether a service is connected.
 
-import { Body, Controller, Delete, Get, Inject, NotFoundException, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
-import type { IncomingMessage } from "node:http";
+import { Body, Controller, Delete, Get, Inject, NotFoundException, Param, Post, Put, Req, Res, UseGuards } from "@nestjs/common";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { Contract, ValidationFailedException } from "../../../shared/contract/index.ts";
 import { Auth, ConnectionError } from "../../auth.ts";
 import { CurrentUser, SessionGuard } from "../../auth.guard.ts";
@@ -40,11 +40,17 @@ export class ConnectionsController {
   })
   async authorize(
     @Req() request: IncomingMessage,
+    @Res({ passthrough: true }) response: ServerResponse,
     @Param("service") service: string,
     @Body({ schema: AuthorizationRequest }) input: AuthorizationRequest,
   ): Promise<AuthorizationUrl> {
     const id = serviceOf(service);
-    return { url: await refusals(() => this.#auth.authorizationUrl(request.headers, id, input.returnTo)) };
+    const { url, cookies } = await refusals(() => this.#auth.authorizationUrl(request.headers, id, input.returnTo));
+    // The OAuth state cookie, checked by Better Auth when the provider sends the user back.
+    if (cookies.length > 0) {
+      response.appendHeader("set-cookie", [...cookies]);
+    }
+    return { url };
   }
 
   @Put(":service")
