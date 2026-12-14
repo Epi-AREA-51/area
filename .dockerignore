@@ -3,6 +3,8 @@
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !server
+!packages
+!plugins
 !web
 !mobile
 **/node_modules

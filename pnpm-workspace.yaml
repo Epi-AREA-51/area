@@ -1,6 +1,8 @@
 packages:
   - server
   - web
+  - packages/*
+  - plugins/*
 
 allowBuilds:
   "@scarf/scarf": false

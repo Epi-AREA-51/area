@@ -1,23 +1,42 @@
 // In-memory adapter of the NodeTypeCatalog port, for tests.
-// Filled from a plain object: { "github.pr_opened": ["title", "url"], ... }.
-import type { PublishedKeys } from "../../domain/types.ts";
+import type { DeclaredParams, NodeKind, NodeKinds, PublishedKeys } from "../../domain/types.ts";
 import type { NodeTypeCatalog } from "../../outbound/node-type-catalog.ts";
 
 export class InMemoryNodeTypeCatalog implements NodeTypeCatalog {
   private readonly declared: PublishedKeys;
+  private readonly kinds: NodeKinds;
+  private readonly params: DeclaredParams;
 
-  constructor(declared: Readonly<Record<string, readonly string[]>>) {
+  constructor(
+    declared: Readonly<Record<string, readonly string[]>>,
+    kinds: Readonly<Record<string, NodeKind>> = {},
+    params: Readonly<Record<string, readonly string[]>> = {},
+  ) {
     this.declared = new Map(Object.entries(declared));
+    this.kinds = new Map(Object.entries(kinds));
+    this.params = new Map(Object.entries(params));
   }
 
   async publishedKeysOf(types: readonly string[]): Promise<PublishedKeys> {
-    const found = new Map<string, readonly string[]>();
-    for (const type of types) {
-      const keys = this.declared.get(type);
-      if (keys !== undefined) {
-        found.set(type, keys);
-      }
-    }
-    return found;
+    return pick(this.declared, types);
   }
+
+  async kindsOf(types: readonly string[]): Promise<NodeKinds> {
+    return pick(this.kinds, types);
+  }
+
+  async paramsOf(types: readonly string[]): Promise<DeclaredParams> {
+    return pick(this.params, types);
+  }
+}
+
+function pick<T>(from: ReadonlyMap<string, T>, types: readonly string[]): Map<string, T> {
+  const found = new Map<string, T>();
+  for (const type of types) {
+    const value = from.get(type);
+    if (value !== undefined) {
+      found.set(type, value);
+    }
+  }
+  return found;
 }

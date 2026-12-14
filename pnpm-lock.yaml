@@ -185,8 +185,30 @@ importers:
 
   .: {}
 
+  packages/plugin-sdk:
+    devDependencies:
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+
+  plugins/logic:
+    dependencies:
+      '@area/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
+    devDependencies:
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
+
   server:
     dependencies:
+      '@area/plugin-logic':
+        specifier: workspace:*
+        version: link:../plugins/logic
+      '@area/plugin-sdk':
+        specifier: workspace:*
+        version: link:../packages/plugin-sdk
       '@nestjs/common':
         specifier: ^12.6.3
         version: 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@10.2.2)

@@ -25,8 +25,12 @@ Three services, enough for the MVP workflow (#57): a trigger, a condition and tw
 | Service | Component | Kind | Key | Parameters | Published keys |
 | --- | --- | --- | --- | --- | --- |
 | GitHub | Pull request opened | Action | `github.pr_opened` | `repository` | `title`, `url`, `author`, `base`, `number` |
+| Logic | Condition | Condition | `logic.condition` | `value`, `operator` (`equals`, `not_equals`, `contains`), `compare` | `result` |
 | Discord | Send a message | REAction | `discord.send_message` | `content` | `message_id` |
 | Gmail | Send an email | REAction | `gmail.send_email` | `to`, `subject`, `body` | `message_id` |
+
+Each key will be a node type of a plugin in `plugins/<service>`. Only `logic.condition` exists so far,
+in `plugins/logic`.
 
 Keys are frozen once published: renaming one breaks saved workflows
 ([backend benchmark](adr/benchmark-technique-backend.md)).
@@ -38,7 +42,7 @@ then an email to the reviewer.
 
 **Use case:** a pull request towards `main` needs a review before merging. The team hears about it
 in its channel and the reviewer gets a mail with the link, without watching GitHub. A pull request
-towards another branch notifies nobody.
+towards another branch notifies nobody: the condition has only its `"true"` branch.
 
 ### GitHub
 

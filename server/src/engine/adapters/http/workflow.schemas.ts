@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Page } from "../../../shared/contract/index.ts";
+import type { NodeParams } from "../../domain/types.ts";
 import type { Workflow } from "../../domain/workflow.ts";
 
 export const WorkflowNode = z
@@ -15,7 +16,7 @@ export const WorkflowLink = z
     from: z.string().min(1).max(100),
     to: z.string().min(1).max(100),
     branch: z.enum(["true", "false"]).optional().meta({
-      description: "Only on the two links leaving a condition",
+      description: "Only on the links leaving a condition: one or two links, each with a different branch",
     }),
   })
   .meta({ id: "WorkflowLink" });
@@ -51,12 +52,15 @@ export type WorkflowView = z.output<typeof WorkflowView>;
 export const WorkflowPage = Page(WorkflowView, "WorkflowPage");
 export type WorkflowPage = z.output<typeof WorkflowPage>;
 
-export function toView(workflow: Workflow): WorkflowView {
+export function toView(
+  workflow: Workflow,
+  maskSecrets: (type: string, params: NodeParams) => NodeParams,
+): WorkflowView {
   return {
     id: workflow.id,
     name: workflow.name,
     enabled: workflow.enabled,
-    nodes: workflow.nodes.map((node) => ({ ...node, params: { ...node.params } })),
+    nodes: workflow.nodes.map((node) => ({ ...node, params: { ...maskSecrets(node.type, node.params) } })),
     links: workflow.links.map((link) => ({ ...link })),
     createdAt: workflow.createdAt.toISOString(),
     updatedAt: workflow.updatedAt.toISOString(),

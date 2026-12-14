@@ -5,6 +5,8 @@
 | Folder | Content |
 | --- | --- |
 | `server/` | application server |
+| `packages/plugin-sdk/` | interface between the server and its plugins |
+| `plugins/` | one package per service, giving its node types ([Add a plugin](#add-a-plugin)) |
 | `web/` | web client (React + Vite) |
 | `mobile/` | Android client (Flutter) |
 | `shared/` | files used by more than one app |
@@ -16,7 +18,7 @@ A folder is created by the first pull request that puts code in it.
 
 ## Workspace
 
-`server/` and `web/` are one pnpm workspace. Run `corepack enable` once, then `pnpm install` at
+`server/`, `web/`, `packages/` (the plugin SDK) and `plugins/` are one pnpm workspace. Run `corepack enable` once, then `pnpm install` at
 the root: `packageManager` in `package.json` fixes the pnpm version and `pnpm-lock.yaml` every
 dependency version. To run the whole product, see the [README](README.md).
 
@@ -36,6 +38,59 @@ the server code. Both clients follow it; the server serves it at `/openapi.json`
   `pnpm --filter web dev` forwards it to `localhost:8080`.
 - `docker compose build --build-arg ABIS=android-arm64 mobile` builds the APK for phones only,
   which is faster than the default that also covers the x86_64 emulator.
+
+## Add a plugin
+
+A plugin is a pnpm package in `plugins/` that gives one service its node types: triggers,
+conditions and actions. It depends only on `@area/plugin-sdk` ([packages/plugin-sdk](packages/plugin-sdk/README.md)),
+so it cannot import the server, and the engine does not change.
+
+1. **Create the package** `plugins/<service>/` by copying `plugins/logic/` without its `dist/` and
+   `node_modules/` folders:
+
+   ```sh
+   mkdir -p plugins/<service> && cp -r plugins/logic/package.json plugins/logic/tsconfig.json plugins/logic/src plugins/<service>/
+   ```
+
+   - `package.json`: rename it `@area/plugin-<service>`; keep `@area/plugin-sdk` (`workspace:*`) as its
+     only dependency.
+   - `src/index.ts`: export the plugin, built with `definePlugin`:
+
+   ```ts
+   import { definePlugin } from "@area/plugin-sdk";
+
+   export const textPlugin = definePlugin({
+       service: "text",
+       nodeTypes: [
+           {
+               key: "text.uppercase",
+               kind: "action",
+               params: ["text"],
+               publishes: ["text"],
+               description: { fr: "Met le texte en majuscules", en: "Turns the text to upper case" },
+               async execute(_ctx, params) {
+                   return { outputs: { text: (params.text ?? "").toUpperCase() } };
+               },
+           },
+       ],
+   });
+   ```
+
+   The fields and their rules are in the [SDK README](packages/plugin-sdk/README.md). A token or a
+   webhook goes in `secretParams`; a call to another service goes through `ctx.http`, with a timeout.
+2. **Register it** in `server/src/plugins.ts`: import it and add it to the list `plugins()` returns.
+   Then add the package to the server, which updates `server/package.json` and `pnpm-lock.yaml`:
+
+   ```sh
+   pnpm --filter server add "@area/plugin-<service>@workspace:*"
+   ```
+
+3. **Check it:** `pnpm -r build && pnpm --filter server lint && pnpm --filter server test`, then start
+   the server. A plugin that breaks a rule stops the startup with `Plugins refused at startup:` and
+   one line per problem. Once started, `POST /workflows` accepts its keys and checks their
+   parameters, kinds and published keys. The Dockerfile and the CI build every package the server
+   depends on before the server: nothing to change there.
+4. **Document it** in [docs/catalogue.md](docs/catalogue.md) if users are offered the component.
 
 ## Branches
 
