@@ -1,7 +1,7 @@
 # Auth module
 
 Accounts (#12) and the connections of the services (#14), on [Better Auth](https://better-auth.com).
-The module owns the users, their sessions and their service credentials ([ADR 004](../../../docs/adr/004-area-server-architecture.md#data-ownership)).
+The module owns the users, their sessions and their service credentials ([ADR 0004](../../../docs/adr/0004-area-server-architecture.md#data-ownership)).
 The other modules go through the `Auth` class, never through its tables:
 
 | `Auth` method | Used by |

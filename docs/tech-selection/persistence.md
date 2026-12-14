@@ -24,7 +24,7 @@ stores ciphertext.
 
 ## Measurements
 
-Run by hand on 2026-11-29 on PostgreSQL 18, commands in [`notes.txt`](../../notes.txt). The
+Run by hand on 2026-11-29 on PostgreSQL 18, commands in [`poc/persistence`](../../poc/persistence/README.md). The
 PostgreSQL rows were run again on 19.0 on 2026-12-09, with the same results.
 
 | Check | Result |

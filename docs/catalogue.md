@@ -1,7 +1,7 @@
 # Services, Actions and REActions (#7)
 
 **Status:** M2 selection decided at the meeting of 2026-12-08. Data model:
-[data-model.md](data-model.md). Architecture: [ADR-004](adr/004-area-server-architecture.md).
+[data-model.md](data-model.md). Architecture: [ADR-0004](adr/0004-area-server-architecture.md).
 
 ## What the subject asks
 
@@ -37,7 +37,7 @@ on the Services page (#14), and the runner gives the credential to the node (#17
 parameter of the workflow. Calls to a service give up after 10 s.
 
 Keys are frozen once published: renaming one breaks saved workflows
-([backend benchmark](adr/benchmark-technique-backend.md)).
+([backend benchmark](tech-selection/backend.md)).
 
 ### MVP workflow
 

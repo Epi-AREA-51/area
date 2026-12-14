@@ -1,4 +1,4 @@
-// Public interface of the Auth module (ADR 004): the other modules ask it who is signed in and
+// Public interface of the Auth module (ADR 0004): the other modules ask it who is signed in and
 // for the credentials of a user's services; they never read its tables nor Better Auth.
 
 import type { IncomingHttpHeaders } from "node:http";

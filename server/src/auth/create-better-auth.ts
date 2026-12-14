@@ -1,6 +1,6 @@
 // The Better Auth instance: accounts with email and password (#12), and the OAuth connections of
-// the services (#14), whose tokens it stores encrypted and refreshes (ADR
-// "benchmark-technique-backend", "Authentication and delegated access").
+// the services (#14), whose tokens it stores encrypted and refreshes
+// (docs/tech-selection/backend.md, "Authentication and delegated access").
 
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";

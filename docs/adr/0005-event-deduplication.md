@@ -4,7 +4,7 @@ Date: 2026-12-12
 
 ## Status
 
-Proposed. Answers "two workers on the same event" in [ADR-004](004-area-server-architecture.md);
+Proposed. Answers "two workers on the same event" in [ADR-0004](0004-area-server-architecture.md);
 details in the [data model](../data-model.md) (#8). Issue #28.
 
 ## Context
