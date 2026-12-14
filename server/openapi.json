@@ -289,6 +289,38 @@
         ]
       }
     },
+    "/about.json": {
+      "get": {
+        "operationId": "AboutController_about",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/About"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Services, actions, reactions and conditions this server knows",
+        "tags": [
+          "About"
+        ]
+      }
+    },
     "/workflows": {
       "post": {
         "operationId": "WorkflowsController_create",
@@ -798,6 +830,164 @@
         },
         "required": [
           "webhookUrl"
+        ],
+        "additionalProperties": false
+      },
+      "About": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "The caller's address, as the server sees it"
+              }
+            },
+            "required": [
+              "host"
+            ],
+            "additionalProperties": false
+          },
+          "server": {
+            "type": "object",
+            "properties": {
+              "current_time": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Unix time, in seconds"
+              },
+              "services": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AboutService"
+                }
+              }
+            },
+            "required": [
+              "current_time",
+              "services"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "client",
+          "server"
+        ],
+        "additionalProperties": false
+      },
+      "AboutService": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "discord"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutNodeType"
+            },
+            "description": "Triggers: what starts a workflow"
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutNodeType"
+            },
+            "description": "What a workflow does"
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AboutNodeType"
+            },
+            "description": "Checks that choose the true or the false branch"
+          }
+        },
+        "required": [
+          "name",
+          "actions",
+          "reactions",
+          "conditions"
+        ],
+        "additionalProperties": false
+      },
+      "AboutNodeType": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The node type's key, as saved in workflows",
+            "example": "discord.send_message"
+          },
+          "description": {
+            "type": "string",
+            "description": "In English",
+            "example": "Sends a message to a Discord channel"
+          },
+          "descriptions": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "fr",
+              "en"
+            ],
+            "additionalProperties": false
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "content"
+                },
+                "secret": {
+                  "type": "boolean",
+                  "description": "Shown as *** in every answer of the server"
+                }
+              },
+              "required": [
+                "name",
+                "secret"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every parameter a node of this type must give, in this order"
+          },
+          "publishes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keys later nodes can use as {{ node.key }}",
+            "example": [
+              "message_id"
+            ]
+          },
+          "credential": {
+            "type": "boolean",
+            "description": "True when the node uses its owner's connection to the service (GET /connections)"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "descriptions",
+          "params",
+          "publishes",
+          "credential"
         ],
         "additionalProperties": false
       },

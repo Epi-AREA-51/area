@@ -103,6 +103,8 @@ The catalogue can still be revised at M2, the last milestone where it may change
 
 ## Adding a component
 
-Each component is a plugin registered at startup, and the discovery endpoint (#41) serves the
-list from the same registry: nothing is listed by hand in the clients. The procedure goes in
+Each component is a plugin registered at startup, and the discovery endpoint `GET /about.json`
+(#41) serves the list from the same registry: nothing is listed by hand in the clients. Triggers
+are under `actions`, the other node types under `reactions` and `conditions`, each with its
+parameters (secret or not), its published keys and whether it uses the owner's connection. The procedure goes in
 `HOWTOCONTRIBUTE.md` with ENG-EXT ([features](features.md)).

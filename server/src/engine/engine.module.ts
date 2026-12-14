@@ -8,6 +8,7 @@ import { InMemoryEventStore } from "./adapters/in-memory/in-memory-event-store.t
 import { InMemoryWorkflowRepository } from "./adapters/in-memory/in-memory-workflow-repository.ts";
 import { PostgresEventStore } from "./adapters/postgres/postgres-event-store.ts";
 import { PostgresWorkflowRepository } from "./adapters/postgres/postgres-workflow-repository.ts";
+import { AboutController } from "./adapters/http/about.controller.ts";
 import { WorkflowsController } from "./adapters/http/workflows.controller.ts";
 import { NodeTypeRegistry } from "./adapters/registry/node-type-registry.ts";
 import { TriggerScheduler } from "./adapters/scheduler/trigger-scheduler.ts";
@@ -33,7 +34,7 @@ function pluginLogger(service: string): Logger {
 
 @Module({
   imports: [AuthModule],
-  controllers: [WorkflowsController],
+  controllers: [AboutController, WorkflowsController],
   providers: [
     {
       provide: WORKFLOW_REPOSITORY,
