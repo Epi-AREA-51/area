@@ -53,9 +53,13 @@ towards another branch notifies nobody: the condition has only its `"true"` bran
 - **Why:** the team's code, issues and reviews live on GitHub, so this is the service we test most.
 - **Access:** OAuth2 (GitHub OAuth App). Reading pull requests of private repositories needs the
   `repo` scope.
-- **Detection:** GitHub can push events (webhook), which needs a public URL, or be polled. The
-  choice belongs to the hooks work (#27, #28). Each event's key is the pull request id, so an
-  event already seen never starts a workflow again.
+- **Detection:** polled by the hooks (#27): GitHub's webhooks would need a public URL. Each
+  event's key is the pull request id, so an event already seen never starts a workflow again.
+- **`github.pr_opened`** (trigger, `plugins/github`): a pull request is opened on `repository`,
+  written `owner/name`. It uses the owner's GitHub connection (`credential`). Each poll reads the
+  repository's 100 latest pull requests, open or closed, and keeps those created since the
+  workflow was turned on. Publishes `title`, `url`, `author`, `base` (the target branch, for the
+  condition "base is `main`") and `number`.
 
 ### Discord
 
