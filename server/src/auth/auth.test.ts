@@ -121,6 +121,32 @@ describe("Auth over HTTP (in memory)", () => {
     expect(authorize.searchParams.get("scope")?.split(" ")).toContain("repo");
   });
 
+  test("gives the browser the state cookie the callback checks", async () => {
+    const response = await call("/connections/github/authorize", {
+      method: "POST",
+      body: JSON.stringify({ returnTo: "/fr/services" }),
+    });
+    const state = new URL(((await response.json()) as { url: string }).url).searchParams.get("state");
+    const stateCookie = response.headers.getSetCookie().find((value) => /^[^=]*state=/.test(value));
+
+    expect(stateCookie).toBeDefined();
+    expect(stateCookie).toMatch(/; HttpOnly/i);
+    expect(decodeURIComponent(stateCookie?.split(";")[0]?.split("=")[1] ?? "")).toMatch(new RegExp(`^${state}\\.`));
+  });
+
+  test("refuses the callback of an authorization started in another browser", async () => {
+    const response = await call("/connections/github/authorize", {
+      method: "POST",
+      body: JSON.stringify({ returnTo: "/fr/services" }),
+    });
+    const state = new URL(((await response.json()) as { url: string }).url).searchParams.get("state") ?? "";
+
+    const callback = await call(`/auth/callback/github?code=anything&state=${state}`, { redirect: "manual" });
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location")).toContain("connection_error=github");
+  });
+
   test("refuses a return path outside the web client, and a service without its client", async () => {
     const outside = await call("/connections/github/authorize", {
       method: "POST",

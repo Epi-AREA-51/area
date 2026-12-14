@@ -76,9 +76,15 @@ export class Auth {
 
   /**
    * Starts the OAuth authorization of a service: the client sends the user to the returned URL,
-   * and the provider sends them back to returnTo, a path of the web client.
+   * and the provider sends them back to returnTo, a path of the web client. The cookies must reach
+   * the browser with the URL: Better Auth checks its signed state cookie on the callback, and
+   * refuses the connection without it (state_mismatch).
    */
-  async authorizationUrl(headers: IncomingHttpHeaders, service: ServiceId, returnTo: string): Promise<string> {
+  async authorizationUrl(
+    headers: IncomingHttpHeaders,
+    service: ServiceId,
+    returnTo: string,
+  ): Promise<{ readonly url: string; readonly cookies: readonly string[] }> {
     const definition = SERVICES[service];
     if (definition.method !== "oauth") {
       throw new ConnectionError("WRONG_METHOD", `${service} is connected with a webhook URL, not OAuth`);
@@ -91,6 +97,7 @@ export class Auth {
     errorCallback.searchParams.set("connection_error", service);
     const result = await this.#betterAuth.api.linkSocialAccount({
       headers: fromNodeHeaders(headers),
+      returnHeaders: true,
       body: {
         provider: definition.provider,
         scopes: [...definition.scopes],
@@ -99,7 +106,7 @@ export class Auth {
         disableRedirect: true,
       },
     });
-    return result.url;
+    return { url: result.response.url, cookies: result.headers.getSetCookie() };
   }
 
   async saveWebhook(userId: string, service: ServiceId, url: string): Promise<void> {
