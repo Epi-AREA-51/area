@@ -7,19 +7,24 @@
     "start": "node dist/main.js",
     "lint": "oxlint --type-aware --deny-warnings",
     "test": "vitest run",
-    "openapi": "tsc -p tsconfig.build.json && node dist/write-openapi.js"
+    "openapi": "tsc -p tsconfig.build.json && node dist/write-openapi.js",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/swagger": "12.1.3",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "~7.0.2",
