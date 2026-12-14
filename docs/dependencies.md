@@ -3,7 +3,7 @@
 Every dependency the product builds or runs with, why it is there, and how it is updated. A pull
 request that adds, removes or upgrades one updates this file in the same commit.
 
-Versions checked on 2026-12-12.
+Versions checked on 2026-12-13.
 
 ## Toolchain and images
 
@@ -31,18 +31,51 @@ Image tags are pinned to the patch version, so a build only changes when this re
 | `@nestjs/platform-express` | ^12.6.3 | runtime | HTTP adapter used by NestJS, the one the spike ran on | MIT |
 | `reflect-metadata` | ^0.2.2 | runtime | Peer of NestJS: reads decorator metadata for dependency injection | Apache-2.0 |
 | `rxjs` | ^7.8.2 | runtime | Peer of NestJS: interceptors and streams | Apache-2.0 |
+| `@nestjs/swagger` | 12.1.3 | runtime | Builds the OpenAPI document from the `@Contract` decorators and serves `/docs` and `/openapi.json`. Its peer range stops at TypeScript 6 because of its compiler plugin, which the server does not use; the server compiles with TypeScript 7 | MIT |
+| `zod` | 4.6.7 | runtime | Schemas of requests and responses: validates them and describes them in the OpenAPI document (Standard Schema) | MIT |
+| `drizzle-orm` | ^0.45.4 | runtime | Typed SQL queries in the PostgreSQL adapters, and `migrate()`, which applies the migrations ([ADR 0001](adr/0001-postgresql-for-persistence.md)). Only the adapters import it | Apache-2.0 |
+| `pg` | ^8.23.1 | runtime | PostgreSQL driver under Drizzle: connection pool, parameterised queries | MIT |
+| `better-auth` | ^1.7.30 | runtime | Accounts (email and password) and the OAuth connections of the services: stores their tokens encrypted and refreshes them ([backend benchmark](adr/benchmark-technique-backend.md#authentication-and-delegated-access)). Only `server/src/auth/` imports it. Its telemetry is turned off | MIT |
 | `typescript` | ~7.0.2 | build | Compiler | Apache-2.0 |
 | `@types/node` | ^26.6.11 | build | Node.js types, same major as the runtime | MIT |
+| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
+| `oxlint-tsgolint` | ^7.0.2009 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
+| `vitest` | ^5.1.2 | build | Test runner. Runs the NestJS decorators and their metadata, which `node --test` cannot strip | MIT |
+| `drizzle-kit` | ^0.31.11 | build | `pnpm db:generate`: writes the numbered SQL migrations in `server/drizzle/` from the Drizzle schema | MIT |
+| `@types/pg` | ^8.23.1 | build | Types of `pg` | MIT |
+
+`@nestjs/swagger` brings `swagger-ui-dist`, which depends on `@scarf/scarf`, an install script that
+sends usage data. `pnpm-workspace.yaml` refuses to run it (`allowBuilds`).²
 
 ## Web client (`web/`)
 
 | Package | Range | Kind | Why | License |
 | --- | --- | --- | --- | --- |
 | `react`, `react-dom` | ^19.3.1 | runtime | UI library ([ADR 0002](adr/0002-react-and-expo-for-clients.md)) | MIT |
-| `vite` | ^8.4.2 | build | Dev server and production bundler | MIT |
-| `@vitejs/plugin-react` | ^6.3.1 | build | JSX and fast refresh for Vite | MIT |
-| `typescript` | ~7.0.2 | build | Type checking before the build | Apache-2.0 |
-| `@types/react`, `@types/react-dom` | ^19.3.3, ^19.3.0 | build | React types | MIT |
+| `react-router` | ^8.5.4 | runtime | Routes, with the locale as the first segment (`/fr/...`) | MIT |
+| `use-intl` | ^4.16.2 | runtime | Translations in ICU format, typed keys | MIT |
+| `@tanstack/react-query` | ^5.108.7 | runtime | Server data: cache, loading and error states | MIT |
+| `openapi-fetch` | ^0.17.0 | runtime | API calls typed from the server's OpenAPI document | MIT |
+| `react-hook-form`, `@hookform/resolvers`, `zod` | ^7.93.0, ^7.0.14, ^4.6.7 | runtime | Forms and their validation | MIT |
+| `@xyflow/react` | ^13.1.0 | runtime | Workflow builder canvas | MIT |
+| `radix-ui` | ^1.8.4 | runtime | Accessible primitives behind the shadcn components | MIT |
+| `class-variance-authority`, `cn`, `tw-animate-css` | ^0.7.1, ^0.5.2, ^1.4.0 | runtime | Variants, class merging and animations of the shadcn components | Apache-2.0, MIT, MIT |
+| `lucide-react` | ^1.91.0 | runtime | Icons | ISC |
+| `sonner` | ^2.0.8 | runtime | Toast notifications | MIT |
+| `next-themes` | ^0.4.6 | runtime | Light, dark and system theme. Works without Next.js | MIT |
+| `vite`, `@vitejs/plugin-react` | ^8.4.2, ^6.3.1 | build | Dev server and production bundler | MIT |
+| `tailwindcss`, `@tailwindcss/vite` | ^4.3.5 | build | Styles | MIT |
+| `shadcn` | ^4.24.1 | build | CLI that adds components, and its base stylesheet imported at build time | MIT |
+| `@typescript/native` (alias of `typescript`) | ~7.0.2 | build | `tsc`: type checking before the build | Apache-2.0 |
+| `typescript` (alias of `@typescript/typescript6`) | ^6.0.2 | build | TypeScript 7 has no JavaScript API: `openapi-typescript` needs the 6.0 one. Remove when it supports 7 | Apache-2.0 |
+| `@types/react`, `@types/react-dom`, `@types/node` | ^19.3.3, ^19.3.0, ^26.6.11 | build | Types | MIT |
+| `openapi-typescript` | ^7.13.0 | build | Generates `src/lib/api/schema.d.ts` from `server/openapi.json` | MIT |
+| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules, `jsx-a11y` included. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
+| `oxlint-tsgolint` | ^7.0.2009 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
+| `prettier`, `prettier-plugin-tailwindcss` | ^3.10.2, ^0.8.1 | build | Formatting, Tailwind class order | MIT |
+| `vitest`, `jsdom` | ^5.1.2, ^31.2.0 | build | Unit tests, reusing the Vite configuration, in a simulated browser | MIT |
+| `@testing-library/react`, `@testing-library/dom`, `@testing-library/jest-dom` | ^16.3.3, ^10.4.2, ^8.0.0 | build | Render components and query them as a user would | MIT |
+| `@playwright/test`, `@axe-core/playwright` | ^1.66.0, ^4.14.1 | build | Browser tests and accessibility checks | Apache-2.0, MPL-2.0 |
 
 ## Android client (`mobile/`)
 
@@ -52,8 +85,29 @@ Dart packages, locked by `mobile/pubspec.lock`.
 | --- | --- | --- | --- | --- |
 | `flutter` | Flutter SDK | runtime | UI framework ([ADR 0003](adr/0003-flutter-for-android.md)) | BSD-3-Clause |
 | `material_ui` | ^1.13.0 | runtime | Material widgets, a package of their own that `flutter create` adds | BSD-3-Clause |
+| `flutter_localizations` | Flutter SDK | runtime | French and English, with texts generated from `lib/l10n/*.arb` ([ADR 0006](adr/0006-server-address-in-the-android-client.md)) | BSD-3-Clause |
+| `intl` | any | runtime | Required by the generated translations; the version is the one `flutter_localizations` pins | BSD-3-Clause |
+| `http` | ^1.7.0 | runtime | Calls the server. `MockClient` tests the calls without a server | BSD-3-Clause |
+| `shared_preferences` | ^2.5.6 | runtime | Keeps the server address across restarts (ADR 0006) | BSD-3-Clause |
 | `flutter_test` | Flutter SDK | build | Widget tests | BSD-3-Clause |
 | `flutter_lints` | ^6.0.0 | build | Rules for `flutter analyze` | BSD-3-Clause |
+| `shared_preferences_platform_interface` | ^2.4.2 | build | In-memory preferences for tests, the way `shared_preferences` documents | BSD-3-Clause |
+
+## Continuous integration (`.github/`)
+
+Runs on the mirror ([docs/ci.md](ci.md)). Action versions are pinned to the release.
+
+| What | Version | Why | License |
+| --- | --- | --- | --- |
+| GitHub runner `ubuntu-24.04` | 24.04 | Fixed image rather than `ubuntu-latest`, so an image change is a commit | n/a |
+| `actions/checkout` | v7.0.1 | Checks out the commit under test | MIT |
+| `actions/setup-node` | v7.2.0 | Node.js, same version as the images | MIT |
+| `actions/cache` | v6.1.0 | Keeps the pnpm store between runs | MIT |
+| `actions/setup-java` | v6.3.0 | JDK for Gradle, same version as the mobile image, and the Gradle cache | MIT |
+| PostgreSQL service (`postgres`) | 19.0 | Real database for the server's adapter tests (`TEST_DATABASE_URL`), same version as `compose.yaml` | PostgreSQL |
+
+Flutter in CI is the version and checksum set in `mobile/Dockerfile`, so both builds always use
+the same one.
 
 ## Version policy
 
@@ -65,8 +119,9 @@ Dart packages, locked by `mobile/pubspec.lock`.
   hijacked release out of the lockfile.
 - Downloads outside a package manager (Flutter, Android command-line tools) are pinned by version
   and checked against the checksum their publisher gives.
-- Transitive licenses: 94 production npm packages, all permissive (MIT, ISC, BSD-3-Clause, Apache-2.0,
-  0BSD). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
+
+- Transitive licenses: 258 production npm packages, all permissive (MIT, ISC, BSD-3-Clause,
+  Apache-2.0, 0BSD, and PSF-2.0 for `argparse`, brought by `@nestjs/swagger`). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
 
 ## Updating
 

@@ -1,0 +1,402 @@
+{
+  "metadata": {
+    "title": "AREA",
+    "description": "Automate your services by linking actions to reactions."
+  },
+  "common": {
+    "appName": "AREA",
+    "skipToContent": "Skip to main content",
+    "homeLink": "AREA, home"
+  },
+  "header": {
+    "language": {
+      "label": "Language",
+      "fr": "Français",
+      "en": "English"
+    },
+    "theme": {
+      "label": "Change theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
+  },
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Dashboard",
+    "services": "Services",
+    "workflows": "Workflows",
+    "login": "Sign in",
+    "register": "Sign up",
+    "menu": "Navigation menu"
+  },
+  "home": {
+    "title": "Automate what keeps repeating between your services.",
+    "description": "Pick a trigger, add a condition if needed, then the reactions. AREA runs them for you, even when the app is closed.",
+    "login": "Sign in",
+    "register": "Create an account",
+    "example": "See an example",
+    "preview": {
+      "label": "Example: when a pull request is opened, send an email if the author is dependabot, otherwise a Discord message.",
+      "condition": "Author = dependabot?"
+    },
+    "steps": {
+      "title": "How it works",
+      "trigger": {
+        "title": "A trigger",
+        "text": "An event on a service: a pull request opened, an email received…"
+      },
+      "condition": {
+        "title": "A condition, if needed",
+        "text": "It splits the workflow into two branches on a value, such as the author."
+      },
+      "reactions": {
+        "title": "Reactions",
+        "text": "What AREA does next, reusing the trigger's values."
+      }
+    },
+    "footer": "AREA, an Epitech project."
+  },
+  "auth": {
+    "fields": {
+      "email": "Email address",
+      "password": "Password",
+      "name": "Name"
+    },
+    "errors": {
+      "emailInvalid": "Enter a valid email address.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "The password must be at least {min} characters long.",
+      "nameRequired": "Enter your name.",
+      "nameTooLong": "The name is too long.",
+      "emailTaken": "An account already uses this address.",
+      "passwordTooLong": "The password must have at most {max} characters.",
+      "wrongCredentials": "Wrong email address or password.",
+      "tooManyAttempts": "Too many attempts. Try again in a moment.",
+      "unreachable": "The server does not answer. Try again in a moment."
+    },
+    "login": {
+      "title": "Sign in",
+      "description": "Sign in to your AREA account.",
+      "submit": "Sign in",
+      "noAccount": "No account yet?",
+      "registerLink": "Sign up"
+    },
+    "register": {
+      "title": "Sign up",
+      "description": "Create an account to build your first workflows.",
+      "submit": "Create my account",
+      "hasAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    },
+    "aside": {
+      "label": "About AREA",
+      "title": "Your services, working together.",
+      "text": "A workflow links a trigger to reactions. Once enabled, it runs without you."
+    },
+    "submitting": "One moment…",
+    "signOut": "Sign out",
+    "signedOut": "You are signed out.",
+    "checking": "Checking your session…"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Where to start, and what your workflows did.",
+    "start": {
+      "title": "Getting started",
+      "services": {
+        "title": "Connect a service",
+        "text": "Let AREA use your GitHub, Gmail or Discord accounts.",
+        "action": "See the services"
+      },
+      "create": {
+        "title": "Create a workflow",
+        "text": "Put a trigger, a condition and reactions together in the editor.",
+        "action": "Open the editor"
+      },
+      "example": {
+        "title": "Start from an example",
+        "text": "A pull request that tells the team by email or on Discord.",
+        "action": "Open the example"
+      }
+    },
+    "activity": {
+      "title": "Recent activity",
+      "empty": "No runs yet. The history of your workflows will show here."
+    }
+  },
+  "services": {
+    "title": "Services",
+    "description": "Connect the accounts your workflows use. Your credentials stay encrypted on the server.",
+    "loading": "Loading the services…",
+    "about": {
+      "github": "Starts a workflow when a pull request opens on your repositories.",
+      "gmail": "Sends emails from your Gmail address. AREA does not read your messages.",
+      "discord": "Posts messages in a channel, through its webhook."
+    },
+    "status": {
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "unavailable": "Unavailable"
+    },
+    "connect": "Connect {service}",
+    "disconnect": "Disconnect",
+    "changeWebhook": "Change the webhook",
+    "connectedOn": "Connected on {date}",
+    "unavailable": "The server does not have the OAuth keys of this service yet.",
+    "returned": {
+      "connected": "{service} is connected.",
+      "failed": "The connection to {service} did not succeed."
+    },
+    "error": {
+      "title": "Could not load your services",
+      "text": "The server does not answer. Check that it is running, then try again.",
+      "retry": "Try again"
+    },
+    "webhook": {
+      "title": "Connect Discord",
+      "text": "AREA posts in the channel whose webhook you paste.",
+      "label": "Webhook URL",
+      "help": "In Discord: Channel settings › Integrations › Webhooks › Copy webhook URL.",
+      "invalid": "Paste a Discord webhook URL: https://discord.com/api/webhooks/…",
+      "failed": "The webhook could not be saved. Try again.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saved": "Discord is connected."
+    },
+    "disconnectDialog": {
+      "title": "Disconnect {service}?",
+      "text": "The workflows that use it will stop at that step until you connect it again.",
+      "cancel": "Cancel",
+      "confirm": "Disconnect",
+      "done": "{service} is disconnected.",
+      "failed": "Could not disconnect {service}."
+    }
+  },
+  "workflows": {
+    "title": "Workflows",
+    "description": "Create, enable and monitor your workflows.",
+    "openExample": "Open the example",
+    "new": "New workflow",
+    "empty": {
+      "title": "No workflow yet",
+      "text": "Create your first workflow, or start from the example to see how one is built."
+    },
+    "list": {
+      "title": "Your workflows",
+      "loading": "Loading workflows…",
+      "count": "{total, plural, one {# workflow} other {# workflows}}, {enabled, plural, =0 {none active} other {# active}}",
+      "noTrigger": "No trigger",
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "updated": "updated {date}",
+      "toggle": "Enable “{name}”",
+      "enabled": "Active",
+      "disabled": "Inactive",
+      "actions": "Actions for “{name}”",
+      "open": "Open in the editor",
+      "delete": "Delete",
+      "more": "Show more",
+      "loadingMore": "Loading…"
+    },
+    "toggle": {
+      "enabled": "“{name}” is enabled.",
+      "disabled": "“{name}” is disabled.",
+      "failed": "Could not change the state of “{name}”."
+    },
+    "delete": {
+      "title": "Delete “{name}”?",
+      "text": "The workflow stops and cannot be recovered.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "done": "“{name}” was deleted.",
+      "failed": "Could not delete “{name}”."
+    },
+    "error": {
+      "title": "Could not load your workflows",
+      "text": "The server does not answer. Check that it is running, then try again.",
+      "retry": "Try again"
+    }
+  },
+  "builder": {
+    "title": "Workflow editor",
+    "description": "Put together the trigger, the condition and the reactions of your workflow.",
+    "canvasLabel": "Workflow editing area",
+    "simulated": "Provisional step catalogue: the server does not publish it yet, and only accepts the condition for now.",
+    "toolbar": {
+      "name": "Workflow name",
+      "view": "View",
+      "canvas": "Canvas",
+      "list": "List",
+      "save": "Save",
+      "showJson": "Show JSON",
+      "saveBlocked": "The workflow has {count, plural, one {# problem} other {# problems}} to fix."
+    },
+    "kinds": {
+      "trigger": "Trigger",
+      "reaction": "Reaction",
+      "condition": "Condition"
+    },
+    "branches": {
+      "true": "If yes",
+      "false": "Otherwise"
+    },
+    "canvas": {
+      "addTrigger": "Choose a trigger",
+      "addStep": "Add a step after {name}",
+      "addInBranch": "Add a step in the “{branch}” branch of {name}",
+      "link": "Link from {from} to {to}",
+      "openLink": "Link from {from} to a new step"
+    },
+    "picker": {
+      "title": "Add a step",
+      "triggerTitle": "Choose a trigger",
+      "description": "Search for a service or an action.",
+      "search": "Search",
+      "empty": "No results."
+    },
+    "panel": {
+      "label": "Step settings",
+      "close": "Close the panel",
+      "name": "Step name",
+      "nameHelp": "Used in references: letters, digits, “_” and “-”.",
+      "nameErrors": {
+        "invalid": "Letters, digits, “_” and “-” only.",
+        "taken": "Another step already has this name."
+      },
+      "rename": "Rename",
+      "insertValue": "Insert a value",
+      "insertValueFor": "Insert a value in “{param}”",
+      "noValues": "No value available: the previous steps publish none.",
+      "publishes": "Published values",
+      "addAfter": "Add a step after",
+      "remove": "Delete the step",
+      "removed": "Step {name} deleted.",
+      "removeErrors": {
+        "isTrigger": "The trigger can only be deleted when it is the only step.",
+        "conditionHasTwoBranches": "Empty one of the two branches of the condition first.",
+        "unknown": "This step no longer exists."
+      },
+      "required": "required"
+    },
+    "list": {
+      "label": "Workflow steps",
+      "empty": "No steps yet.",
+      "issues": "{count, plural, one {# problem} other {# problems}}"
+    },
+    "json": {
+      "title": "Workflow as JSON",
+      "description": "The body sent to POST /workflows on save."
+    },
+    "issues": {
+      "title": "Problems",
+      "none": "No problems.",
+      "noTrigger": "Choose a trigger.",
+      "noReaction": "Add at least one reaction.",
+      "unknownType": "{node}: unknown step type.",
+      "requiredParam": "{node}: “{param}” is required.",
+      "invalidReference": "{node}: {detail} is not a valid reference.",
+      "unknownReference": "{node}: {detail} matches no value of a previous step.",
+      "emptyBranch": "{node}: the condition has no branch.",
+      "noName": "Give the workflow a name.",
+      "serverTitle": "Rejected by the server"
+    },
+    "services": {
+      "github": "GitHub",
+      "gmail": "Gmail",
+      "discord": "Discord",
+      "logic": "Logic"
+    },
+    "nodeTypes": {
+      "github": {
+        "pr_opened": {
+          "label": "Pull request opened"
+        }
+      },
+      "gmail": {
+        "send_email": {
+          "label": "Send an email"
+        }
+      },
+      "discord": {
+        "send_message": {
+          "label": "Send a message"
+        }
+      },
+      "logic": {
+        "condition": {
+          "label": "Condition"
+        }
+      }
+    },
+    "params": {
+      "repository": "Repository (owner/name)",
+      "value": "Value",
+      "operator": "Operator",
+      "compare": "Compare with",
+      "content": "Message",
+      "to": "Recipient",
+      "subject": "Subject",
+      "body": "Body"
+    },
+    "operators": {
+      "equals": "equals",
+      "not_equals": "is not",
+      "contains": "contains"
+    },
+    "flow": {
+      "nodeDescription": "Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.",
+      "nodeDescriptionKeyboardDisabled": "Press enter or space to select a node. Press delete to remove it and escape to cancel.",
+      "nodeMoved": "Moved selected node {direction}. New position, x: {x}, y: {y}",
+      "edgeDescription": "Press enter or space to select an edge. You can then press delete to remove it or escape to cancel.",
+      "controls": "Canvas controls",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fitView": "Fit view",
+      "interactive": "Toggle editing",
+      "minimap": "Mini map",
+      "handle": "Connection handle"
+    },
+    "save": {
+      "saved": "Workflow saved.",
+      "rejected": "The server rejected the workflow: {count, plural, one {# problem} other {# problems}}.",
+      "failed": "The server cannot be reached. Try again later.",
+      "saving": "Saving…",
+      "readOnly": "This workflow is saved: the server cannot change it yet, only enable or delete it."
+    },
+    "load": {
+      "loading": "Loading the workflow…",
+      "notFound": "This workflow does not exist or was deleted.",
+      "failed": "The workflow could not be loaded."
+    },
+    "catalog": {
+      "loading": "Loading the available steps…",
+      "failed": "The available steps could not be loaded from the server.",
+      "retry": "Try again"
+    },
+    "serverIssues": {
+      "DUPLICATE_NODE_NAME": "Another step is already named “{node}”.",
+      "LINK_TO_UNKNOWN_NODE": "A link points to “{node}”, which does not exist.",
+      "DUPLICATE_LINK": "“{node}” is linked twice to the same step.",
+      "INVALID_REFERENCE": "“{node}” contains a badly written reference.",
+      "UNDECLARED_REFERENCE": "“{node}” refers to a step that does not exist.",
+      "UNDECLARED_KEY": "“{node}” uses a value its step does not publish.",
+      "UNKNOWN_NODE_TYPE": "“{node}” has a type the server does not know.",
+      "MISSING_TRIGGER": "The workflow has no trigger.",
+      "MULTIPLE_TRIGGERS": "“{node}” is a second trigger.",
+      "NOT_LINEAR": "“{node}” breaks the chain of steps.",
+      "MULTIPLE_CONDITIONS": "“{node}” is a second condition.",
+      "MISSING_PARAM": "“{node}”: the parameter “{param}” is required.",
+      "UNKNOWN_PARAM": "“{node}”: the parameter “{param}” is not expected by this type of step.",
+      "INVALID_CONDITION_BRANCHES": "The condition “{node}” needs one or two branches, “If yes” and “Otherwise”.",
+      "BRANCH_OUTSIDE_CONDITION": "“{node}” is not a condition: its links cannot carry a branch.",
+      "BRANCHES_MERGE": "The two branches meet again at “{node}”.",
+      "FORWARD_REFERENCE": "“{node}” uses a value of a step that runs after it.",
+      "SELF_REFERENCE": "“{node}” refers to itself."
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This page does not exist or has moved.",
+    "home": "Back to home"
+  }
+}

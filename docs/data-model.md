@@ -64,8 +64,12 @@ For each workflow found:
      → not new: nothing to do for this workflow, go to the next one
   5. The Engine creates a Run (running), and RunRepository saves it right away
   6. Each node runs:
-       - NodeType port: the connector adapter calls the third-party service (Discord, Gmail…)
-       - CredentialStore port: the Engine gets the user's token from Auth, only when the node needs it
+       - NodeExecutor port: the NodeTypeRegistry runs the node type of the node's key,
+         whose plugin calls the third-party service (Discord, Gmail…)
+       - CredentialStore port (with Auth, #14): when the node type sets `credential: true`, the
+         Engine gets the owner's token or webhook for the plugin's service from Auth and gives it
+         to the plugin in `ctx.credential`. A service the owner has not connected, or a credential
+         that cannot be read (a token that no longer decrypts or refreshes), fails the node
      A NodeRun records what the node produced, and RunRepository saves it after each node
   7. RunRepository saves the Run's final status (success or failed)
 ```
@@ -76,6 +80,12 @@ Why this order:
 - Checking and recording the event are one atomic operation: two workers seeing the same event cannot both get "new".
 - Runs are independent: a "not new" answer or a failure for one workflow does not stop the others.
 - The Run is saved at creation and after each node, so a stop in the middle still leaves a trace showing how far the execution went.
+
+How it is built today (#27, #57):
+
+- The hook scheduler (`engine/adapters/scheduler`) calls the inbound port `PollTriggers` every `TRIGGER_POLL_SECONDS` (60 by default, 0 turns it off). `PollTriggers` reads every enabled workflow (`WorkflowRepository.listEnabled`) and calls its trigger's `poll` with the node's parameters, the owner's credential when the trigger needs one, and the date the workflow was turned on (`enabledAt`). Each occurrence goes to `RunWorkflow` (steps 4 and 6); an occurrence polled again is "not new".
+- The scheduler runs in the `api` process: Compose has no `worker` service yet. A `worker` service would start the same image with the hooks on, and `api` would set `TRIGGER_POLL_SECONDS=0`. Running both at once stays safe, since EventStore answers "new" once.
+- Runs are returned by `RunWorkflow` and written to the logs, not saved yet: `RunRepository` (steps 5 and 7) is still to build.
 
 ## Aggregates and ports
 
@@ -91,7 +101,8 @@ Other outbound ports (not repositories):
 
 | Port | Implemented by | Used when |
 | --- | --- | --- |
-| `NodeType` | Connectors module: one adapter per type of Action or REAction, found through a registry (key → adapter) filled at startup | Only while a node runs (step 6) |
+| `NodeTypeCatalog` | `NodeTypeRegistry`, filled at startup with the plugins of `plugins/` | On save: kinds, parameters and published keys of each type (#20, #21, #24) |
+| `NodeExecutor` | The same `NodeTypeRegistry` | Only while a node runs (step 6) |
 | `CredentialStore` | An adapter that calls Auth | Only while a node that needs a token runs (step 6) |
 
 ## Entities
@@ -103,7 +114,7 @@ Other outbound ports (not repositories):
 - **Readers:** Engine (called by the api and the worker). Admin goes through the Engine (`ListWorkflows`), never through the table.
 - **Lifecycle:** draft in the builder → saved (validated on "Save") → editable. Active / paused states (`EnableWorkflow`) are still open.
 - **Invariants:** two nodes of the same workflow never share a name; no link points to a node that does not exist.
-- **Structure rules (subject p.5, #20):** a linear chain; at most one condition, never nested; the condition has exactly two successors; the two branches never merge. A workflow with no condition, or with a single reaction, stays valid. The Workflow root checks these rules with the others before saving.
+- **Structure rules (subject p.5, #20):** exactly one trigger; a linear chain; at most one condition, never nested; the condition has one or two successors, on different branches (`"true"`, `"false"`), and a branch left out means "do nothing"; the two branches never merge. The kind of each node (trigger, condition, action) comes from its NodeType. A workflow with no condition, or with a single reaction, stays valid. The Workflow root checks these rules with the others before saving.
 - **Relations:** contains N Nodes and N Links; saved by `WorkflowRepository` as a whole.
 
 ### Node
@@ -153,10 +164,10 @@ Other outbound ports (not repositories):
 
 ### NodeType (Connectors)
 
-- **Responsibility:** describes a type of Action or REAction (e.g. "PR opened", "Discord: send a message") and the code that runs it. It is a port: adding a service means adding an adapter, without changing the Engine (ENG-EXT).
-- **Owner:** Connectors, the set of adapters implementing the NodeType port. It is code, not data written by the user.
-- **Identity:** a key such as `github.pr_opened` or `discord.send_message`.
-- **Readers:** Engine, through a registry that maps each key to its adapter. The registry is filled once at startup (`api` or `worker` registers the adapters, ADR-004); the executor asks it for the adapter of each node's key. The domain knows the key, never the adapter class.
+- **Responsibility:** describes a type of trigger, condition or action (e.g. "PR opened", "Discord: send a message") and the code that runs it. Written as a `NodeTypeDefinition` of `@area/plugin-sdk`: `key`, `kind`, `params`, `secretParams`, `publishes`, `description` (fr, en) and `execute`. Adding a service means adding a plugin, without changing the Engine (ENG-EXT).
+- **Owner:** Connectors, the plugins in `plugins/` (one pnpm package per service). It is code, not data written by the user: no table.
+- **Identity:** a key such as `github.pr_opened` or `discord.send_message`, frozen once published.
+- **Readers:** Engine, through the `NodeTypeRegistry`. It is filled once at startup from `server/src/plugins.ts` (ADR-004), refuses a plugin that breaks a rule, and keeps each type by its key in memory. It answers both `NodeTypeCatalog` (validation) and `NodeExecutor` (execution). The domain knows the key, never the plugin.
 - **Relations:** used by 0..N Nodes.
 
 ### User (Auth)
@@ -172,7 +183,7 @@ mail to the reviewer. Node names below are illustrative.
 **After the user clicks "Save"** (definition, nothing has happened yet):
 
 - one Workflow, owned by the user;
-- its Nodes: the trigger, the condition, the Discord node and the Gmail node, each with its name and parameters (`repository`, `channel`, `content`, `to`…);
+- its Nodes: the trigger, the condition, the Discord node and the Gmail node, each with its name and parameters (`repository`, `content`, `to`…);
 - the Links between them.
 
 **At 10:00, PR #1 ("Fix login", towards `main`); at 10:05, PR #2 ("Add tests", towards `dev`).**
@@ -182,7 +193,7 @@ What exists at 10:06 (execution):
 | --- | --- | --- |
 | TriggerEvent (`event_id` + `workflow_id`) | yes | yes |
 | Run | yes, `success` | depends on the open decision on the "no" branch |
-| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_url`), Gmail (publishes `message_id`) | depends on the same decision |
+| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_id`), Gmail (publishes `message_id`) | depends on the same decision |
 
 Nothing created at 10:06 existed at "Save" time: the PR titles and the Discord message URL live in
 TriggerEvent and NodeRun, never in Node.
@@ -202,6 +213,7 @@ TriggerEvent and NodeRun, never in Node.
 
 | Decision | Why | Rejected alternative |
 | --- | --- | --- |
+| A condition may have a single branch; the branch left out does nothing | The MVP workflow notifies nobody for a pull request towards another branch | Two branches always, with a node that does nothing |
 | Three aggregates (Workflow, TriggerEvent, Run), one repository each | Nodes and Links never exist without their workflow; TriggerEvent can exist without a Run; Run history must survive workflow changes | One repository per table |
 | The Workflow root guarantees its invariants before saving | A Node or a Link alone cannot see the other nodes | Checking each part separately |
 | A node is identified by a fixed name, unique in its workflow | Errors (#21) and published keys (#24) must keep pointing to the right node | Its position in the workflow |
@@ -214,7 +226,10 @@ TriggerEvent and NodeRun, never in Node.
 | A finished Run never changes; the Engine writes, Observability reads | Reliable history (SYS-OBS) | - |
 | The Run is saved at creation and after each node; a running Run only adds NodeRuns | A stop in the middle leaves a trace of how far the execution went | Saving only at the end (nothing left after a crash) |
 | Tokens are owned by Auth and lent through `CredentialStore` | Admin must never see tokens; the Engine only needs them while running a node | Engine storing tokens |
-| A Node refers to its NodeType by a key; a registry filled at startup maps keys to adapters | Several connector adapters are active at once and the domain must not import any of them (ENG-EXT: a new service is one adapter plus one registration) | The domain choosing the adapter class itself |
+| A Node refers to its NodeType by a key; the `NodeTypeRegistry`, filled at startup, maps keys to the node types of the plugins | Several plugins are active at once and the domain must not import any of them (ENG-EXT: a new service is one plugin plus one line in `server/src/plugins.ts`) | The domain choosing the plugin itself |
+| NodeType is code only: plugins compiled in the image, loaded at startup, no table (#155) | A type is code; a table would be a second source that can disagree with it | A `node_types` table |
+| Trigger, condition and action are all Nodes; their NodeType gives the `kind` (#155) | The structure rules read the kind, without special nodes | A separate trigger entity |
+| A service credential (webhook, token) is kept by Auth and given to the node in `ctx.credential` when it runs, never a parameter of the workflow (#169, #173) | Stored once per user, encrypted, refreshed by Auth; workflows hold no secret | A secret parameter in each node, stored in clear in the workflow (the MVP's first version, #159) |
 
 The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.md); data ownership will be added to ADR-004
 ("Communication between modules").
@@ -224,12 +239,9 @@ The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.
 | Question | What it affects |
 | --- | --- |
 | Which data structure holds the two successors of the condition? The shape is fixed by #20 (two successors, no nesting, no merge); only the representation is open. | Links, RunWorkflow, OpenAPI contract |
-| Is an empty branch valid (e.g. the "no" branch of the MVP workflow)? | Workflow structure rules (#20, #23) |
 | Is the draft stored on the server or only in the client? | Workflow lifecycle, validation status (#21) |
-| NodeType: a table in the database or code only? | NodeType, `catalogVersion`, ENG-EXT |
 | Does a "no" answer of a condition create a Run? | Run, history (SYS-OBS) |
 | Does a running execution follow the old or the new version of an edited workflow? Should a Run keep a copy of the definition? | Workflow, Run |
-| Are trigger, reaction and condition all Nodes? | Node, NodeType |
 | What makes a workflow unique, and what identifies a Run? | Workflow, Run |
 | Active / paused states of a workflow (`EnableWorkflow`) | Workflow lifecycle |
 | Does the worker poll GitHub once when several workflows watch the same repository? | Hooks, API rate limits |

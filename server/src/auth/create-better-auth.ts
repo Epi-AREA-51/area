@@ -1,0 +1,60 @@
+// The Better Auth instance: accounts with email and password (#12), and the OAuth connections of
+// the services (#14), whose tokens it stores encrypted and refreshes (ADR
+// "benchmark-technique-backend", "Authentication and delegated access").
+
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { memoryAdapter } from "better-auth/adapters/memory";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { authSchema } from "./adapters/postgres/schema.ts";
+import type { AuthConfig } from "./auth-config.ts";
+
+/**
+ * Better Auth answers under /api/auth, the path the browser uses: it builds the OAuth callback
+ * URLs from it. nginx and the Vite dev server strip /api, so the server mounts it on /auth and
+ * puts the prefix back (mount-better-auth.ts).
+ */
+export const BETTER_AUTH_BASE_PATH = "/api/auth";
+
+export function createBetterAuth(config: AuthConfig, db: NodePgDatabase | undefined) {
+  return betterAuth({
+    appName: "AREA",
+    secret: config.secret,
+    baseURL: config.publicUrl,
+    basePath: BETTER_AUTH_BASE_PATH,
+    trustedOrigins: [...config.trustedOrigins],
+    database: db
+      ? drizzleAdapter(db, { provider: "pg", schema: authSchema })
+      : memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+    emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128 },
+    socialProviders: {
+      ...(config.google && {
+        // offline + consent: Google gives a refresh token, so the worker can act without the user.
+        google: { ...config.google, accessType: "offline", prompt: "consent" },
+      }),
+      ...(config.github && { github: config.github }),
+    },
+    account: {
+      encryptOAuthTokens: true,
+      accountLinking: {
+        enabled: true,
+        // A service is linked only by a signed-in user who asks for it (POST /connections/...),
+        // never on a sign-in that happens to share an email.
+        disableImplicitLinking: true,
+        // The GitHub or Google account of a service rarely has the AREA account's email.
+        allowDifferentEmails: true,
+      },
+    },
+    disabledPaths: [
+      // Service tokens never leave the server: the engine reads them through Auth.
+      "/get-access-token",
+      "/refresh-token",
+      "/account-info",
+      // Signing in with GitHub or Google is #13 (M3): for now they only connect services.
+      "/sign-in/social",
+    ],
+    telemetry: { enabled: false },
+  });
+}
+
+export type BetterAuthInstance = ReturnType<typeof createBetterAuth>;

@@ -1,7 +1,7 @@
 // Data substitution: {{ node.key }} is replaced by a published value, never evaluated as code.
 // Decided: a missing value is reported, not handled here;
 // values are string | number | boolean.
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { substitute } from "./substitute.ts";
 import type { PublishedValues } from "./types.ts";

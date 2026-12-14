@@ -1,0 +1,402 @@
+{
+  "metadata": {
+    "title": "AREA",
+    "description": "Automatisez vos services en reliant des actions à des réactions."
+  },
+  "common": {
+    "appName": "AREA",
+    "skipToContent": "Aller au contenu principal",
+    "homeLink": "AREA, accueil"
+  },
+  "header": {
+    "language": {
+      "label": "Langue",
+      "fr": "Français",
+      "en": "English"
+    },
+    "theme": {
+      "label": "Changer de thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    }
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "dashboard": "Tableau de bord",
+    "services": "Services",
+    "workflows": "Workflows",
+    "login": "Se connecter",
+    "register": "Créer un compte",
+    "menu": "Menu de navigation"
+  },
+  "home": {
+    "title": "Automatisez ce qui se répète entre vos services.",
+    "description": "Choisissez un déclencheur, ajoutez une condition si besoin, puis les réactions. AREA les exécute pour vous, même quand l'application est fermée.",
+    "login": "Se connecter",
+    "register": "Créer un compte",
+    "example": "Voir un exemple",
+    "preview": {
+      "label": "Exemple : quand une pull request s'ouvre, envoyer un e-mail si l'auteur est dependabot, sinon un message Discord.",
+      "condition": "Auteur = dependabot ?"
+    },
+    "steps": {
+      "title": "Comment ça marche",
+      "trigger": {
+        "title": "Un déclencheur",
+        "text": "Un événement sur un service : une pull request ouverte, un e-mail reçu…"
+      },
+      "condition": {
+        "title": "Une condition, si besoin",
+        "text": "Elle sépare le workflow en deux branches selon une valeur, par exemple l'auteur."
+      },
+      "reactions": {
+        "title": "Des réactions",
+        "text": "Ce qu'AREA fait ensuite, en réutilisant les valeurs du déclencheur."
+      }
+    },
+    "footer": "AREA, projet Epitech."
+  },
+  "auth": {
+    "fields": {
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "name": "Nom"
+    },
+    "errors": {
+      "emailInvalid": "Saisissez une adresse e-mail valide.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins {min} caractères.",
+      "nameRequired": "Saisissez votre nom.",
+      "nameTooLong": "Le nom est trop long.",
+      "emailTaken": "Un compte existe déjà avec cette adresse.",
+      "passwordTooLong": "Le mot de passe doit contenir au plus {max} caractères.",
+      "wrongCredentials": "Adresse e-mail ou mot de passe incorrect.",
+      "tooManyAttempts": "Trop de tentatives. Réessayez dans un moment.",
+      "unreachable": "Le serveur ne répond pas. Réessayez dans un moment."
+    },
+    "login": {
+      "title": "Connexion",
+      "description": "Connectez-vous à votre compte AREA.",
+      "submit": "Se connecter",
+      "noAccount": "Pas encore de compte ?",
+      "registerLink": "Créer un compte"
+    },
+    "register": {
+      "title": "Créer un compte",
+      "description": "Inscrivez-vous pour créer vos premiers workflows.",
+      "submit": "Créer mon compte",
+      "hasAccount": "Déjà un compte ?",
+      "loginLink": "Se connecter"
+    },
+    "aside": {
+      "label": "Présentation d'AREA",
+      "title": "Vos services travaillent ensemble.",
+      "text": "Un workflow relie un déclencheur à des réactions. Une fois activé, il tourne sans vous."
+    },
+    "submitting": "Un instant…",
+    "signOut": "Se déconnecter",
+    "signedOut": "Vous êtes déconnecté.",
+    "checking": "Vérification de votre session…"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "description": "Par où commencer, et l'activité de vos workflows.",
+    "start": {
+      "title": "Pour commencer",
+      "services": {
+        "title": "Connecter un service",
+        "text": "Autorisez AREA à utiliser vos comptes GitHub, Gmail ou Discord.",
+        "action": "Voir les services"
+      },
+      "create": {
+        "title": "Créer un workflow",
+        "text": "Assemblez un déclencheur, une condition et des réactions dans l'éditeur.",
+        "action": "Ouvrir l'éditeur"
+      },
+      "example": {
+        "title": "Partir d'un exemple",
+        "text": "Une pull request qui prévient l'équipe par e-mail ou sur Discord.",
+        "action": "Ouvrir l'exemple"
+      }
+    },
+    "activity": {
+      "title": "Activité récente",
+      "empty": "Aucune exécution pour l'instant. L'historique de vos workflows apparaîtra ici."
+    }
+  },
+  "services": {
+    "title": "Services",
+    "description": "Connectez les comptes que vos workflows utilisent. Vos identifiants restent chiffrés sur le serveur.",
+    "loading": "Chargement des services…",
+    "about": {
+      "github": "Déclenche un workflow quand une pull request s'ouvre sur vos dépôts.",
+      "gmail": "Envoie des e-mails depuis votre adresse Gmail. AREA ne lit pas vos messages.",
+      "discord": "Publie des messages dans un salon, grâce à son webhook."
+    },
+    "status": {
+      "connected": "Connecté",
+      "notConnected": "Non connecté",
+      "unavailable": "Indisponible"
+    },
+    "connect": "Connecter {service}",
+    "disconnect": "Déconnecter",
+    "changeWebhook": "Changer le webhook",
+    "connectedOn": "Connecté le {date}",
+    "unavailable": "Le serveur n'a pas encore les clés OAuth de ce service.",
+    "returned": {
+      "connected": "{service} est connecté.",
+      "failed": "La connexion à {service} n'a pas abouti."
+    },
+    "error": {
+      "title": "Impossible de charger vos services",
+      "text": "Le serveur ne répond pas. Vérifiez qu'il est lancé, puis réessayez.",
+      "retry": "Réessayer"
+    },
+    "webhook": {
+      "title": "Connecter Discord",
+      "text": "AREA publie dans le salon dont vous collez le webhook.",
+      "label": "URL du webhook",
+      "help": "Dans Discord : Paramètres du salon › Intégrations › Webhooks › Copier l'URL du webhook.",
+      "invalid": "Collez une URL de webhook Discord : https://discord.com/api/webhooks/…",
+      "failed": "Le webhook n'a pas pu être enregistré. Réessayez.",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "saved": "Discord est connecté."
+    },
+    "disconnectDialog": {
+      "title": "Déconnecter {service} ?",
+      "text": "Les workflows qui l'utilisent s'arrêteront à cette étape jusqu'à ce que vous le reconnectiez.",
+      "cancel": "Annuler",
+      "confirm": "Déconnecter",
+      "done": "{service} est déconnecté.",
+      "failed": "Impossible de déconnecter {service}."
+    }
+  },
+  "workflows": {
+    "title": "Workflows",
+    "description": "Créez, activez et suivez vos workflows.",
+    "openExample": "Ouvrir l'exemple",
+    "new": "Nouveau workflow",
+    "empty": {
+      "title": "Aucun workflow pour l'instant",
+      "text": "Créez votre premier workflow, ou partez de l'exemple pour voir comment il est construit."
+    },
+    "list": {
+      "title": "Vos workflows",
+      "loading": "Chargement des workflows…",
+      "count": "{total, plural, one {# workflow} other {# workflows}}, {enabled, plural, =0 {aucun actif} one {# actif} other {# actifs}}",
+      "noTrigger": "Sans déclencheur",
+      "steps": "{count, plural, one {# étape} other {# étapes}}",
+      "updated": "modifié le {date}",
+      "toggle": "Activer « {name} »",
+      "enabled": "Actif",
+      "disabled": "Inactif",
+      "actions": "Actions pour « {name} »",
+      "open": "Ouvrir dans l'éditeur",
+      "delete": "Supprimer",
+      "more": "Afficher plus",
+      "loadingMore": "Chargement…"
+    },
+    "toggle": {
+      "enabled": "« {name} » est activé.",
+      "disabled": "« {name} » est désactivé.",
+      "failed": "Impossible de changer l'état de « {name} »."
+    },
+    "delete": {
+      "title": "Supprimer « {name} » ?",
+      "text": "Le workflow s'arrête et ne pourra pas être récupéré.",
+      "cancel": "Annuler",
+      "confirm": "Supprimer",
+      "done": "« {name} » a été supprimé.",
+      "failed": "Impossible de supprimer « {name} »."
+    },
+    "error": {
+      "title": "Impossible de charger vos workflows",
+      "text": "Le serveur ne répond pas. Vérifiez qu'il est lancé, puis réessayez.",
+      "retry": "Réessayer"
+    }
+  },
+  "builder": {
+    "title": "Éditeur de workflow",
+    "description": "Assemblez le déclencheur, la condition et les réactions de votre workflow.",
+    "canvasLabel": "Zone d'édition du workflow",
+    "simulated": "Catalogue d'étapes provisoire : le serveur ne le publie pas encore, et n'accepte pour l'instant que la condition.",
+    "toolbar": {
+      "name": "Nom du workflow",
+      "view": "Affichage",
+      "canvas": "Canevas",
+      "list": "Liste",
+      "save": "Enregistrer",
+      "showJson": "Voir le JSON",
+      "saveBlocked": "Le workflow a {count, plural, one {# problème} other {# problèmes}} à corriger."
+    },
+    "kinds": {
+      "trigger": "Déclencheur",
+      "reaction": "Réaction",
+      "condition": "Condition"
+    },
+    "branches": {
+      "true": "Si oui",
+      "false": "Sinon"
+    },
+    "canvas": {
+      "addTrigger": "Choisir un déclencheur",
+      "addStep": "Ajouter une étape après {name}",
+      "addInBranch": "Ajouter une étape dans la branche « {branch} » de {name}",
+      "link": "Lien de {from} vers {to}",
+      "openLink": "Lien de {from} vers l'ajout d'une étape"
+    },
+    "picker": {
+      "title": "Ajouter une étape",
+      "triggerTitle": "Choisir un déclencheur",
+      "description": "Recherchez un service ou une action.",
+      "search": "Rechercher",
+      "empty": "Aucun résultat."
+    },
+    "panel": {
+      "label": "Configuration de l'étape",
+      "close": "Fermer le panneau",
+      "name": "Nom de l'étape",
+      "nameHelp": "Utilisé dans les références : lettres, chiffres, « _ » et « - ».",
+      "nameErrors": {
+        "invalid": "Lettres, chiffres, « _ » et « - » uniquement.",
+        "taken": "Une autre étape porte déjà ce nom."
+      },
+      "rename": "Renommer",
+      "insertValue": "Insérer une valeur",
+      "insertValueFor": "Insérer une valeur dans « {param} »",
+      "noValues": "Aucune valeur disponible : les étapes précédentes n'en publient pas.",
+      "publishes": "Valeurs publiées",
+      "addAfter": "Ajouter une étape après",
+      "remove": "Supprimer l'étape",
+      "removed": "Étape {name} supprimée.",
+      "removeErrors": {
+        "isTrigger": "Le déclencheur ne peut être supprimé que s'il est la seule étape.",
+        "conditionHasTwoBranches": "Videz d'abord une des deux branches de la condition.",
+        "unknown": "Cette étape n'existe plus."
+      },
+      "required": "obligatoire"
+    },
+    "list": {
+      "label": "Étapes du workflow",
+      "empty": "Aucune étape pour l'instant.",
+      "issues": "{count, plural, one {# problème} other {# problèmes}}"
+    },
+    "json": {
+      "title": "Workflow au format JSON",
+      "description": "Le corps envoyé à POST /workflows à l'enregistrement."
+    },
+    "issues": {
+      "title": "Problèmes",
+      "none": "Aucun problème.",
+      "noTrigger": "Choisissez un déclencheur.",
+      "noReaction": "Ajoutez au moins une réaction.",
+      "unknownType": "{node} : type d'étape inconnu.",
+      "requiredParam": "{node} : « {param} » est obligatoire.",
+      "invalidReference": "{node} : {detail} n'est pas une référence valide.",
+      "unknownReference": "{node} : {detail} ne correspond à aucune valeur d'une étape précédente.",
+      "emptyBranch": "{node} : la condition n'a aucune branche.",
+      "noName": "Donnez un nom au workflow.",
+      "serverTitle": "Refusé par le serveur"
+    },
+    "services": {
+      "github": "GitHub",
+      "gmail": "Gmail",
+      "discord": "Discord",
+      "logic": "Logique"
+    },
+    "nodeTypes": {
+      "github": {
+        "pr_opened": {
+          "label": "Pull request ouverte"
+        }
+      },
+      "gmail": {
+        "send_email": {
+          "label": "Envoyer un e-mail"
+        }
+      },
+      "discord": {
+        "send_message": {
+          "label": "Envoyer un message"
+        }
+      },
+      "logic": {
+        "condition": {
+          "label": "Condition"
+        }
+      }
+    },
+    "params": {
+      "repository": "Dépôt (propriétaire/nom)",
+      "value": "Valeur",
+      "operator": "Opérateur",
+      "compare": "Comparer à",
+      "content": "Message",
+      "to": "Destinataire",
+      "subject": "Objet",
+      "body": "Contenu"
+    },
+    "operators": {
+      "equals": "est égal à",
+      "not_equals": "est différent de",
+      "contains": "contient"
+    },
+    "flow": {
+      "nodeDescription": "Appuyez sur Entrée ou Espace pour sélectionner un nœud. Utilisez ensuite les flèches pour le déplacer. Appuyez sur Suppr pour le retirer et sur Échap pour annuler.",
+      "nodeDescriptionKeyboardDisabled": "Appuyez sur Entrée ou Espace pour sélectionner un nœud. Appuyez sur Suppr pour le retirer et sur Échap pour annuler.",
+      "nodeMoved": "Nœud sélectionné déplacé vers {direction}. Nouvelle position : x {x}, y {y}",
+      "edgeDescription": "Appuyez sur Entrée ou Espace pour sélectionner un lien. Appuyez ensuite sur Suppr pour le retirer ou sur Échap pour annuler.",
+      "controls": "Commandes du canevas",
+      "zoomIn": "Zoom avant",
+      "zoomOut": "Zoom arrière",
+      "fitView": "Ajuster à la vue",
+      "interactive": "Activer ou désactiver l’édition",
+      "minimap": "Mini-carte",
+      "handle": "Point de connexion"
+    },
+    "save": {
+      "saved": "Workflow enregistré.",
+      "rejected": "Le serveur a refusé le workflow : {count, plural, one {# problème} other {# problèmes}}.",
+      "failed": "Impossible de joindre le serveur. Réessayez plus tard.",
+      "saving": "Enregistrement…",
+      "readOnly": "Ce workflow est enregistré : le serveur ne permet pas encore de le modifier, seulement de l'activer ou de le supprimer."
+    },
+    "load": {
+      "loading": "Chargement du workflow…",
+      "notFound": "Ce workflow n'existe pas ou a été supprimé.",
+      "failed": "Impossible de charger le workflow."
+    },
+    "catalog": {
+      "loading": "Chargement des étapes disponibles…",
+      "failed": "Impossible de charger les étapes disponibles depuis le serveur.",
+      "retry": "Réessayer"
+    },
+    "serverIssues": {
+      "DUPLICATE_NODE_NAME": "Une autre étape s'appelle déjà « {node} ».",
+      "LINK_TO_UNKNOWN_NODE": "Un lien pointe vers « {node} », qui n'existe pas.",
+      "DUPLICATE_LINK": "« {node} » est relié deux fois à la même étape.",
+      "INVALID_REFERENCE": "« {node} » contient une référence mal écrite.",
+      "UNDECLARED_REFERENCE": "« {node} » fait référence à une étape qui n'existe pas.",
+      "UNDECLARED_KEY": "« {node} » utilise une valeur que son étape ne publie pas.",
+      "UNKNOWN_NODE_TYPE": "« {node} » a un type inconnu du serveur.",
+      "MISSING_TRIGGER": "Le workflow n'a pas de déclencheur.",
+      "MULTIPLE_TRIGGERS": "« {node} » est un deuxième déclencheur.",
+      "NOT_LINEAR": "« {node} » casse la chaîne d'étapes.",
+      "MULTIPLE_CONDITIONS": "« {node} » est une deuxième condition.",
+      "MISSING_PARAM": "« {node} » : le paramètre « {param} » est obligatoire.",
+      "UNKNOWN_PARAM": "« {node} » : le paramètre « {param} » n'est pas attendu par ce type d'étape.",
+      "INVALID_CONDITION_BRANCHES": "La condition « {node} » doit avoir une ou deux branches, « Si oui » et « Sinon ».",
+      "BRANCH_OUTSIDE_CONDITION": "« {node} » n'est pas une condition : ses liens ne peuvent pas porter de branche.",
+      "BRANCHES_MERGE": "Les deux branches se rejoignent sur « {node} ».",
+      "FORWARD_REFERENCE": "« {node} » utilise une valeur d'une étape qui s'exécute après elle.",
+      "SELF_REFERENCE": "« {node} » fait référence à elle-même."
+    }
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "Cette page n'existe pas ou a été déplacée.",
+    "home": "Retour à l'accueil"
+  }
+}

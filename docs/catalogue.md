@@ -25,8 +25,16 @@ Three services, enough for the MVP workflow (#57): a trigger, a condition and tw
 | Service | Component | Kind | Key | Parameters | Published keys |
 | --- | --- | --- | --- | --- | --- |
 | GitHub | Pull request opened | Action | `github.pr_opened` | `repository` | `title`, `url`, `author`, `base`, `number` |
-| Discord | Send a message | REAction | `discord.send_message` | `channel`, `content` | `message_url` |
-| Gmail | Send an email | REAction | `gmail.send_email` (proposed) | `to`, `subject`, `body` | `message_id` |
+| Logic | Condition | Condition | `logic.condition` | `value`, `operator` (`equals`, `not_equals`, `contains`), `compare` | `result` |
+| Discord | Send a message | REAction | `discord.send_message` | `content` | `message_id` |
+| Gmail | Send an email | REAction | `gmail.send_email` | `to`, `subject`, `body` | `message_id` |
+
+Each key is a node type of a plugin in `plugins/<service>`, on `@area/plugin-sdk`:
+`logic.condition` in `plugins/logic` (#155), `discord.send_message` and `gmail.send_email` in
+`plugins/discord` and `plugins/gmail` (#159). `github.pr_opened` has no plugin yet. A node that
+needs the user's token or webhook declares `credential: true`: the user connects the service once
+on the Services page (#14), and the runner gives the credential to the node (#173). It is never a
+parameter of the workflow. Calls to a service give up after 10 s.
 
 Keys are frozen once published: renaming one breaks saved workflows
 ([backend benchmark](adr/benchmark-technique-backend.md)).
@@ -38,32 +46,51 @@ then an email to the reviewer.
 
 **Use case:** a pull request towards `main` needs a review before merging. The team hears about it
 in its channel and the reviewer gets a mail with the link, without watching GitHub. A pull request
-towards another branch notifies nobody.
+towards another branch notifies nobody: the condition has only its `"true"` branch.
 
 ### GitHub
 
 - **Why:** the team's code, issues and reviews live on GitHub, so this is the service we test most.
 - **Access:** OAuth2 (GitHub OAuth App). Reading pull requests of private repositories needs the
   `repo` scope.
-- **Detection:** GitHub can push events (webhook), which needs a public URL, or be polled. The
-  choice belongs to the hooks work (#27, #28). Each event's key is the pull request id, so an
-  event already seen never starts a workflow again.
+- **Detection:** polled by the hooks (#27): GitHub's webhooks would need a public URL. Each
+  event's key is the pull request id, so an event already seen never starts a workflow again.
+- **`github.pr_opened`** (trigger, `plugins/github`): a pull request is opened on `repository`,
+  written `owner/name`. It uses the owner's GitHub connection (`credential`). Each poll reads the
+  repository's 100 latest pull requests, open or closed, and keeps those created since the
+  workflow was turned on. Publishes `title`, `url`, `author`, `base` (the target branch, for the
+  condition "base is `main`") and `number`.
 
 ### Discord
 
 - **Why:** one message in a team channel reaches everyone at once, instantly.
 - **Access:** OAuth2. The user picks a server and a channel on Discord's consent screen.
-- **Open question (#14):** which credential is stored.
-  - With the `webhook.incoming` scope, Discord returns a webhook for the chosen channel. It
-    belongs to the user, is stored encrypted like any token (SEC-CRYPTO) and needs no bot.
-  - With the `bot` scope, the bot joins the user's server and posts with the application's single
-    bot token, which is then a server secret (SYS-SECRETS).
+- **Credential (#146, #173):** the channel's incoming webhook. The user pastes it once on the
+  Services page (`PUT /connections/discord`, #14): Auth checks it is a Discord webhook and stores it
+  encrypted (SEC-CRYPTO), and the node gets it in `ctx.credential`. Later, the `webhook.incoming`
+  scope can provide it through OAuth: Discord returns a webhook for the chosen channel, which
+  belongs to the user and needs no bot. Rejected: the `bot` scope, where the bot joins the
+  user's server and posts with the application's single bot token, which would then be a server
+  secret (SYS-SECRETS).
+- **Consequences:** the webhook already names the channel, so `discord.send_message` takes no
+  `channel` parameter. It publishes `message_id`: the webhook answer has no server id, and
+  building a message URL would need a second request. Mentions are disabled
+  (`allowed_mentions`), so a pull request title containing `@everyone` notifies nobody.
 
 ### Gmail
 
 - **Why:** the reviewer gets a personal, searchable trace outside the team channel.
 - **Access:** OAuth2 with Google, scope `https://www.googleapis.com/auth/gmail.send` (sensitive:
   send only, no reading of the mailbox).
+- **Credential (#148, #173):** the user's access token, sent as `Authorization: Bearer`. The user
+  connects Gmail once on the Services page (OAuth with Google, #14); Auth stores the tokens
+  encrypted and refreshes the access token when it expires, and the node gets it in `ctx.credential`.
+- **Sending:** the Gmail API `users.messages.send`, with the email built as RFC 2822 plain text
+  (UTF-8, subject encoded per RFC 2047) and sent base64url-encoded in `raw`. There is no `From`:
+  Gmail uses the account that owns the token. `message_id` is the id Gmail returns.
+- **Header injection:** `to` and `subject` may carry third-party data, such as a pull request
+  title. A line break in either is refused before calling Gmail, so it cannot add a header such as
+  `Bcc:`. The body may contain line breaks.
 - **Constraint:** while the Google project is in "Testing" status, only its listed test users can
   connect, and their refresh tokens expire after 7 days. Hooks then stop until the user connects
   again. Publishing the app, or reconnecting before the demo, must be planned.
@@ -80,6 +107,8 @@ The catalogue can still be revised at M2, the last milestone where it may change
 
 ## Adding a component
 
-Each component is a plugin registered at startup, and the discovery endpoint (#41) serves the
-list from the same registry: nothing is listed by hand in the clients. The procedure goes in
+Each component is a plugin registered at startup, and the discovery endpoint `GET /about.json`
+(#41) serves the list from the same registry: nothing is listed by hand in the clients. Triggers
+are under `actions`, the other node types under `reactions` and `conditions`, each with its
+parameters (secret or not), its published keys and whether it uses the owner's connection. The procedure goes in
 `HOWTOCONTRIBUTE.md` with ENG-EXT ([features](features.md)).
