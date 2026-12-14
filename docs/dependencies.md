@@ -44,7 +44,7 @@ Image tags are pinned to the patch version, so a build only changes when this re
 | `@types/pg` | ^8.23.1 | build | Types of `pg` | MIT |
 
 `@nestjs/swagger` brings `swagger-ui-dist`, which depends on `@scarf/scarf`, an install script that
-sends usage data. `pnpm-workspace.yaml` refuses to run it (`allowBuilds`).
+sends usage data. `pnpm-workspace.yaml` refuses to run it (`allowBuilds`).²
 
 ## Web client (`web/`)
 
