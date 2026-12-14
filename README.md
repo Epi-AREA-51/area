@@ -55,15 +55,7 @@ The database is only reachable from inside the stack. Set your own password outs
 Beyond a quick try, set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`): it signs the sessions and
 encrypts the service connections. `.env` is ignored by git: never commit it.
 
-To connect GitHub and Gmail, create their OAuth clients once for the whole installation. The
-callback URL is `<AUTH_PUBLIC_URL>/api/auth/callback/<service>`, so
-`http://localhost:8081/api/auth/callback/github` with the default settings:
-
-- GitHub: Settings > Developer settings > OAuth Apps > New OAuth App. A GitHub OAuth app has one
-  callback URL: use a second app for `pnpm dev` (`http://localhost:5173`).
-- Google: in the Google Cloud console, enable the Gmail API, set up the OAuth consent screen and add
-  the test users (only they can connect while the app is in testing, and Google asks them to
-  connect again after 7 days), then Credentials > OAuth client ID > Web application, with the
-  redirect URI `.../api/auth/callback/google`.
-
-Discord needs no client: each user pastes a channel webhook on the Services page.
+To connect GitHub and Gmail, create their OAuth clients once for the whole installation; Discord
+needs none. [docs/services.md](docs/services.md) gives every step (GitHub, Google Cloud, Discord
+webhook), then how to run a first workflow from the web client, and what to do when it does not
+work.
