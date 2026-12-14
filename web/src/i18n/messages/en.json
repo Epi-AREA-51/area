@@ -72,12 +72,140 @@
   "workflows": {
     "title": "Workflows",
     "description": "Create, enable and monitor your workflows.",
-    "openExample": "Open the builder (example)"
+    "openExample": "Open the example",
+    "new": "New workflow"
   },
   "builder": {
-    "title": "Builder for workflow {id}",
-    "description": "Assemble the actions and reactions of your workflow.",
+    "title": "Workflow editor",
+    "description": "Put together the trigger, the condition and the reactions of your workflow.",
     "canvasLabel": "Workflow editing area",
+    "simulated": "Temporary step catalogue: it copies the server's demo catalogue, which the server does not publish yet.",
+    "toolbar": {
+      "name": "Workflow name",
+      "view": "View",
+      "canvas": "Canvas",
+      "list": "List",
+      "save": "Save",
+      "showJson": "Show JSON",
+      "saveBlocked": "The workflow has {count, plural, one {# problem} other {# problems}} to fix."
+    },
+    "kinds": {
+      "trigger": "Trigger",
+      "reaction": "Reaction",
+      "condition": "Condition"
+    },
+    "branches": {
+      "true": "If yes",
+      "false": "Otherwise"
+    },
+    "canvas": {
+      "addTrigger": "Choose a trigger",
+      "addStep": "Add a step after {name}",
+      "addInBranch": "Add a step in the “{branch}” branch of {name}",
+      "link": "Link from {from} to {to}",
+      "openLink": "Link from {from} to a new step"
+    },
+    "picker": {
+      "title": "Add a step",
+      "triggerTitle": "Choose a trigger",
+      "description": "Search for a service or an action.",
+      "search": "Search",
+      "empty": "No results."
+    },
+    "panel": {
+      "label": "Step settings",
+      "close": "Close the panel",
+      "name": "Step name",
+      "nameHelp": "Used in references: letters, digits, “_” and “-”.",
+      "nameErrors": {
+        "invalid": "Letters, digits, “_” and “-” only.",
+        "taken": "Another step already has this name."
+      },
+      "rename": "Rename",
+      "insertValue": "Insert a value",
+      "insertValueFor": "Insert a value in “{param}”",
+      "noValues": "No value available: the previous steps publish none.",
+      "publishes": "Published values",
+      "addAfter": "Add a step after",
+      "remove": "Delete the step",
+      "removed": "Step {name} deleted.",
+      "removeErrors": {
+        "isTrigger": "The trigger can only be deleted when it is the only step.",
+        "conditionHasTwoBranches": "Empty one of the two branches of the condition first.",
+        "unknown": "This step no longer exists."
+      },
+      "required": "required"
+    },
+    "list": {
+      "label": "Workflow steps",
+      "empty": "No steps yet.",
+      "issues": "{count, plural, one {# problem} other {# problems}}"
+    },
+    "json": {
+      "title": "Workflow as JSON",
+      "description": "The body sent to POST /workflows on save."
+    },
+    "issues": {
+      "title": "Problems",
+      "none": "No problems.",
+      "noTrigger": "Choose a trigger.",
+      "noReaction": "Add at least one reaction.",
+      "unknownType": "{node}: unknown step type.",
+      "requiredParam": "{node}: “{param}” is required.",
+      "invalidReference": "{node}: {detail} is not a valid reference.",
+      "unknownReference": "{node}: {detail} matches no value of a previous step.",
+      "emptyBranch": "{node}: the “If yes” branch is empty.",
+      "noName": "Give the workflow a name.",
+      "serverTitle": "Rejected by the server"
+    },
+    "services": {
+      "github": "GitHub",
+      "gmail": "Gmail",
+      "discord": "Discord",
+      "logic": "Logic"
+    },
+    "nodeTypes": {
+      "github": {
+        "pr_opened": {
+          "label": "Pull request opened",
+          "description": "When a pull request is opened on a repository."
+        }
+      },
+      "gmail": {
+        "send_mail": {
+          "label": "Send an email",
+          "description": "Sends an email from your account."
+        }
+      },
+      "discord": {
+        "send_message": {
+          "label": "Send a message",
+          "description": "Posts a message in a channel."
+        }
+      },
+      "logic": {
+        "condition": {
+          "label": "Condition",
+          "description": "Splits the workflow into two branches: “If yes” and “Otherwise”."
+        }
+      }
+    },
+    "params": {
+      "repository": "Repository (owner/name)",
+      "value": "Value",
+      "operator": "Operator",
+      "compare": "Compare with",
+      "channel": "Channel",
+      "content": "Message",
+      "to": "Recipient",
+      "subject": "Subject",
+      "body": "Body"
+    },
+    "operators": {
+      "equals": "equals",
+      "not_equals": "is not",
+      "contains": "contains"
+    },
     "flow": {
       "nodeDescription": "Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.",
       "nodeDescriptionKeyboardDisabled": "Press enter or space to select a node. Press delete to remove it and escape to cancel.",
@@ -90,6 +218,35 @@
       "interactive": "Toggle editing",
       "minimap": "Mini map",
       "handle": "Connection handle"
+    },
+    "save": {
+      "saved": "Workflow saved.",
+      "rejected": "The server rejected the workflow: {count, plural, one {# problem} other {# problems}}.",
+      "failed": "The server cannot be reached. Try again later.",
+      "saving": "Saving…",
+      "readOnly": "This workflow is saved: the server cannot change it yet, only enable or delete it."
+    },
+    "load": {
+      "loading": "Loading the workflow…",
+      "notFound": "This workflow does not exist or was deleted.",
+      "failed": "The workflow could not be loaded."
+    },
+    "serverIssues": {
+      "DUPLICATE_NODE_NAME": "Another step is already named “{node}”.",
+      "LINK_TO_UNKNOWN_NODE": "A link points to “{node}”, which does not exist.",
+      "DUPLICATE_LINK": "“{node}” is linked twice to the same step.",
+      "INVALID_REFERENCE": "“{node}” contains a badly written reference.",
+      "UNDECLARED_REFERENCE": "“{node}” refers to a step that does not exist.",
+      "UNDECLARED_KEY": "“{node}” uses a value its step does not publish.",
+      "UNKNOWN_NODE_TYPE": "“{node}” has a type the server does not know.",
+      "MISSING_TRIGGER": "The workflow has no trigger.",
+      "MULTIPLE_TRIGGERS": "“{node}” is a second trigger.",
+      "NOT_LINEAR": "“{node}” breaks the chain of steps.",
+      "MULTIPLE_CONDITIONS": "“{node}” is a second condition.",
+      "INVALID_CONDITION_BRANCHES": "The condition “{node}” needs an “If yes” and an “Otherwise” branch.",
+      "BRANCHES_MERGE": "The two branches meet again at “{node}”.",
+      "FORWARD_REFERENCE": "“{node}” uses a value of a step that runs after it.",
+      "SELF_REFERENCE": "“{node}” refers to itself."
     }
   },
   "notFound": {
