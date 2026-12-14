@@ -35,6 +35,7 @@ Image tags are pinned to the patch version, so a build only changes when this re
 | `zod` | 4.6.7 | runtime | Schemas of requests and responses: validates them and describes them in the OpenAPI document (Standard Schema) | MIT |
 | `drizzle-orm` | ^0.45.4 | runtime | Typed SQL queries in the PostgreSQL adapters, and `migrate()`, which applies the migrations ([ADR 0001](adr/0001-postgresql-for-persistence.md)). Only the adapters import it | Apache-2.0 |
 | `pg` | ^8.23.1 | runtime | PostgreSQL driver under Drizzle: connection pool, parameterised queries | MIT |
+| `better-auth` | ^1.7.30 | runtime | Accounts (email and password) and the OAuth connections of the services: stores their tokens encrypted and refreshes them ([backend benchmark](adr/benchmark-technique-backend.md#authentication-and-delegated-access)). Only `server/src/auth/` imports it. Its telemetry is turned off | MIT |
 | `typescript` | ~7.0.2 | build | Compiler | Apache-2.0 |
 | `@types/node` | ^26.6.11 | build | Node.js types, same major as the runtime | MIT |
 | `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
@@ -119,7 +120,7 @@ the same one.
 - Downloads outside a package manager (Flutter, Android command-line tools) are pinned by version
   and checked against the checksum their publisher gives.
 
-- Transitive licenses: 239 production npm packages, all permissive (MIT, ISC, BSD-3-Clause,
+- Transitive licenses: 258 production npm packages, all permissive (MIT, ISC, BSD-3-Clause,
   Apache-2.0, 0BSD, and PSF-2.0 for `argparse`, brought by `@nestjs/swagger`). Check with `pnpm licenses list -r --prod`. The Dart packages are BSD-3-Clause.
 
 ## Updating
