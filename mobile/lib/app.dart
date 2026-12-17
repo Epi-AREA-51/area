@@ -5,6 +5,7 @@ import 'screens/home_screen.dart';
 import 'screens/server_address_screen.dart';
 import 'server/server_check.dart';
 import 'server/server_settings.dart';
+import 'theme/app_theme.dart';
 
 /// French first: it is the language used when the phone's is not supported.
 const supportedLocales = [Locale('fr'), Locale('en')];
@@ -21,8 +22,8 @@ class AreaApp extends StatelessWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: supportedLocales,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: areaTheme(Brightness.light),
+      darkTheme: areaTheme(Brightness.dark),
       home: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => switch (settings.address) {
@@ -40,11 +41,4 @@ class AreaApp extends StatelessWidget {
 
   Widget _addressScreen() =>
       ServerAddressScreen(settings: settings, checker: checker);
-
-  static ThemeData _theme(Brightness brightness) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF3949AB),
-      brightness: brightness,
-    ),
-  );
 }
