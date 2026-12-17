@@ -1,16 +1,16 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-body), ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: var(--font-title), var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -52,83 +52,28 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The palette, spacing, radius and fonts come from tokens.css (generated from
+   design/tokens.json). These shadcn variables have no token of their own: they
+   alias one, so they follow the dark theme too. */
 :root {
-  /* AREA palette: deep navy brand, cool neutrals. */
-  --background: oklch(0.985 0.004 250);
-  --foreground: oklch(0.21 0.03 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.03 260);
-  --primary: oklch(0.29 0.075 260);
-  --primary-foreground: oklch(0.98 0.005 250);
-  --secondary: oklch(0.955 0.01 250);
-  --secondary-foreground: oklch(0.29 0.075 260);
-  --muted: oklch(0.96 0.008 250);
-  --muted-foreground: oklch(0.45 0.025 260);
-  --accent: oklch(0.94 0.018 250);
-  --accent-foreground: oklch(0.29 0.075 260);
-  /* AREA: darker than shadcn's red, for 4.5:1 contrast on its own tinted background. */
-  --destructive: oklch(0.505 0.213 27.518);
-  --border: oklch(0.91 0.01 250);
-  --input: oklch(0.89 0.012 250);
-  --ring: oklch(0.47 0.12 255);
-  --chart-1: oklch(0.47 0.12 255);
-  --chart-2: oklch(0.6 0.11 200);
-  --chart-3: oklch(0.55 0.12 150);
-  --chart-4: oklch(0.7 0.13 75);
-  --chart-5: oklch(0.29 0.075 260);
-  --radius: 0.5rem;
-  /* The sidebar stays navy in both themes. */
-  --sidebar: oklch(0.25 0.065 260);
-  --sidebar-foreground: oklch(0.93 0.012 250);
-  --sidebar-primary: oklch(0.82 0.07 240);
-  --sidebar-primary-foreground: oklch(0.22 0.05 260);
-  --sidebar-accent: oklch(0.32 0.07 260);
-  --sidebar-accent-foreground: oklch(0.98 0.005 250);
-  --sidebar-border: oklch(0.34 0.05 260);
-  --sidebar-ring: oklch(0.7 0.1 245);
-  /* Kinds of workflow step: trigger, condition, reaction. */
-  --kind-trigger: oklch(0.47 0.12 255);
-  --kind-condition: oklch(0.55 0.12 70);
-  --kind-reaction: oklch(0.5 0.11 160);
-}
-
-.dark {
-  --background: oklch(0.165 0.022 260);
-  --foreground: oklch(0.95 0.008 250);
-  --card: oklch(0.205 0.026 260);
-  --card-foreground: oklch(0.95 0.008 250);
-  --popover: oklch(0.205 0.026 260);
-  --popover-foreground: oklch(0.95 0.008 250);
-  --primary: oklch(0.8 0.08 245);
-  --primary-foreground: oklch(0.2 0.05 260);
-  --secondary: oklch(0.26 0.03 260);
-  --secondary-foreground: oklch(0.95 0.008 250);
-  --muted: oklch(0.245 0.026 260);
-  --muted-foreground: oklch(0.73 0.02 250);
-  --accent: oklch(0.28 0.04 260);
-  --accent-foreground: oklch(0.95 0.008 250);
-  --destructive: oklch(0.74 0.17 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.68 0.1 250);
-  --chart-1: oklch(0.7 0.11 250);
-  --chart-2: oklch(0.72 0.1 200);
-  --chart-3: oklch(0.72 0.12 150);
-  --chart-4: oklch(0.8 0.12 80);
-  --chart-5: oklch(0.8 0.08 245);
-  --sidebar: oklch(0.135 0.022 260);
-  --sidebar-foreground: oklch(0.93 0.012 250);
-  --sidebar-primary: oklch(0.8 0.08 245);
-  --sidebar-primary-foreground: oklch(0.2 0.05 260);
-  --sidebar-accent: oklch(0.22 0.035 260);
-  --sidebar-accent-foreground: oklch(0.98 0.005 250);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.68 0.1 250);
-  --kind-trigger: oklch(0.72 0.11 250);
-  --kind-condition: oklch(0.8 0.12 80);
-  --kind-reaction: oklch(0.75 0.12 160);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --accent: var(--secondary);
+  --accent-foreground: var(--secondary-foreground);
+  --chart-1: var(--fun-blue);
+  --chart-2: var(--fun-pink);
+  --chart-3: var(--fun-green);
+  --chart-4: var(--fun-yellow);
+  --chart-5: var(--muted-foreground);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--card-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--secondary-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 @layer base {
@@ -141,7 +86,12 @@
   html {
     @apply font-sans;
   }
-  h1,
+  /* Coiny only for page titles: in smaller headings its letters clog. It has
+     one weight, so font-semibold must not make the browser fake a bold. */
+  h1 {
+    @apply font-heading tracking-normal text-balance;
+    font-synthesis: none;
+  }
   h2,
   h3 {
     @apply tracking-tight text-balance;
