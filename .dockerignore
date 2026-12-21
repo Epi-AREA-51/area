@@ -6,6 +6,7 @@
 !packages
 !plugins
 !web
+!design/fonts
 !mobile
 **/node_modules
 **/dist

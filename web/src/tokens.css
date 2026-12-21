@@ -1,0 +1,80 @@
+/* GENERATED FILE, do not edit. Change design/tokens.json, then run
+   `node design/build-tokens.mjs` from the repository root. */
+
+@font-face {
+  font-family: "Coiny";
+  src: url("../../design/fonts/Coiny-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fredoka";
+  src: url("../../design/fonts/Fredoka-Variable.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../../design/fonts/JetBrainsMono-Variable.ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #0b0b0c;
+  --card: #f6f6f4;
+  --card-foreground: #0b0b0c;
+  --primary: #1f5be0;
+  --primary-foreground: #ffffff;
+  --secondary: #ededea;
+  --secondary-foreground: #0b0b0c;
+  --muted-foreground: #6b6b70;
+  --border: #ddddd8;
+  --input: #8e8e94;
+  --ring: #3d7bff;
+  --destructive: #b42318;
+  --kind-trigger: #3d7bff;
+  --kind-condition: #ff9f1c;
+  --kind-reaction: #2bc48a;
+  --fun-pink: #ff5c8a;
+  --fun-orange: #ff9f1c;
+  --fun-green: #2bc48a;
+  --fun-blue: #3d7bff;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius: 24px;
+  --font-title: "Coiny";
+  --font-body: "Fredoka";
+  --font-code: "JetBrains Mono";
+}
+
+.dark {
+  --background: #0b0b0c;
+  --foreground: #f6f6f4;
+  --card: #161618;
+  --card-foreground: #f6f6f4;
+  --primary: #3d7bff;
+  --primary-foreground: #0b0b0c;
+  --secondary: #232326;
+  --secondary-foreground: #f6f6f4;
+  --muted-foreground: #a6a6ad;
+  --border: #232326;
+  --input: #6b6b70;
+  --ring: #3d7bff;
+  --destructive: #ff6b5e;
+  --kind-trigger: #3d7bff;
+  --kind-condition: #ff9f1c;
+  --kind-reaction: #2bc48a;
+  --fun-pink: #ff5c8a;
+  --fun-orange: #ff9f1c;
+  --fun-green: #2bc48a;
+  --fun-blue: #3d7bff;
+}

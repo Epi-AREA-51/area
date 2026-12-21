@@ -13,7 +13,7 @@ dependencies:
     sdk: flutter
   http: ^1.7.0
   intl: any
-  material_ui: ^1.13.0
+  material_ui: ^1.14.0
   shared_preferences: ^2.5.6
 
 dev_dependencies:
@@ -25,3 +25,12 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  # Copied from design/fonts by design/build-tokens.mjs. SIL OFL 1.1: the
+  # licences sit next to the files.
+  fonts:
+    - family: Coiny
+      fonts:
+        - asset: assets/fonts/Coiny-Regular.ttf
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka-Variable.ttf
