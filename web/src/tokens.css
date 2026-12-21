@@ -37,10 +37,10 @@
   --ring: #3d7bff;
   --destructive: #b42318;
   --kind-trigger: #3d7bff;
-  --kind-condition: #ffc93c;
+  --kind-condition: #ff9f1c;
   --kind-reaction: #2bc48a;
   --fun-pink: #ff5c8a;
-  --fun-yellow: #ffc93c;
+  --fun-orange: #ff9f1c;
   --fun-green: #2bc48a;
   --fun-blue: #3d7bff;
   --space-1: 4px;
@@ -71,10 +71,10 @@
   --ring: #3d7bff;
   --destructive: #ff6b5e;
   --kind-trigger: #3d7bff;
-  --kind-condition: #ffc93c;
+  --kind-condition: #ff9f1c;
   --kind-reaction: #2bc48a;
   --fun-pink: #ff5c8a;
-  --fun-yellow: #ffc93c;
+  --fun-orange: #ff9f1c;
   --fun-green: #2bc48a;
   --fun-blue: #3d7bff;
 }

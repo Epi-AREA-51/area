@@ -24,7 +24,7 @@ final class AreaPalette {
     required this.kindCondition,
     required this.kindReaction,
     required this.funPink,
-    required this.funYellow,
+    required this.funOrange,
     required this.funGreen,
     required this.funBlue,
   });
@@ -46,7 +46,7 @@ final class AreaPalette {
   final Color kindCondition;
   final Color kindReaction;
   final Color funPink;
-  final Color funYellow;
+  final Color funOrange;
   final Color funGreen;
   final Color funBlue;
 
@@ -65,10 +65,10 @@ final class AreaPalette {
     ring: Color(0xFF3D7BFF),
     destructive: Color(0xFFB42318),
     kindTrigger: Color(0xFF3D7BFF),
-    kindCondition: Color(0xFFFFC93C),
+    kindCondition: Color(0xFFFF9F1C),
     kindReaction: Color(0xFF2BC48A),
     funPink: Color(0xFFFF5C8A),
-    funYellow: Color(0xFFFFC93C),
+    funOrange: Color(0xFFFF9F1C),
     funGreen: Color(0xFF2BC48A),
     funBlue: Color(0xFF3D7BFF),
   );
@@ -88,10 +88,10 @@ final class AreaPalette {
     ring: Color(0xFF3D7BFF),
     destructive: Color(0xFFFF6B5E),
     kindTrigger: Color(0xFF3D7BFF),
-    kindCondition: Color(0xFFFFC93C),
+    kindCondition: Color(0xFFFF9F1C),
     kindReaction: Color(0xFF2BC48A),
     funPink: Color(0xFFFF5C8A),
-    funYellow: Color(0xFFFFC93C),
+    funOrange: Color(0xFFFF9F1C),
     funGreen: Color(0xFF2BC48A),
     funBlue: Color(0xFF3D7BFF),
   );
