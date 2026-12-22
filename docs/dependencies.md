@@ -89,6 +89,7 @@ Dart packages, locked by `mobile/pubspec.lock`.
 | `intl` | any | runtime | Required by the generated translations; the version is the one `flutter_localizations` pins | BSD-3-Clause |
 | `http` | ^1.7.0 | runtime | Calls the server. `MockClient` tests the calls without a server | BSD-3-Clause |
 | `shared_preferences` | ^2.5.6 | runtime | Keeps the server address across restarts (ADR 0006) | BSD-3-Clause |
+| `flutter_secure_storage` | ^11.2.0 | runtime | Keeps the session cookie across restarts, encrypted with a key of the Android Keystore. The cookie is enough to act as the user, and the plain preferences are copied into the phone's backups | BSD-3-Clause |
 | `flutter_test` | Flutter SDK | build | Widget tests | BSD-3-Clause |
 | `flutter_lints` | ^6.0.0 | build | Rules for `flutter analyze` | BSD-3-Clause |
 | `shared_preferences_platform_interface` | ^2.4.2 | build | In-memory preferences for tests, the way `shared_preferences` documents | BSD-3-Clause |
