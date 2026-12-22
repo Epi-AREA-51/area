@@ -17,6 +17,14 @@ export type AuthConfig = {
 
 const DEV_SECRET = "area-development-secret-do-not-use-in-production";
 
+/**
+ * Origin the Android client sends with its requests. Better Auth refuses a request that carries
+ * the session cookie without a trusted Origin (CSRF protection), and an app has no web origin of
+ * its own. A browser never sends this origin for a web page, so trusting it opens nothing to a
+ * malicious site.
+ */
+export const MOBILE_APP_ORIGIN = "area://app";
+
 export class AuthConfigError extends Error {}
 
 /**
@@ -51,7 +59,7 @@ export function authConfigFromEnv(
   return {
     secret,
     publicUrl,
-    trustedOrigins: [...new Set([publicUrl, ...extra])],
+    trustedOrigins: [...new Set([publicUrl, MOBILE_APP_ORIGIN, ...extra])],
     ...(google && { google }),
     ...(github && { github }),
   };

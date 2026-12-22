@@ -1,12 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
-import { authConfigFromEnv, AuthConfigError } from "./auth-config.ts";
+import { authConfigFromEnv, AuthConfigError, MOBILE_APP_ORIGIN } from "./auth-config.ts";
 
 describe("authConfigFromEnv", () => {
   test("uses a fixed secret in development and the default public URL", () => {
     const config = authConfigFromEnv({});
     expect(config.secret.length).toBeGreaterThanOrEqual(32);
     expect(config.publicUrl).toBe("http://localhost:8081");
-    expect(config.trustedOrigins).toEqual(["http://localhost:8081"]);
+    expect(config.trustedOrigins).toEqual(["http://localhost:8081", MOBILE_APP_ORIGIN]);
     expect(config.github).toBeUndefined();
   });
 
@@ -31,7 +31,7 @@ describe("authConfigFromEnv", () => {
       GOOGLE_CLIENT_ID: "only-the-id",
     });
     expect(config.publicUrl).toBe("http://localhost:5173");
-    expect(config.trustedOrigins).toEqual(["http://localhost:5173", "http://10.0.2.2:8081"]);
+    expect(config.trustedOrigins).toEqual(["http://localhost:5173", MOBILE_APP_ORIGIN, "http://10.0.2.2:8081"]);
     expect(config.github).toEqual({ clientId: "id", clientSecret: "secret" });
     expect(config.google).toBeUndefined();
   });
