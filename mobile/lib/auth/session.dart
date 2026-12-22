@@ -108,6 +108,15 @@ class Session extends ChangeNotifier {
     }
   }
 
+  /// The server refused the session (expired, or signed out from another
+  /// device): forget it and ask to sign in again.
+  Future<void> expire() async {
+    if (_cookie == null) return;
+    _cookie = null;
+    await _vault.delete();
+    _set(const SignedOut());
+  }
+
   Future<AuthFailure?> _authenticate(
     Future<AuthResult> Function(ServerAddress server) call,
   ) async {

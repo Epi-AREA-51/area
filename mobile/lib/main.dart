@@ -7,6 +7,7 @@ import 'auth/session.dart';
 import 'auth/session_vault.dart';
 import 'server/server_check.dart';
 import 'server/server_settings.dart';
+import 'workflows/workflow_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,7 @@ Future<void> main() async {
         client: AuthClient(client),
         vault: const SecureSessionVault(),
       ),
+      workflows: WorkflowApi(client),
     ),
   );
 }

@@ -4,13 +4,14 @@ import 'auth/session.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/auth_messages.dart';
 import 'screens/auth_screen.dart';
-import 'screens/home_screen.dart';
 import 'screens/server_address_screen.dart';
 import 'screens/session_screens.dart';
+import 'screens/workflow_list_screen.dart';
 import 'server/server_address.dart';
 import 'server/server_check.dart';
 import 'server/server_settings.dart';
 import 'theme/app_theme.dart';
+import 'workflows/workflow_api.dart';
 
 /// French first: it is the language used when the phone's is not supported.
 const supportedLocales = [Locale('fr'), Locale('en')];
@@ -23,11 +24,13 @@ class AreaApp extends StatefulWidget {
     required this.settings,
     required this.checker,
     required this.session,
+    required this.workflows,
   });
 
   final ServerSettings settings;
   final ServerChecker checker;
   final Session session;
+  final WorkflowApi workflows;
 
   @override
   State<AreaApp> createState() => _AreaAppState();
@@ -60,8 +63,18 @@ class _AreaAppState extends State<AreaApp> {
   Future<void> _signOut(BuildContext context) async {
     final message = AppLocalizations.of(context).signedOut;
     await widget.session.signOut();
-    _messenger.currentState?.showSnackBar(SnackBar(content: Text(message)));
+    _tell(message);
   }
+
+  Future<void> _sessionEnded(BuildContext context) async {
+    final message = AppLocalizations.of(context).sessionEnded;
+    await widget.session.expire();
+    _tell(message);
+  }
+
+  void _tell(String message) => _messenger.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
 
   @override
   Widget build(BuildContext context) {
@@ -93,9 +106,14 @@ class _AreaAppState extends State<AreaApp> {
               server: address,
               onChangeServer: changeServer,
             ),
-            SignedIn(:final user) => HomeScreen(
-              address: address,
+            SignedIn(:final user) => WorkflowListScreen(
+              // A new session starts from a fresh list.
+              key: ValueKey(widget.session.cookie),
+              api: widget.workflows,
+              server: address,
+              cookie: widget.session.cookie!,
               user: user,
+              onSessionEnded: () => _sessionEnded(context),
               onSignOut: () => _signOut(context),
               onChangeServer: changeServer,
             ),

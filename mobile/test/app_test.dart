@@ -8,6 +8,7 @@ import 'package:client/auth/session.dart';
 import 'package:client/auth/session_vault.dart';
 import 'package:client/server/server_check.dart';
 import 'package:client/server/server_settings.dart';
+import 'package:client/workflows/workflow_api.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -62,6 +63,7 @@ Future<List<Uri>> pumpApp(
         client: AuthClient(client),
         vault: const SecureSessionVault(),
       ),
+      workflows: WorkflowApi(client),
     ),
   );
   await tester.pumpAndSettle();
@@ -80,6 +82,13 @@ Future<void> tapButton(WidgetTester tester, String label) async {
   await tester.ensureVisible(target);
   await tester.pumpAndSettle();
   await tester.tap(target);
+}
+
+/// Opens the account menu of the workflow list and taps [item].
+Future<void> tapAccountMenu(WidgetTester tester, String item) async {
+  await tester.tap(find.byTooltip('Account'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(item));
 }
 
 Future<void> connect(WidgetTester tester, String address) async {
@@ -232,9 +241,9 @@ void main() {
       await tapButton(tester, 'Sign in');
       await tester.pumpAndSettle();
 
-      expect(find.text('Signed in as Ada'), findsOneWidget);
-      expect(find.text('ada@example.com'), findsOneWidget);
-      final signIn = server.requests.single;
+      expect(find.text('PR to Discord'), findsOneWidget);
+      expect(server.calls, ['POST /auth/sign-in/email', 'GET /workflows']);
+      final signIn = server.requests.first;
       expect(signIn.url.toString(), 'http://10.0.2.2:8080/auth/sign-in/email');
       expect(signIn.headers['origin'], 'area://app');
       expect(jsonDecode(signIn.body), {
@@ -298,9 +307,9 @@ void main() {
       await tapButton(tester, 'Create my account');
       await tester.pumpAndSettle();
 
-      expect(find.text('Signed in as Grace'), findsOneWidget);
+      expect(find.text('Workflows'), findsOneWidget);
       expect(find.byType(BackButton), findsNothing);
-      expect(server.calls, ['POST /auth/sign-up/email']);
+      expect(server.calls, ['POST /auth/sign-up/email', 'GET /workflows']);
     });
 
     testWidgets('an email already used is refused', (tester) async {
@@ -319,7 +328,7 @@ void main() {
       );
     });
 
-    testWidgets('a saved session opens the home screen after a check', (
+    testWidgets('a saved session opens the workflow list after a check', (
       tester,
     ) async {
       final server = FakeAreaServer()..signInEarlier();
@@ -330,9 +339,9 @@ void main() {
         server: server.handle,
       );
 
-      expect(find.text('Signed in as Ada'), findsOneWidget);
-      expect(server.calls, ['GET /auth/get-session']);
-      expect(server.requests.single.headers['cookie'], sessionCookie);
+      expect(find.text('PR to Discord'), findsOneWidget);
+      expect(server.calls, ['GET /auth/get-session', 'GET /workflows']);
+      expect(server.requests.first.headers['cookie'], sessionCookie);
     });
 
     testWidgets('an expired session is forgotten and asks to sign in', (
@@ -386,7 +395,7 @@ void main() {
       down = false;
       await tapButton(tester, 'Try again');
       await tester.pumpAndSettle();
-      expect(find.text('Signed in as Ada'), findsOneWidget);
+      expect(find.text('PR to Discord'), findsOneWidget);
     });
 
     testWidgets('signs out on the phone and on the server', (tester) async {
@@ -397,7 +406,12 @@ void main() {
         secure: signedInStorage,
         server: server.handle,
       );
-      await tapButton(tester, 'Sign out');
+      await tester.tap(find.byTooltip('Account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Signed in as Ada'), findsOneWidget);
+      expect(find.text('ada@example.com'), findsOneWidget);
+      expect(find.text('Server: http://10.0.2.2:8080'), findsOneWidget);
+      await tester.tap(find.text('Sign out'));
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
@@ -423,7 +437,7 @@ void main() {
             : server.handle(request),
       );
       down = true;
-      await tapButton(tester, 'Sign out');
+      await tapAccountMenu(tester, 'Sign out');
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
@@ -440,6 +454,254 @@ void main() {
       await tester.pump();
       expect(password().obscureText, isFalse);
       expect(find.byTooltip('Hide the password'), findsOneWidget);
+    });
+  });
+
+  group('workflows', () {
+    /// Starts signed in to [server], or to a fake server's [answer].
+    Future<FakeAreaServer> pumpSignedIn(
+      WidgetTester tester, {
+      FakeAreaServer? server,
+      Future<http.Response> Function(FakeAreaServer, http.Request)? answer,
+    }) async {
+      final fake = (server ?? FakeAreaServer())..signInEarlier();
+      await pumpApp(
+        tester,
+        stored: saved,
+        secure: signedInStorage,
+        server: (request) =>
+            answer?.call(fake, request) ?? fake.handle(request),
+      );
+      return fake;
+    }
+
+    Finder cardOf(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(Card));
+
+    Finder switchOf(String name) =>
+        find.descendant(of: cardOf(name), matching: find.byType(Switch));
+
+    testWidgets('lists the workflows with their services and state', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final server = await pumpSignedIn(tester);
+
+      final list = server.requests.last;
+      expect(list.url.queryParameters, {'limit': '20'});
+      expect(list.headers['cookie'], sessionCookie);
+      expect(find.text('Workflows'), findsOneWidget);
+      expect(find.byType(Card), findsNWidgets(2));
+      expect(find.text('2 steps · updated Dec 1, 2026'), findsOneWidget);
+      expect(find.text('3 steps · updated Dec 1, 2026'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Services: GitHub, Discord'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Services: Gmail, Discord'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: cardOf('PR to Discord'),
+          matching: find.text('Active'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: cardOf('Mail digest'),
+          matching: find.text('Inactive'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<Switch>(switchOf('Mail digest')).value, isFalse);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Enable “Mail digest”')),
+        isSemantics(
+          label: 'Enable “Mail digest”',
+          hasToggledState: true,
+          isToggled: false,
+          isEnabled: true,
+          hasEnabledState: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('a switch turns the workflow on, on the server too', (
+      tester,
+    ) async {
+      final server = await pumpSignedIn(tester);
+      await tester.tap(switchOf('Mail digest'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Switch>(switchOf('Mail digest')).value, isTrue);
+      expect(find.text('Active'), findsNWidgets(2));
+      expect(server.calls.last, 'PATCH /workflows/wf-2');
+      expect(jsonDecode(server.requests.last.body), {'enabled': true});
+      expect(server.workflows[1]['enabled'], isTrue);
+    });
+
+    testWidgets('the switch moves at once and waits for the server', (
+      tester,
+    ) async {
+      final saved = Completer<void>();
+      final server = await pumpSignedIn(
+        tester,
+        answer: (fake, request) async {
+          if (request.method == 'PATCH') await saved.future;
+          return fake.handle(request);
+        },
+      );
+      await tester.tap(switchOf('PR to Discord'));
+      await tester.pump();
+
+      final pending = tester.widget<Switch>(switchOf('PR to Discord'));
+      expect(pending.value, isFalse);
+      expect(pending.onChanged, isNull);
+
+      saved.complete();
+      await tester.pumpAndSettle();
+      final done = tester.widget<Switch>(switchOf('PR to Discord'));
+      expect(done.value, isFalse);
+      expect(done.onChanged, isNotNull);
+      expect(server.workflows.first['enabled'], isFalse);
+    });
+
+    testWidgets('a refused change is undone and said', (tester) async {
+      await pumpSignedIn(
+        tester,
+        answer: (fake, request) async => request.method == 'PATCH'
+            ? http.Response('{"statusCode":500}', 500)
+            : fake.handle(request),
+      );
+      await tester.tap(switchOf('Mail digest'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Switch>(switchOf('Mail digest')).value, isFalse);
+      expect(
+        find.text(
+          'Could not change the state of “Mail digest”. The server could not '
+          'handle the request. Try again later.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a workflow deleted elsewhere leaves the list', (tester) async {
+      final server = await pumpSignedIn(tester);
+      server.workflows.removeLast();
+      await tester.tap(switchOf('Mail digest'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Card), findsOneWidget);
+      expect(find.text('“Mail digest” no longer exists.'), findsOneWidget);
+    });
+
+    testWidgets('shows more, page by page', (tester) async {
+      final server = FakeAreaServer();
+      server.workflows
+        ..clear()
+        ..addAll([
+          for (var i = 1; i <= 25; i++) workflowJson('wf-$i', 'Flow $i'),
+        ]);
+      await pumpSignedIn(tester, server: server);
+
+      expect(find.byType(Card), findsNWidgets(20));
+      await tapButton(tester, 'Show more');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Card), findsNWidgets(25));
+      expect(find.text('Flow 25'), findsOneWidget);
+      expect(button('Show more'), findsNothing);
+      expect(server.requests.last.url.queryParameters, {
+        'limit': '20',
+        'cursor': '20',
+      });
+    });
+
+    testWidgets('pulling down reloads the list', (tester) async {
+      final server = await pumpSignedIn(tester);
+      server.workflows.insert(0, workflowJson('wf-3', 'Newest'));
+      await tester.fling(find.text('Workflows'), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Newest'), findsOneWidget);
+      expect(find.byType(Card), findsNWidgets(3));
+    });
+
+    testWidgets('no workflow says where to make one', (tester) async {
+      await pumpSignedIn(tester, server: FakeAreaServer()..workflows.clear());
+
+      expect(find.text('No workflow yet'), findsOneWidget);
+      expect(
+        find.text(
+          'Create your workflows on the AREA website: they show up here.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a list that does not load can be retried', (tester) async {
+      var down = true;
+      await pumpSignedIn(
+        tester,
+        answer: (fake, request) async =>
+            down && request.url.path == '/workflows'
+            ? throw http.ClientException('Connection refused')
+            : fake.handle(request),
+      );
+
+      expect(
+        find.text(
+          'Could not load your workflows. The server does not answer. Check '
+          'your connection, then try again.',
+        ),
+        findsOneWidget,
+      );
+      down = false;
+      await tapButton(tester, 'Try again');
+      await tester.pumpAndSettle();
+      expect(find.text('PR to Discord'), findsOneWidget);
+    });
+
+    testWidgets('a session the server refuses asks to sign in again', (
+      tester,
+    ) async {
+      await pumpSignedIn(
+        tester,
+        answer: (fake, request) async => request.url.path == '/workflows'
+            ? http.Response('{"statusCode":401}', 401)
+            : fake.handle(request),
+      );
+
+      expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
+      expect(
+        find.text('Your session has ended. Sign in again.'),
+        findsOneWidget,
+      );
+      expect(await storedSession(), isNull);
+    });
+
+    testWidgets('the server can be changed from the account menu', (
+      tester,
+    ) async {
+      await pumpSignedIn(tester);
+      await tapAccountMenu(tester, 'Change server');
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Server address'), findsOneWidget);
+    });
+
+    testWidgets('French shows the steps and dates in French', (tester) async {
+      tester.platformDispatcher.localesTestValue = [const Locale('fr', 'FR')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await pumpSignedIn(tester);
+
+      expect(find.text('2 étapes · modifié le 1 déc. 2026'), findsOneWidget);
+      expect(find.text('Inactif'), findsOneWidget);
     });
   });
 
@@ -523,11 +785,50 @@ void main() {
         );
         await tapButton(tester, 'Create my account');
         await tester.pumpAndSettle();
-        expect(find.text('Signed in as Ada'), findsOneWidget);
+        expect(find.text('PR to Discord'), findsOneWidget);
         await meetsGuidelines(tester);
         semantics.dispose();
       });
     }
+
+    for (final brightness in Brightness.values) {
+      testWidgets('the workflow list meets the guidelines, '
+          '${brightness.name}', (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final semantics = tester.ensureSemantics();
+        final server = FakeAreaServer()..signInEarlier();
+        await pumpApp(
+          tester,
+          stored: saved,
+          secure: signedInStorage,
+          server: server.handle,
+        );
+        expect(find.text('PR to Discord'), findsOneWidget);
+        await meetsGuidelines(tester);
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('the workflow list fits at 200 % text size', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final server = FakeAreaServer()..signInEarlier();
+      server.workflows.add(
+        workflowJson(
+          'wf-3',
+          'A workflow with a long name that has to wrap on a phone',
+        ),
+      );
+      await pumpApp(
+        tester,
+        stored: saved,
+        secure: signedInStorage,
+        server: server.handle,
+      );
+      expect(find.byType(Card), findsNWidgets(3));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('the account screens fit at 200 % text size', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2;

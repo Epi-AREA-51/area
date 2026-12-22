@@ -55,5 +55,22 @@
   "retry": "Réessayer",
   "signedInAs": "Connecté en tant que {name}",
   "signOut": "Se déconnecter",
-  "signedOut": "Vous êtes déconnecté."
+  "signedOut": "Vous êtes déconnecté.",
+  "accountMenu": "Compte",
+  "workflowsTitle": "Workflows",
+  "workflowSteps": "{count, plural, =1{1 étape} other{{count} étapes}}",
+  "workflowUpdated": "modifié le {date}",
+  "workflowServices": "Services : {services}",
+  "workflowActive": "Actif",
+  "workflowInactive": "Inactif",
+  "workflowToggle": "Activer « {name} »",
+  "workflowToggleFailed": "Impossible de changer l’état de « {name} ».",
+  "workflowGone": "« {name} » n’existe plus.",
+  "showMore": "Afficher plus",
+  "loadingMore": "Chargement…",
+  "loadingWorkflows": "Chargement de vos workflows…",
+  "workflowsEmptyTitle": "Aucun workflow pour l’instant",
+  "workflowsEmptyBody": "Créez vos workflows sur le site AREA : ils apparaîtront ici.",
+  "workflowsLoadFailed": "Impossible de charger vos workflows.",
+  "sessionEnded": "Votre session a pris fin. Reconnectez-vous."
 }

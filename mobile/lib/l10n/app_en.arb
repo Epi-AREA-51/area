@@ -88,5 +88,40 @@
     "placeholders": { "name": { "type": "String" } }
   },
   "signOut": "Sign out",
-  "signedOut": "You are signed out."
+  "signedOut": "You are signed out.",
+  "accountMenu": "Account",
+  "workflowsTitle": "Workflows",
+  "workflowSteps": "{count, plural, =1{1 step} other{{count} steps}}",
+  "@workflowSteps": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "workflowUpdated": "updated {date}",
+  "@workflowUpdated": {
+    "placeholders": { "date": { "type": "DateTime", "format": "yMMMd" } }
+  },
+  "workflowServices": "Services: {services}",
+  "@workflowServices": {
+    "placeholders": { "services": { "type": "String" } }
+  },
+  "workflowActive": "Active",
+  "workflowInactive": "Inactive",
+  "workflowToggle": "Enable “{name}”",
+  "@workflowToggle": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "workflowToggleFailed": "Could not change the state of “{name}”.",
+  "@workflowToggleFailed": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "workflowGone": "“{name}” no longer exists.",
+  "@workflowGone": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "showMore": "Show more",
+  "loadingMore": "Loading…",
+  "loadingWorkflows": "Loading your workflows…",
+  "workflowsEmptyTitle": "No workflow yet",
+  "workflowsEmptyBody": "Create your workflows on the AREA website: they show up here.",
+  "workflowsLoadFailed": "Could not load your workflows.",
+  "sessionEnded": "Your session has ended. Sign in again."
 }

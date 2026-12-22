@@ -2,11 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
 
+/// The design tokens' colours for [brightness].
+AreaPalette areaPalette(Brightness brightness) =>
+    brightness == Brightness.light ? AreaPalette.light : AreaPalette.dark;
+
+/// The colours of the current theme, for what Material has no role for (the
+/// fun colours of the service badges…).
+AreaPalette paletteOf(BuildContext context) =>
+    areaPalette(Theme.of(context).brightness);
+
 /// The app's Material theme, built from the design tokens in tokens.g.dart.
 ThemeData areaTheme(Brightness brightness) {
-  final p = brightness == Brightness.light
-      ? AreaPalette.light
-      : AreaPalette.dark;
+  final p = areaPalette(brightness);
 
   // Light primary is a darker blue with white text: it is also a text colour.
   final scheme = ColorScheme(
