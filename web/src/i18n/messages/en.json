@@ -328,7 +328,8 @@
       "github": "GitHub",
       "gmail": "Gmail",
       "discord": "Discord",
-      "logic": "Logic"
+      "logic": "Logic",
+      "weather": "Weather"
     },
     "nodeTypes": {
       "github": {
@@ -350,6 +351,14 @@
         "condition": {
           "label": "Condition"
         }
+      },
+      "weather": {
+        "rain_tomorrow": {
+          "label": "Rain expected tomorrow"
+        },
+        "get_forecast": {
+          "label": "Get the forecast"
+        }
       }
     },
     "params": {
@@ -360,12 +369,19 @@
       "content": "Message",
       "to": "Recipient",
       "subject": "Subject",
-      "body": "Body"
+      "body": "Body",
+      "city": "City",
+      "time": "From (local time)",
+      "day": "Day"
     },
     "operators": {
       "equals": "equals",
       "not_equals": "is not",
       "contains": "contains"
+    },
+    "days": {
+      "today": "Today",
+      "tomorrow": "Tomorrow"
     },
     "flow": {
       "nodeDescription": "Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.",

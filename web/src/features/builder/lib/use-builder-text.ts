@@ -69,7 +69,7 @@ export function useBuilderText() {
       locale === "fr" ? def.descriptions.fr : def.descriptions.en,
     serviceLabel: (def: NodeTypeDef) => serviceName(def.service),
     serviceName,
-    optionLabel: (option: string) => lookup(builder.operators, option) ?? humanize(option),
+    optionLabel: (option: string) => lookup(builder.operators, option) ?? lookup(builder.days, option) ?? humanize(option),
     kindLabel: (def: NodeTypeDef) => t(`kinds.${def.kind}`),
     paramLabel,
     /** Label of a node of the workflow, or its raw type when the catalogue does not know it. */

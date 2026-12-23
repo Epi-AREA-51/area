@@ -328,7 +328,8 @@
       "github": "GitHub",
       "gmail": "Gmail",
       "discord": "Discord",
-      "logic": "Logique"
+      "logic": "Logique",
+      "weather": "Météo"
     },
     "nodeTypes": {
       "github": {
@@ -350,6 +351,14 @@
         "condition": {
           "label": "Condition"
         }
+      },
+      "weather": {
+        "rain_tomorrow": {
+          "label": "Pluie prévue demain"
+        },
+        "get_forecast": {
+          "label": "Obtenir la météo"
+        }
       }
     },
     "params": {
@@ -360,12 +369,19 @@
       "content": "Message",
       "to": "Destinataire",
       "subject": "Objet",
-      "body": "Contenu"
+      "body": "Contenu",
+      "city": "Ville",
+      "time": "À partir de (heure locale)",
+      "day": "Jour"
     },
     "operators": {
       "equals": "est égal à",
       "not_equals": "est différent de",
       "contains": "contient"
+    },
+    "days": {
+      "today": "Aujourd'hui",
+      "tomorrow": "Demain"
     },
     "flow": {
       "nodeDescription": "Appuyez sur Entrée ou Espace pour sélectionner un nœud. Utilisez ensuite les flèches pour le déplacer. Appuyez sur Suppr pour le retirer et sur Échap pour annuler.",

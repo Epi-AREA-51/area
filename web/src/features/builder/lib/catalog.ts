@@ -36,12 +36,19 @@ export type NodeTypeDef = {
 
 export const CONDITION_OPERATORS = ["equals", "not_equals", "contains"] as const;
 
+/** Every hour of the day, for a step that looks once a day. */
+export const HOURS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+
+export const FORECAST_DAYS = ["today", "tomorrow"] as const;
+
 /**
  * Values the server accepts for some parameters. The plugin SDK only names a parameter, so
  * about.json cannot say them yet: this is the one thing still written here by hand.
  */
 const PARAM_OPTIONS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
   "logic.condition": { operator: CONDITION_OPERATORS },
+  "weather.rain_tomorrow": { time: HOURS },
+  "weather.get_forecast": { day: FORECAST_DAYS },
 };
 
 /** The node types of an about.json answer, triggers first, in the server's order. */
