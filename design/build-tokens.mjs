@@ -1,6 +1,6 @@
 // Generates the clients' design tokens from design/tokens.json:
 //   mobile/lib/theme/tokens.g.dart   Flutter constants
-//   web/src/tokens.css               CSS variables and @font-face rules
+//   web/src/tokens.css               CSS variables, @font-face rules and title utilities
 // and copies the mobile app's fonts into mobile/assets/fonts: Flutter only
 // bundles files inside its package. The web reads design/fonts directly.
 // Run from anywhere: node design/build-tokens.mjs
@@ -24,6 +24,9 @@ function resolve(value) {
 const camel = (name) => name.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 const px = (value) => Number(String(resolve(value)).replace(/px$/, ""));
 const hex = (value) => resolve(value).toUpperCase();
+
+// A token without a platform list is for every client.
+const isFor = (platform) => ([, t]) => t.$extensions?.area?.platforms?.includes(platform) ?? true;
 
 const light = tokensOf(tokens.color.light);
 const dark = Object.fromEntries(tokensOf(tokens.color.dark));
@@ -49,6 +52,9 @@ for (const f of mobileFonts) {
 const palette = (entries) =>
   entries.map(([name, t]) => `    ${camel(name)}: Color(0xFF${hex(t.$value).slice(1)}),`).join("\n");
 
+const mobileLight = light.filter(isFor("mobile"));
+const mobileDark = darkInOrder.filter(isFor("mobile"));
+
 const dart = `// GENERATED FILE, do not edit. Change design/tokens.json, then run
 // \`node design/build-tokens.mjs\` from the repository root.
 
@@ -58,17 +64,17 @@ import 'package:flutter/painting.dart';
 /// variables in web/src/tokens.css.
 final class AreaPalette {
   const AreaPalette({
-${light.map(([name]) => `    required this.${camel(name)},`).join("\n")}
+${mobileLight.map(([name]) => `    required this.${camel(name)},`).join("\n")}
   });
 
-${light.map(([name]) => `  final Color ${camel(name)};`).join("\n")}
+${mobileLight.map(([name]) => `  final Color ${camel(name)};`).join("\n")}
 
   static const light = AreaPalette(
-${palette(light)}
+${palette(mobileLight)}
   );
 
   static const dark = AreaPalette(
-${palette(darkInOrder)}
+${palette(mobileDark)}
   );
 }
 
@@ -111,6 +117,21 @@ ${tokensOf(tokens.typography)
 const cssColors = (entries) =>
   entries.map(([name, t]) => `  --${name}: ${hex(t.$value).toLowerCase()};`).join("\n");
 
+// The title styles, as Tailwind utilities: type-display, type-h1, type-h2...
+const titles = tokensOf(tokens.typography).filter(([, t]) => fontRef(t.$value.fontFamily) === "title");
+const cssTitle = ([name, t]) => {
+  const { fontSize, lineHeight } = { ...t.$value, ...t.$extensions?.area?.web };
+  return `@utility type-${name} {
+  font:
+    ${t.$value.fontWeight} ${fontSize} / ${lineHeight} var(--font-title),
+    var(--font-body),
+    sans-serif;
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-wrap: balance;
+}`;
+};
+
 const css = `/* GENERATED FILE, do not edit. Change design/tokens.json, then run
    \`node design/build-tokens.mjs\` from the repository root. */
 
@@ -137,6 +158,8 @@ ${fonts.map((f) => `  --font-${f.name}: "${f.family}";`).join("\n")}
 .dark {
 ${cssColors(darkInOrder)}
 }
+
+${titles.map(cssTitle).join("\n\n")}
 `;
 
 for (const [file, content] of [

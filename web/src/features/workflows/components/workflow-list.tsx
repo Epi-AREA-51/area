@@ -8,9 +8,11 @@ import {
   WorkflowIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
 
+import { chainOf, ChainView } from "@/components/chain";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,15 +30,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { getNodeType } from "@/features/builder/lib/catalog";
-import { ServiceIcon } from "@/features/builder/lib/service-icons";
 import { useBuilderText } from "@/features/builder/lib/use-builder-text";
 import { Link } from "@/i18n/navigation";
 import type { components } from "@/lib/api/schema";
+import { cn } from "@/lib/utils";
 
 import { useDeleteWorkflow, useSetWorkflowEnabled, useWorkflowList } from "../lib/api";
+
+const FILTERS = ["all", "on", "off"] as const;
 
 type Workflow = components["schemas"]["Workflow"];
 
@@ -45,6 +49,22 @@ export function WorkflowList() {
   const t = useTranslations("workflows");
   const list = useWorkflowList();
   const [toDelete, setToDelete] = useState<Workflow | null>(null);
+  // In the address, so that a filtered list can be shared and survives a reload.
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const show = params.get("show");
+  const filter = show === "on" || show === "off" ? show : "all";
+
+  function update(key: "q" | "show", value: string) {
+    setParams(
+      (current) => {
+        if (value) current.set(key, value);
+        else current.delete(key);
+        return current;
+      },
+      { replace: true },
+    );
+  }
 
   if (list.isPending) return <ListSkeleton label={t("list.loading")} />;
 
@@ -89,27 +109,69 @@ export function WorkflowList() {
     );
   }
 
-  const enabledCount = workflows.filter((workflow) => workflow.enabled).length;
+  const needle = query.trim().toLocaleLowerCase();
+  const shown = workflows.filter(
+    (workflow) =>
+      (filter === "all" || workflow.enabled === (filter === "on")) &&
+      workflow.name.toLocaleLowerCase().includes(needle),
+  );
+  const counts = {
+    all: workflows.length,
+    on: workflows.filter((workflow) => workflow.enabled).length,
+    off: workflows.filter((workflow) => !workflow.enabled).length,
+  };
 
   return (
-    <section aria-labelledby="workflow-list-title" className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="workflow-list-title" className="text-lg font-semibold">
-          {t("list.title")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t("list.count", { total: workflows.length, enabled: enabledCount })}
-        </p>
+    <section aria-label={t("list.title")}>
+      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <fieldset className="flex gap-1">
+          <legend className="sr-only">{t("filter.label")}</legend>
+          {FILTERS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={filter === item}
+              onClick={() => update("show", item === "all" ? "" : item)}
+              className={cn(
+                "h-11 rounded-full px-4 font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:px-5",
+                filter === item && "bg-foreground text-background hover:text-background",
+              )}
+            >
+              {t(`filter.${item}`)} {/* The totals are only known once every page is loaded. */}
+              {!list.hasNextPage && <span className="tabular-nums">{counts[item]}</span>}
+            </button>
+          ))}
+        </fieldset>
+        <Input
+          type="search"
+          name="q"
+          autoComplete="off"
+          aria-label={t("search")}
+          placeholder={`${t("search")}…`}
+          value={query}
+          onChange={(event) => update("q", event.target.value)}
+          className="md:max-w-sm"
+        />
       </div>
 
-      <ul className="divide-y rounded-lg border bg-card">
-        {workflows.map((workflow) => (
-          <WorkflowRow key={workflow.id} workflow={workflow} onDelete={setToDelete} />
+      {shown.length === 0 && (
+        <div className="flex flex-col items-start gap-4 rounded-xl bg-card p-8">
+          <p className="text-lg">{t("noMatch")}</p>
+          <Button variant="outline" onClick={() => setParams({}, { replace: true })}>
+            {t("clear")}
+          </Button>
+        </div>
+      )}
+
+      <ul className="grid gap-4 md:grid-cols-2">
+        {shown.map((workflow) => (
+          <WorkflowCard key={workflow.id} workflow={workflow} onDelete={setToDelete} />
         ))}
+        {filter === "all" && !needle && <BlankCard wide={shown.length % 2 === 0} />}
       </ul>
 
       {list.hasNextPage && (
-        <div className="flex justify-center">
+        <div className="mt-6 flex justify-center">
           <Button
             variant="outline"
             disabled={list.isFetchingNextPage}
@@ -125,7 +187,8 @@ export function WorkflowList() {
   );
 }
 
-function WorkflowRow({
+/** One workflow: its wiring first, lit when it runs and grey when it is paused. */
+function WorkflowCard({
   workflow,
   onDelete,
 }: {
@@ -133,20 +196,10 @@ function WorkflowRow({
   onDelete: (workflow: Workflow) => void;
 }) {
   const t = useTranslations("workflows");
-  const format = useFormatter();
   const text = useBuilderText();
+  const format = useFormatter();
   const setEnabled = useSetWorkflowEnabled();
-
   const href = `/workflows/${workflow.id}/builder`;
-  const trigger = workflow.nodes.find((node) => getNodeType(node.type)?.kind === "trigger");
-  const services = [
-    ...new Set(
-      workflow.nodes.flatMap((node) => {
-        const service = getNodeType(node.type)?.service;
-        return service ? [service] : [];
-      }),
-    ),
-  ];
 
   const toggle = (enabled: boolean) => {
     setEnabled.mutate(
@@ -160,52 +213,20 @@ function WorkflowRow({
   };
 
   return (
-    <li className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-6">
-      <ServiceIcons services={services} />
-
-      <div className="min-w-0 flex-1 space-y-1">
-        <Link
-          href={href}
-          className="block truncate font-medium underline-offset-4 hover:underline focus-visible:underline"
-        >
-          {workflow.name}
-        </Link>
-        <p className="text-sm text-muted-foreground sm:truncate">
-          {trigger ? text.nodeLabel(trigger) : t("list.noTrigger")}
-          {" · "}
-          {t("list.steps", { count: workflow.nodes.length })}
-          {" · "}
-          {t("list.updated", {
-            date: format.dateTime(new Date(workflow.updatedAt), { dateStyle: "medium" }),
-          })}
-        </p>
-      </div>
-
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={workflow.enabled}
-            onCheckedChange={toggle}
-            disabled={setEnabled.isPending}
-            aria-label={t("list.toggle", { name: workflow.name })}
-          />
-          <span
-            className={
-              workflow.enabled ? "w-16 text-sm font-medium" : "w-16 text-sm text-muted-foreground"
-            }
-          >
-            {workflow.enabled ? t("list.enabled") : t("list.disabled")}
-          </span>
+    <li className="flex min-w-0 flex-col gap-6 rounded-xl bg-card p-6 md:p-8">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex h-32 items-center">
+          <ChainView chain={chainOf(workflow)} size={72} lit={workflow.enabled} />
         </div>
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-lg"
               aria-label={t("list.actions", { name: workflow.name })}
+              className="-mt-2 -mr-2"
             >
-              <MoreHorizontalIcon aria-hidden="true" />
+              <MoreHorizontalIcon aria-hidden="true" className="size-5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -223,31 +244,75 @@ function WorkflowRow({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <h2 className="line-clamp-3 type-h2 break-words">
+        <Link
+          href={href}
+          className="rounded-md decoration-3 underline-offset-4 outline-offset-4 outline-ring hover:underline focus-visible:outline-3"
+        >
+          {workflow.name}
+        </Link>
+      </h2>
+      {/* The drawing, in words. */}
+      <p className="sr-only">{workflow.nodes.map((node) => text.nodeLabel(node)).join(", ")}</p>
+
+      <div className="mt-auto flex items-center justify-between gap-4">
+        <p className="text-muted-foreground">
+          <span className="hidden sm:inline">
+            {t("list.steps", { count: workflow.nodes.length })}
+            {" · "}
+          </span>
+          {t("list.updated", {
+            date: format.dateTime(new Date(workflow.updatedAt), { day: "numeric", month: "short" }),
+          })}
+        </p>
+        <div className="flex shrink-0 items-center gap-3">
+          <span aria-hidden="true" className="font-medium">
+            {workflow.enabled ? t("list.enabled") : t("list.disabled")}
+          </span>
+          <Switch
+            checked={workflow.enabled}
+            onCheckedChange={toggle}
+            disabled={setEnabled.isPending}
+            aria-label={t("list.toggle", { name: workflow.name })}
+          />
+        </div>
+      </div>
     </li>
   );
 }
 
-/** The services a workflow uses, in the order of its steps. */
-function ServiceIcons({ services }: { services: string[] }) {
-  const text = useBuilderText();
-  if (services.length === 0)
-    return <span aria-hidden="true" className="hidden shrink-0 sm:block sm:w-28" />;
+/** The last cell: three empty places, waiting for a workflow. */
+function BlankCard({ wide }: { wide: boolean }) {
+  const t = useTranslations("workflows");
+  const outline = "size-[72px] shrink-0 border-4 border-dashed";
   return (
-    <ul
-      className="flex shrink-0 -space-x-1.5 sm:w-28"
-      aria-label={services.map((s) => text.serviceName(s)).join(", ")}
-    >
-      {services.map((service) => {
-        return (
-          <li
-            key={service}
-            className="flex size-8 items-center justify-center rounded-md border-2 border-card bg-accent text-accent-foreground"
-          >
-            <ServiceIcon service={service} className="size-4" />
-          </li>
-        );
-      })}
-    </ul>
+    <li className={cn("flex", wide && "md:col-span-2")}>
+      <Link
+        href="/workflows/new/builder"
+        className={cn(
+          "group flex flex-1 flex-col gap-6 rounded-xl border-4 border-dashed p-6 transition-colors duration-150 outline-none hover:border-input focus-visible:ring-3 focus-visible:ring-ring md:p-7",
+          wide && "md:flex-row md:items-center md:gap-10",
+        )}
+      >
+        <span aria-hidden="true" className="flex h-32 items-center">
+          <span className={cn(outline, "rounded-full border-kind-trigger")} />
+          <span className="h-1 w-7 bg-border" />
+          <span
+            className={cn(
+              outline,
+              "scale-[0.74] rotate-45 rounded-[20%] border-[5px] border-kind-condition",
+            )}
+          />
+          <span className="h-1 w-7 bg-border" />
+          <span className={cn(outline, "rounded-[28%] border-kind-reaction")} />
+        </span>
+        <span className="flex flex-1 flex-col gap-2">
+          <span className="type-h2">{t("blank.title")}</span>
+          <span className="text-muted-foreground">{t("blank.text")}</span>
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -289,17 +354,10 @@ function DeleteDialog({ workflow, onClose }: { workflow: Workflow | null; onClos
 
 function ListSkeleton({ label }: { label: string }) {
   return (
-    <div aria-busy="true" className="divide-y rounded-lg border bg-card">
+    <div aria-busy="true" className="grid gap-4 md:grid-cols-2">
       <output className="sr-only">{label}</output>
-      {[0, 1, 2].map((row) => (
-        <div key={row} className="flex items-center gap-6 p-4">
-          <Skeleton className="size-8" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-3 w-72 max-w-full" />
-          </div>
-          <Skeleton className="h-5 w-24" />
-        </div>
+      {[0, 1, 2, 3].map((card) => (
+        <Skeleton key={card} className="h-80 rounded-xl" />
       ))}
     </div>
   );

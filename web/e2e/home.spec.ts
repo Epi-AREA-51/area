@@ -53,12 +53,12 @@ test("language switcher changes the locale", async ({ page }) => {
   await signedIn(page);
   await page.goto("/fr/dashboard");
 
-  await page.getByRole("combobox", { name: "Langue" }).click();
-  await page.getByRole("option", { name: "English" }).click();
+  await page.getByRole("button", { name: "Compte de Ada Lovelace" }).click();
+  await page.getByRole("menuitemradio", { name: "English" }).click();
 
   await expect(page).toHaveURL(/\/en\/dashboard$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello Ada.");
 });
 
 test("builder page shows the workflow canvas", async ({ page }) => {

@@ -102,12 +102,14 @@ test("lists the workflows, turns one on and deletes another", async ({ page }) =
   await page.goto("/en/workflows");
 
   const list = page.getByRole("region", { name: "Your workflows" });
-  await expect(list.getByText("2 workflows, 1 active")).toBeVisible();
+  await expect(list.getByRole("button", { name: "All 2" })).toBeVisible();
+  await expect(list.getByRole("button", { name: "Active 1" })).toBeVisible();
   await expect(list.getByRole("link", { name: "PR to Discord" })).toHaveAttribute(
     "href",
     `/en/workflows/${stored[0]!.id}/builder`,
   );
-  await expect(list.getByText(/Pull request opened · 2 steps · updated/).first()).toBeVisible();
+  await expect(list.getByText(/2 steps · updated/).first()).toBeVisible();
+  await expect(list.getByText("Pull request opened, Send a message").first()).toBeAttached();
 
   const digest = list.getByRole("switch", { name: "Enable “Weekly digest”" });
   await expect(digest).not.toBeChecked();
@@ -126,7 +128,7 @@ test("lists the workflows, turns one on and deletes another", async ({ page }) =
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(dialog).toBeHidden();
   await expect(list.getByRole("link", { name: "PR to Discord" })).toBeHidden();
-  await expect(list.getByText("1 workflow, 1 active")).toBeVisible();
+  await expect(list.getByRole("button", { name: "All 1" })).toBeVisible();
   expect(calls.some((call) => call.method === "DELETE")).toBe(true);
 });
 
@@ -138,6 +140,39 @@ test("puts the switch back when the server refuses the change", async ({ page })
   await toggle.click();
   await expect(page.getByText("Could not change the state of “PR to Discord”.")).toBeVisible();
   await expect(toggle).not.toBeChecked();
+});
+
+test("filters by state and by name, and keeps the filter in the address", async ({ page }) => {
+  await mockServer(page, [workflow(1, true, "PR to Discord"), workflow(2, false, "Weekly digest")]);
+  await page.goto("/en/workflows");
+
+  const names = page.getByRole("heading", { level: 2 }).filter({ has: page.getByRole("link") });
+  await page.getByRole("button", { name: "Paused 1" }).click();
+  await expect(names).toHaveText(["Weekly digest"]);
+  await expect(page).toHaveURL(/show=off/);
+  await page.reload();
+  await expect(names).toHaveText(["Weekly digest"]);
+
+  await page.getByRole("searchbox", { name: "Search workflows" }).fill("discord");
+  await expect(page.getByText("No workflow matches.")).toBeVisible();
+  await page.getByRole("button", { name: "Show all" }).click();
+  await expect(names).toHaveCount(2);
+});
+
+test("the dashboard shows the workflows that run", async ({ page }) => {
+  await mockServer(page, [workflow(1, true, "PR to Discord"), workflow(2, false, "Weekly digest")]);
+  await page.goto("/en/dashboard");
+
+  await expect(page.getByText("1 workflow is running, 1 is paused.")).toBeVisible();
+  const running = page.getByRole("region", { name: "Running" });
+  await expect(running.getByRole("link", { name: "PR to Discord" })).toBeVisible();
+  await expect(running.getByText("Weekly digest")).toBeHidden();
+});
+
+test("the dashboard says when the workflows cannot be loaded", async ({ page }) => {
+  await mockServer(page, [], { failList: 10 });
+  await page.goto("/en/dashboard");
+  await expect(page.getByText(/Could not load your workflows/)).toBeVisible();
 });
 
 test("loads the next page on demand", async ({ page }) => {
