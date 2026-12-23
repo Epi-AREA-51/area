@@ -411,6 +411,7 @@
       "MULTIPLE_CONDITIONS": "« {node} » est une deuxième condition.",
       "MISSING_PARAM": "« {node} » : le paramètre « {param} » est obligatoire.",
       "UNKNOWN_PARAM": "« {node} » : le paramètre « {param} » n'est pas attendu par ce type d'étape.",
+      "INVALID_PARAM": "« {node} » : la valeur du paramètre « {param} » n'est pas valide.",
       "INVALID_CONDITION_BRANCHES": "La condition « {node} » doit avoir une ou deux branches, « Si oui » et « Sinon ».",
       "BRANCH_OUTSIDE_CONDITION": "« {node} » n'est pas une condition : ses liens ne peuvent pas porter de branche.",
       "BRANCHES_MERGE": "Les deux branches se rejoignent sur « {node} ».",

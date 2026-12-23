@@ -411,6 +411,7 @@
       "MULTIPLE_CONDITIONS": "“{node}” is a second condition.",
       "MISSING_PARAM": "“{node}”: the parameter “{param}” is required.",
       "UNKNOWN_PARAM": "“{node}”: the parameter “{param}” is not expected by this type of step.",
+      "INVALID_PARAM": "“{node}”: the value of the parameter “{param}” is not valid.",
       "INVALID_CONDITION_BRANCHES": "The condition “{node}” needs one or two branches, “If yes” and “Otherwise”.",
       "BRANCH_OUTSIDE_CONDITION": "“{node}” is not a condition: its links cannot carry a branch.",
       "BRANCHES_MERGE": "The two branches meet again at “{node}”.",
