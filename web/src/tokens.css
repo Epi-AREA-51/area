@@ -43,6 +43,11 @@
   --fun-orange: #ff9f1c;
   --fun-green: #2bc48a;
   --fun-blue: #3d7bff;
+  --on-fun: #0b0b0c;
+  --panel: #0b0b0c;
+  --panel-foreground: #f6f6f4;
+  --puck-off: #ddddd8;
+  --puck-off-ink: #6b6b70;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -77,4 +82,49 @@
   --fun-orange: #ff9f1c;
   --fun-green: #2bc48a;
   --fun-blue: #3d7bff;
+  --on-fun: #0b0b0c;
+  --panel: #232326;
+  --panel-foreground: #f6f6f4;
+  --puck-off: #38383c;
+  --puck-off-ink: #a6a6ad;
+}
+
+@utility type-display {
+  font:
+    400 clamp(44px, 7.2vw, 92px) / 1 var(--font-title),
+    var(--font-body),
+    sans-serif;
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-wrap: balance;
+}
+
+@utility type-h1 {
+  font:
+    400 clamp(34px, 4.4vw, 56px) / 1.07 var(--font-title),
+    var(--font-body),
+    sans-serif;
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-wrap: balance;
+}
+
+@utility type-h2 {
+  font:
+    400 28px / 32px var(--font-title),
+    var(--font-body),
+    sans-serif;
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-wrap: balance;
+}
+
+@utility type-h3 {
+  font:
+    400 22px / 26px var(--font-title),
+    var(--font-body),
+    sans-serif;
+  letter-spacing: 0;
+  font-synthesis: none;
+  text-wrap: balance;
 }
