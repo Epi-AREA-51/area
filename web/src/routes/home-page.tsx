@@ -1,5 +1,5 @@
 import { ArrowRightIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 
 import { Puck } from "@/components/chain";
@@ -7,6 +7,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { PageTitle } from "@/components/layout/page-title";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { runSignal } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -30,7 +31,10 @@ export function HomePage() {
               <Button asChild size="lg">
                 <Link href="/register">
                   {t("register")}
-                  <ArrowRightIcon aria-hidden="true" />
+                  <ArrowRightIcon
+                    aria-hidden="true"
+                    className="transition-[translate] duration-200 ease-out motion-safe:group-hover/button:translate-x-1"
+                  />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="secondary">
@@ -58,7 +62,7 @@ export function HomePage() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute -top-14 -right-12 size-48 bg-on-fun md:-top-16 md:size-64 dark:bg-panel-foreground",
+                    "absolute -top-14 -right-12 size-48 corner-in bg-on-fun md:-top-16 md:size-64 dark:bg-panel-foreground",
                     shape,
                   )}
                 />
@@ -92,31 +96,50 @@ export function HomePage() {
 function Board() {
   const t = useTranslations("home.board");
   const label = useTranslations("home.preview")("label");
-  const wire = "shrink-0 bg-foreground";
+  const board = useRef<HTMLDivElement>(null);
+
+  // Once drawn, it runs: that is what the product does.
+  useEffect(() => {
+    if (board.current) runSignal(board.current, 1100);
+  }, []);
 
   return (
     <figure className="mt-10 rounded-xl bg-card p-6 sm:p-8 md:mt-14 lg:px-12 lg:py-14">
       <figcaption className="sr-only">{label}</figcaption>
-      <div aria-hidden="true" className="flex flex-col lg:flex-row lg:items-center">
-        <Step word={t("when")} text={t("trigger")}>
-          <Shape kind="trigger" service="github" />
+      <div
+        ref={board}
+        aria-hidden="true"
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") runSignal(event.currentTarget);
+        }}
+        className="flex flex-col lg:flex-row lg:items-center"
+      >
+        <Step turn={0} word={t("when")} text={t("trigger")}>
+          <Shape kind="trigger" service="github" turn={0} />
         </Step>
-        <span className={cn(wire, "ml-9 h-8 w-2 lg:ml-0 lg:h-3 lg:w-auto lg:flex-1")} />
-        <Step word={t("if")} text={t("condition")}>
-          <Shape kind="condition" service="logic" />
+        <BoardWire turn={1.5} />
+        <Step turn={2} word={t("if")} text={t("condition")}>
+          <Shape kind="condition" service="logic" turn={2} />
         </Step>
-        <span className={cn(wire, "ml-9 h-8 w-2 lg:ml-0 lg:h-3 lg:w-auto lg:flex-1")} />
-        <span className="hidden h-[196px] w-12 shrink-0 rounded-l-[2.5rem] border-12 border-r-0 border-foreground lg:block" />
+        <BoardWire turn={3.5} />
+        <span className="relative hidden h-[196px] w-12 shrink-0 lg:block">
+          <span className="absolute inset-0 draw-wire rounded-l-[2.5rem] border-12 border-r-0 border-foreground [--turn:5]" />
+          <span
+            data-signal={3.6}
+            data-wire="fork"
+            className="absolute inset-0 rounded-l-[2.5rem] border-12 border-r-0 border-kind-trigger [clip-path:inset(0_100%_0_0)]"
+          />
+        </span>
         {/* On phones the wire forks down the side: the second branch must not look like a third step. */}
         <div className="ml-9 flex flex-col lg:ml-0 lg:gap-10">
-          <div className="relative pt-6 pl-10 before:absolute before:top-0 before:left-0 before:h-full before:w-2 before:bg-foreground after:absolute after:top-0 after:left-0 after:h-[calc(50%+1rem)] after:w-10 after:rounded-bl-3xl after:border-b-8 after:border-l-8 after:border-foreground lg:p-0 lg:before:hidden lg:after:hidden">
-            <Step row word={t("then")} text={t("email")}>
-              <Shape kind="reaction" service="gmail" small />
+          <div className="relative pt-6 pl-10 [--turn:5] before:absolute before:top-0 before:left-0 before:h-full before:w-2 before:bg-foreground after:absolute after:top-0 after:left-0 after:h-[calc(50%+1rem)] after:w-10 after:rounded-bl-3xl after:border-b-8 after:border-l-8 after:border-foreground max-lg:draw-wire-down lg:p-0 lg:before:hidden lg:after:hidden">
+            <Step row turn={6} word={t("then")} text={t("email")}>
+              <Shape kind="reaction" service="gmail" turn={4} small />
             </Step>
           </div>
-          <div className="relative pt-6 pl-10 before:absolute before:top-0 before:left-0 before:h-[calc(50%+1rem)] before:w-10 before:rounded-bl-3xl before:border-b-8 before:border-l-8 before:border-foreground lg:p-0 lg:before:hidden">
-            <Step row word={t("otherwise")} text={t("message")}>
-              <Shape kind="reaction" service="discord" small />
+          <div className="relative pt-6 pl-10 [--turn:6] before:absolute before:top-0 before:left-0 before:h-[calc(50%+1rem)] before:w-10 before:rounded-bl-3xl before:border-b-8 before:border-l-8 before:border-foreground max-lg:draw-wire-down lg:p-0 lg:before:hidden">
+            <Step row turn={7} word={t("otherwise")} text={t("message")}>
+              <Shape kind="reaction" service="discord" turn={4} small />
             </Step>
           </div>
         </div>
@@ -125,10 +148,31 @@ function Board() {
   );
 }
 
+/** Across on large screens, down on phones. The second layer is the signal, hidden until it runs. */
+function BoardWire({ turn }: { turn: number }) {
+  return (
+    <span className="relative ml-9 h-8 w-2 shrink-0 lg:ml-0 lg:h-3 lg:w-auto lg:flex-1">
+      <span
+        style={turnStyle(turn)}
+        className="absolute inset-0 draw-wire-down bg-foreground lg:draw-wire"
+      />
+      <span
+        data-signal={turn - 0.5}
+        data-wire=""
+        className="absolute inset-0 bg-kind-trigger [clip-path:inset(0_100%_0_0)]"
+      />
+    </span>
+  );
+}
+
+function turnStyle(turn: number): CSSProperties & Record<"--turn", number> {
+  return { "--turn": turn };
+}
+
 function Shape({
   small = false,
   ...step
-}: Pick<Parameters<typeof Puck>[0], "kind" | "service"> & { small?: boolean }) {
+}: Pick<Parameters<typeof Puck>[0], "kind" | "service" | "turn"> & { small?: boolean }) {
   return (
     <>
       <Puck {...step} size={80} className="lg:hidden" />
@@ -139,21 +183,27 @@ function Shape({
 
 /** `row` keeps the words beside the shape on large screens too. */
 function Step({
+  turn,
   word,
   text,
   row = false,
   children,
 }: {
+  turn: number;
   word: string;
   text: string;
   row?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={cn("relative flex items-center gap-5", !row && "lg:block")}>
-      {children}
+    <div
+      style={turnStyle(turn)}
+      className={cn("relative flex items-center gap-5", !row && "lg:block")}
+    >
+      <span className="draw-step">{children}</span>
       <p
         className={cn(
+          "draw-words",
           row
             ? "lg:w-40"
             : "lg:absolute lg:top-full lg:left-1/2 lg:mt-4 lg:w-56 lg:-translate-x-1/2 lg:text-center",

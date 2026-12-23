@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { getNodeType, type NodeKind } from "@/features/builder/lib/catalog";
 import { ServiceIcon } from "@/features/builder/lib/service-icons";
 import type { components } from "@/lib/api/schema";
@@ -15,49 +17,101 @@ const FILL: Record<NodeKind, string> = {
   reaction: "bg-kind-reaction",
 };
 
+/** How long the current takes from one part of a drawing to the next, and at most from end to end. */
+const TURN = 60;
+const LONGEST = 420;
+
 /**
  * One step as a solid shape. The shape says the kind, the icon says the service: a round trigger, a
  * diamond condition, a square reaction, as in the AREA mark. `lit` is false for a paused workflow.
+ * `turn` is its place in the drawing, wires included; it lights up `delay` ms after the switch.
  */
 export function Puck({
   kind,
   service,
   size,
   lit = true,
+  turn = 0,
+  delay = 0,
   className,
-}: ChainStep & { size: number; lit?: boolean; className?: string }) {
+}: ChainStep & {
+  size: number;
+  lit?: boolean;
+  turn?: number;
+  delay?: number;
+  className?: string;
+}) {
+  const transitionDelay = `${lit ? delay : 0}ms`;
   return (
     <span
       aria-hidden="true"
+      data-signal={turn}
       style={{ width: size, height: size }}
       className={cn("relative grid shrink-0 place-items-center", className)}
     >
       <span
+        style={{ transitionDelay }}
         className={cn(
-          "absolute transition-colors duration-200 motion-reduce:transition-none",
+          "absolute transition-colors duration-200 motion-reduce:delay-0!",
           kind === "trigger" && "inset-0 rounded-full",
           kind === "condition" && "inset-[11%] rotate-45 rounded-[18%]",
           kind === "reaction" && "inset-0 rounded-[28%]",
           lit ? FILL[kind] : "bg-puck-off",
         )}
       />
-      <ServiceIcon
-        service={service}
+      <span
+        style={{ transitionDelay }}
         className={cn(
-          "relative size-[42%] stroke-[2.25]",
+          "relative size-[42%] transition-colors duration-200 motion-reduce:delay-0!",
           lit ? "text-on-fun" : "text-puck-off-ink",
         )}
-      />
+      >
+        <ServiceIcon service={service} className="size-full stroke-[2.25]" />
+      </span>
     </span>
   );
 }
 
-function Wire({ size, lit }: { size: number; lit: boolean }) {
+/**
+ * A wire, in three layers: grey, the current that fills it from the left when the workflow is
+ * turned on, and the signal, hidden until runSignal() sweeps it.
+ */
+function Wire({
+  lit,
+  turn,
+  delay,
+  fork = false,
+  className,
+  style,
+}: {
+  lit: boolean;
+  turn: number;
+  delay: number;
+  fork?: boolean;
+  className?: string;
+  style: CSSProperties;
+}) {
+  const { width, height, ...shape } = style;
+  const layer = cn("absolute inset-0", className);
   return (
-    <span
-      style={{ width: size * 0.4, height: wireWidth(size) }}
-      className={cn("shrink-0", lit ? "bg-current" : "bg-puck-off")}
-    />
+    <span style={{ width, height }} className="relative shrink-0">
+      <span style={shape} className={cn(layer, "text-puck-off")} />
+      <span
+        style={{ ...shape, transitionDelay: `${lit ? delay : 0}ms` }}
+        className={cn(
+          layer,
+          "transition-[clip-path] duration-150 ease-out motion-reduce:transition-none",
+          // Cut from the left when it goes off: the current drains towards the end.
+          lit ? "[clip-path:inset(0)]" : "[clip-path:inset(0_100%_0_0)]",
+        )}
+      />
+      <span
+        data-signal={turn}
+        data-wire={fork ? "fork" : ""}
+        style={shape}
+        className={cn(layer, "text-kind-trigger [clip-path:inset(0_100%_0_0)]")}
+      />
+    </span>
   );
 }
 
@@ -80,19 +134,33 @@ export function ChainView({
   const small = Math.round(size * 0.82);
   const gap = Math.round(size * 0.22);
   const width = wireWidth(size);
+  const split = chain.branches.length > 1;
+
+  // Steps have the even turns and wires the odd ones; the fork takes the place of a wire.
+  const start = chain.steps.length * 2;
+  const last = start + Math.max(0, ...chain.branches.map((branch) => branch.length * 2 - 2));
+  const pace = Math.min(TURN, LONGEST / Math.max(1, last));
+  const at = (turn: number) => ({ lit, turn, delay: Math.round(turn * pace) });
+  const line = (of: number) => ({ width: of * 0.4, height: wireWidth(of) });
+
   return (
     <div aria-hidden="true" className={cn("flex items-center", className)}>
       {chain.steps.map((step, index) => (
         <span key={index} className="flex items-center">
-          {index > 0 && <Wire size={size} lit={lit} />}
-          <Puck {...step} size={size} lit={lit} />
+          {index > 0 && <Wire {...at(index * 2 - 1)} className="bg-current" style={line(size)} />}
+          <Puck {...step} {...at(index * 2)} size={size} />
         </span>
       ))}
-      {chain.branches.length === 1 && <Wire size={size} lit={lit} />}
-      {chain.branches.length > 1 && (
+      {chain.branches.length === 1 && (
+        <Wire {...at(start - 1)} className="bg-current" style={line(size)} />
+      )}
+      {split && (
         <>
-          <Wire size={size * 0.55} lit={lit} />
-          <span
+          <Wire {...at(start - 1.4)} className="bg-current" style={line(size * 0.55)} />
+          <Wire
+            {...at(start - 1)}
+            fork
+            className="border-solid border-current"
             style={{
               width: size * 0.42,
               height: small + gap + width,
@@ -101,17 +169,18 @@ export function ChainView({
               borderTopLeftRadius: size * 0.3,
               borderBottomLeftRadius: size * 0.3,
             }}
-            className={cn("shrink-0 border-solid", lit ? "border-current" : "border-puck-off")}
           />
         </>
       )}
       <span className="flex flex-col" style={{ gap }}>
-        {chain.branches.map((branch, line) => (
-          <span key={line} className="flex items-center">
+        {chain.branches.map((branch, row) => (
+          <span key={row} className="flex items-center">
             {branch.map((step, index) => (
               <span key={index} className="flex items-center">
-                {index > 0 && <Wire size={small} lit={lit} />}
-                <Puck {...step} size={chain.branches.length > 1 ? small : size} lit={lit} />
+                {index > 0 && (
+                  <Wire {...at(start + index * 2 - 1)} className="bg-current" style={line(small)} />
+                )}
+                <Puck {...step} {...at(start + index * 2)} size={split ? small : size} />
               </span>
             ))}
           </span>

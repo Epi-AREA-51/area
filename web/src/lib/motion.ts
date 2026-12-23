@@ -43,8 +43,9 @@ export function runSignal(root: HTMLElement, delay = 0) {
 }
 
 /**
- * When items join, leave or change place in a list, the others glide to their new place instead of
- * jumping. `quiet` turns it off for the changes made by typing: the result must be there at once.
+ * When an item joins or leaves a list, the others glide to their new place instead of jumping.
+ * `quiet` holds the search and the filter: when it changes, the new list is there at once, since
+ * cards that cross the page would hide the ones that appear.
  */
 export function useGlide(list: RefObject<HTMLElement | null>, quiet: string) {
   const places = useRef(new Map<Element, { x: number; y: number }>());

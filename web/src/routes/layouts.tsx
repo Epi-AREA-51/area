@@ -17,7 +17,7 @@ export function AppLayout() {
 
   if (session.isPending) {
     return (
-      <output className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
+      <output className="flex flex-1 animate-late items-center justify-center text-sm text-muted-foreground">
         {t("checking")}
       </output>
     );
@@ -60,11 +60,11 @@ export function AuthLayout() {
           className="relative hidden min-h-[44rem] flex-col justify-end overflow-hidden rounded-xl bg-panel p-10 text-panel-foreground lg:flex"
         >
           <div aria-hidden="true" className="absolute top-14 -left-24 flex items-center">
-            <Puck kind="trigger" service="github" size={330} />
-            <span className="h-8 w-16 bg-current" />
-            <Puck kind="condition" service="logic" size={330} />
-            <span className="h-8 w-16 bg-current" />
-            <Puck kind="reaction" service="discord" size={330} />
+            <Puck kind="trigger" service="github" size={330} className="draw-step [--turn:0]" />
+            <span className="h-8 w-16 draw-wire bg-current [--turn:1.5]" />
+            <Puck kind="condition" service="logic" size={330} className="draw-step [--turn:2]" />
+            <span className="h-8 w-16 draw-wire bg-current [--turn:3.5]" />
+            <Puck kind="reaction" service="discord" size={330} className="draw-step [--turn:4]" />
           </div>
           <div className="relative max-w-lg space-y-4">
             <h2 className="type-h1">{t("title")}</h2>

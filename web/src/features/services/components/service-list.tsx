@@ -29,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/error";
+import { useLastValue } from "@/lib/motion";
 
 import {
   useAuthorize,
@@ -52,6 +53,8 @@ export function ServiceList() {
   const connections = useConnections();
   const [webhookFor, setWebhookFor] = useState<ServiceId | null>(null);
   const [disconnecting, setDisconnecting] = useState<ServiceId | null>(null);
+  // Read once: useReturnFromProvider() then takes it out of the address.
+  const [returnedFrom] = useState(useSearchParams()[0].get("connected"));
   useReturnFromProvider();
 
   if (connections.isPending) {
@@ -88,6 +91,7 @@ export function ServiceList() {
           <ServiceCard
             key={connection.service}
             connection={connection}
+            justConnected={connection.service === returnedFrom}
             onWebhook={() => setWebhookFor(connection.service)}
             onDisconnect={() => setDisconnecting(connection.service)}
           />
@@ -126,10 +130,12 @@ function useReturnFromProvider() {
 
 function ServiceCard({
   connection,
+  justConnected,
   onWebhook,
   onDisconnect,
 }: {
   connection: ServiceConnection;
+  justConnected: boolean;
   onWebhook: () => void;
   onDisconnect: () => void;
 }) {
@@ -154,7 +160,11 @@ function ServiceCard({
 
   return (
     <li aria-labelledby={titleId} className="flex flex-col gap-6 rounded-xl bg-card p-6 md:p-8">
-      <Plug service={service} state={connected ? "on" : available ? "off" : "unavailable"} />
+      <Plug
+        service={service}
+        state={connected ? "on" : available ? "off" : "unavailable"}
+        justConnected={justConnected}
+      />
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id={titleId} className="type-h2">
@@ -227,17 +237,17 @@ function WebhookDialog({ service, onClose }: { service: ServiceId | null; onClos
     defaultValues: { webhookUrl: "" },
   });
 
-  function close() {
-    form.reset();
-    onClose();
-  }
+  // On opening, not on closing: the dialog must not empty itself while it fades out.
+  useEffect(() => {
+    if (service) form.reset();
+  }, [service, form]);
 
   async function onSubmit(values: WebhookValues) {
     if (!service) return;
     try {
       await save.mutateAsync({ service, webhookUrl: values.webhookUrl });
       toast.success(t("saved"));
-      close();
+      onClose();
     } catch (error) {
       const refused = error instanceof ApiError && error.status === 400;
       form.setError(
@@ -249,7 +259,7 @@ function WebhookDialog({ service, onClose }: { service: ServiceId | null; onClos
   }
 
   return (
-    <Dialog open={service !== null} onOpenChange={(open) => !open && close()}>
+    <Dialog open={service !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
@@ -283,7 +293,7 @@ function WebhookDialog({ service, onClose }: { service: ServiceId | null; onClos
               )}
             />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={close}>
+              <Button type="button" variant="outline" onClick={onClose}>
                 {t("cancel")}
               </Button>
               <Button type="submit" disabled={form.formState.isSubmitting}>
@@ -307,7 +317,8 @@ function DisconnectDialog({
   const t = useTranslations("services.disconnectDialog");
   const name = useTranslations("builder.services");
   const disconnect = useDisconnect();
-  const label = service ? name(service) : "";
+  const shown = useLastValue(service);
+  const label = shown ? name(shown) : "";
 
   function confirm() {
     if (!service) return;
