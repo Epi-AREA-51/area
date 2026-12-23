@@ -51,9 +51,15 @@ outside, which is what we want to practise.
 "Where" is the plan until the feature is built. Each row becomes a command or a screen the
 evaluator can run.
 
+Each feature starts with the customer's words, quoted from the same document, then the need we
+read behind them (#72).
+
 ### ENG-TEMPLATES: Shareable templates (3)
 
-**Need:** share an automation without sharing the accounts it uses.
+> "I want to share an automation without sharing my credentials."
+
+**Need:** A user gives a working automation to someone else, who runs it with their own accounts.
+Neither gets access to the other's services.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
@@ -69,7 +75,11 @@ signature by the server.
 
 ### SYS-OBS: Observability (3)
 
-**Need:** understand a run after it happened, and see the product's behaviour over time.
+> "I need to understand a workflow execution after it happened and see the product's behavior over
+> time."
+
+**Need:** A workflow runs while nobody watches. Its owner must find out later what ran, with which
+data and where it failed. The team must see whether failures are increasing.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
@@ -84,8 +94,11 @@ Metrics are computed from the run table, not kept as separate counters, so the s
 
 ### SEC-AUTH: Authentication hardening (2)
 
-**Need:** nobody abuses the login callback, and password guessing meets resistance and leaves
-evidence.
+> "Nobody must abuse our login callback, and a bot must not try passwords all night without
+> resistance or evidence."
+
+**Need:** An attacker must not take over an account through the login redirect or by guessing
+passwords. Attempts are slowed and leave a trace, and the real user can still get in.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
@@ -100,7 +113,10 @@ evidence.
 
 ### ENG-EXT: Extensible connectors (2)
 
-**Need:** a new integration does not mean rewriting the engine.
+> "A new integration should not require rewriting the engine."
+
+**Need:** A developer adds a service without touching the code that runs everyone's workflows, so
+existing ones can't break.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
@@ -112,8 +128,10 @@ evidence.
 
 ### ENG-ADMIN: Administration area (2)
 
-**Need:** support administers the product without opening the database or stealing user
-credentials.
+> "Support must administer the product without opening the database or stealing user credentials."
+
+**Need:** Support can find and stop a problem account or service. They never need the database or
+see a token, and each change is traceable to a person.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
@@ -125,7 +143,13 @@ credentials.
 
 ### SEC-CRYPTO: Encryption at rest (2)
 
-**Need:** if an attacker gets the database, the dump reveals as little as possible.
+> "Assume an attacker obtains the database. Limit what the dump reveals."
+
+**Need:** A stolen database must not let anyone act on users' GitHub, Discord or Gmail accounts.
+
+**Limit:** The customer asks to limit what the dump reveals, but the criteria only require
+encrypting tokens. The database also stores personal data from runs, such as email senders and
+message contents ([data model](data-model.md)), and we do not plan to encrypt it.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
@@ -141,7 +165,10 @@ its cipher is authenticated and that a tampered token is refused, not silently u
 
 ### SYS-SECRETS: Secrets management (1)
 
-**Need:** prove that secrets do not leak through source, images or logs.
+> "Prove secrets do not leak through source, images or logs."
+
+**Need:** Someone who can read our repository, images or logs must find no usable key, and we can
+prove it.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
@@ -153,7 +180,10 @@ its cipher is authenticated and that a tampered token is refused, not silently u
 
 ### SYS-HEALTH: Health checks (1)
 
-**Need:** say which dependency is failing.
+> "Tell me which dependency is failing."
+
+**Need:** When the product stops working, whoever runs it knows within a second which part is
+down, without reading logs.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
