@@ -19,7 +19,8 @@
       "light": "Light",
       "dark": "Dark",
       "system": "System"
-    }
+    },
+    "preferences": "Language and theme"
   },
   "nav": {
     "label": "Main navigation",
@@ -28,7 +29,7 @@
     "workflows": "Workflows",
     "login": "Sign in",
     "register": "Sign up",
-    "menu": "Navigation menu"
+    "home": "Home"
   },
   "home": {
     "title": "Automate what keeps repeating between your services.",
@@ -37,8 +38,7 @@
     "register": "Create an account",
     "example": "See an example",
     "preview": {
-      "label": "Example: when a pull request is opened, send an email if the author is dependabot, otherwise a Discord message.",
-      "condition": "Author = dependabot?"
+      "label": "Example: when a pull request is opened, send an email if the author is dependabot, otherwise a Discord message."
     },
     "steps": {
       "title": "How it works",
@@ -55,7 +55,21 @@
         "text": "What AREA does next, reusing the trigger's values."
       }
     },
-    "footer": "AREA, an Epitech project."
+    "footer": "AREA, an Epitech project.",
+    "board": {
+      "when": "When",
+      "if": "If",
+      "then": "Then",
+      "otherwise": "Otherwise",
+      "trigger": "a pull request is opened",
+      "condition": "the author is dependabot",
+      "email": "send an email",
+      "message": "tell Discord"
+    },
+    "cta": {
+      "title": "Your first workflow is three shapes.",
+      "text": "A circle, a diamond, a square. The rest runs without you."
+    }
   },
   "auth": {
     "fields": {
@@ -97,32 +111,32 @@
     "submitting": "One moment…",
     "signOut": "Sign out",
     "signedOut": "You are signed out.",
-    "checking": "Checking your session…"
+    "checking": "Checking your session…",
+    "account": "{name}'s account"
   },
   "dashboard": {
     "title": "Dashboard",
-    "description": "Where to start, and what your workflows did.",
-    "start": {
-      "title": "Getting started",
-      "services": {
-        "title": "Connect a service",
-        "text": "Let AREA use your GitHub, Gmail or Discord accounts.",
-        "action": "See the services"
-      },
-      "create": {
-        "title": "Create a workflow",
-        "text": "Put a trigger, a condition and reactions together in the editor.",
-        "action": "Open the editor"
-      },
-      "example": {
-        "title": "Start from an example",
-        "text": "A pull request that tells the team by email or on Discord.",
-        "action": "Open the example"
-      }
-    },
     "activity": {
       "title": "Recent activity",
       "empty": "No runs yet. The history of your workflows will show here."
+    },
+    "hello": "Hello {name}.",
+    "summary": "{total, plural, =0 {No workflow yet.} other {{enabled, plural, =0 {No workflow is running} one {# workflow is running} other {# workflows are running}}{paused, plural, =0 {.} one {, # is paused.} other {, # are paused.}}}}",
+    "live": {
+      "title": "Running",
+      "all": "All workflows",
+      "none": "Nothing is running yet. Turn a workflow on, or create one.",
+      "failed": "Could not load your workflows. Check that the server is running."
+    },
+    "next": {
+      "title": "{service} is missing",
+      "text": "Connect it so that your workflows can use it.",
+      "action": "Connect {service}"
+    },
+    "example": {
+      "title": "Start from an example",
+      "text": "A pull request that tells the team, already wired.",
+      "action": "Open the example"
     }
   },
   "services": {
@@ -175,7 +189,6 @@
   },
   "workflows": {
     "title": "Workflows",
-    "description": "Create, enable and monitor your workflows.",
     "openExample": "Open the example",
     "new": "New workflow",
     "empty": {
@@ -185,13 +198,11 @@
     "list": {
       "title": "Your workflows",
       "loading": "Loading workflows…",
-      "count": "{total, plural, one {# workflow} other {# workflows}}, {enabled, plural, =0 {none active} other {# active}}",
-      "noTrigger": "No trigger",
       "steps": "{count, plural, one {# step} other {# steps}}",
       "updated": "updated {date}",
       "toggle": "Enable “{name}”",
       "enabled": "Active",
-      "disabled": "Inactive",
+      "disabled": "Paused",
       "actions": "Actions for “{name}”",
       "open": "Open in the editor",
       "delete": "Delete",
@@ -215,6 +226,19 @@
       "title": "Could not load your workflows",
       "text": "The server does not answer. Check that it is running, then try again.",
       "retry": "Try again"
+    },
+    "search": "Search workflows",
+    "filter": {
+      "label": "Filter",
+      "all": "All",
+      "on": "Active",
+      "off": "Paused"
+    },
+    "noMatch": "No workflow matches.",
+    "clear": "Show all",
+    "blank": {
+      "title": "A new workflow",
+      "text": "Pick a trigger, the rest follows."
     }
   },
   "builder": {

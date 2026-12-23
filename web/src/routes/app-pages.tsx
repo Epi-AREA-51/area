@@ -1,73 +1,151 @@
-import {
-  ArrowRightIcon,
-  HistoryIcon,
-  PlugIcon,
-  PlusIcon,
-  WorkflowIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRightIcon, HistoryIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
+import { chainOf, ChainView, EXAMPLE_CHAIN } from "@/components/chain";
 import { EmptyState } from "@/components/layout/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTitle } from "@/components/layout/page-title";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/features/auth/lib/session";
 import { CatalogGate } from "@/features/builder/components/catalog-gate";
+import { Plug } from "@/features/services/components/plug";
 import { ServiceList } from "@/features/services/components/service-list";
+import { useConnections } from "@/features/services/lib/api";
 import { WorkflowList } from "@/features/workflows/components/workflow-list";
+import { useWorkflowList } from "@/features/workflows/lib/api";
 import { Link } from "@/i18n/navigation";
 
-const START = [
-  { key: "services", href: "/services", icon: PlugIcon },
-  { key: "create", href: "/workflows/new/builder", icon: PlusIcon },
-  { key: "example", href: "/workflows/example/builder", icon: WorkflowIcon },
-] as const satisfies readonly { key: string; href: string; icon: LucideIcon }[];
+function NewWorkflowButton() {
+  const t = useTranslations("workflows");
+  return (
+    <Button asChild size="lg">
+      <Link href="/workflows/new/builder">
+        <PlusIcon aria-hidden="true" className="size-5" />
+        {t("new")}
+      </Link>
+    </Button>
+  );
+}
 
 export function DashboardPage() {
   const t = useTranslations("dashboard");
+  const { data: user } = useSession();
+  const list = useWorkflowList();
+  // Only the first page is loaded here: with more of them, the totals would be wrong.
+  const workflows = list.data?.pages.flatMap((page) => page.items);
+  const enabled = workflows?.filter((workflow) => workflow.enabled).length ?? 0;
+
   return (
     <>
       <PageTitle title={t("title")} />
-      <PageHeader title={t("title")} description={t("description")} />
-
-      <section aria-labelledby="start" className="mb-10">
-        <h2 id="start" className="mb-4 text-lg font-semibold">
-          {t("start.title")}
-        </h2>
-        <ol className="grid gap-4 md:grid-cols-3">
-          {START.map(({ key, href, icon: Icon }, index) => (
-            <li key={key}>
-              <Link
-                href={href}
-                className="group flex h-full flex-col gap-3 rounded-lg border bg-card p-5 transition-colors hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                <span className="flex items-center justify-between">
-                  <span className="flex size-9 items-center justify-center rounded-md bg-accent text-accent-foreground">
-                    <Icon aria-hidden="true" className="size-4" />
-                  </span>
-                  <span className="font-mono text-xs text-muted-foreground">0{index + 1}</span>
-                </span>
-                <span className="font-semibold">{t(`start.${key}.title`)}</span>
-                <span className="text-sm text-muted-foreground">{t(`start.${key}.text`)}</span>
-                <span className="mt-auto flex items-center gap-1 text-sm font-medium text-primary">
-                  {t(`start.${key}.action`)}
-                  <ArrowRightIcon
-                    aria-hidden="true"
-                    className="size-4 transition-transform group-hover:translate-x-0.5"
-                  />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <EmptyState
-        icon={HistoryIcon}
-        title={t("activity.title")}
-        description={t("activity.empty")}
+      <PageHeader
+        title={t("hello", { name: user?.name.split(" ")[0] ?? "" })}
+        description={
+          workflows && !list.hasNextPage
+            ? t("summary", { total: workflows.length, enabled, paused: workflows.length - enabled })
+            : undefined
+        }
+        actions={<NewWorkflowButton />}
       />
+
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <CatalogGate>
+          <LivePanel />
+        </CatalogGate>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <NextService />
+          <section className="flex flex-col items-start gap-5 rounded-xl bg-card p-6 md:p-8">
+            <ChainView chain={EXAMPLE_CHAIN} size={56} />
+            <div className="mt-auto space-y-1.5">
+              <h2 className="type-h3">{t("example.title")}</h2>
+              <p className="text-muted-foreground">{t("example.text")}</p>
+            </div>
+            <Button asChild variant="outline">
+              <Link href="/workflows/example/builder">{t("example.action")}</Link>
+            </Button>
+          </section>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <EmptyState
+          icon={HistoryIcon}
+          title={t("activity.title")}
+          description={t("activity.empty")}
+        />
+      </div>
     </>
+  );
+}
+
+/** What runs right now, drawn on ink: the centre of the page. */
+function LivePanel() {
+  const t = useTranslations("dashboard.live");
+  const list = useWorkflowList();
+  if (list.isPending) return <Skeleton className="min-h-96 rounded-xl" />;
+
+  const running = (list.data?.pages.flatMap((page) => page.items) ?? [])
+    .filter((workflow) => workflow.enabled)
+    .slice(0, 3);
+
+  return (
+    <section
+      aria-labelledby="live"
+      className="flex flex-col rounded-xl bg-panel p-6 text-panel-foreground md:p-10"
+    >
+      <h2 id="live" className="type-h2">
+        {t("title")}
+      </h2>
+      {running.length === 0 && (
+        <p className="mt-4 text-lg">{list.isError ? t("failed") : t("none")}</p>
+      )}
+      <ul className="my-8 flex flex-1 flex-col justify-around gap-9">
+        {running.map((workflow) => (
+          <li key={workflow.id}>
+            <Link
+              href={`/workflows/${workflow.id}/builder`}
+              className="group grid items-center gap-x-8 gap-y-4 rounded-lg outline-offset-8 outline-ring focus-visible:outline-3 xl:grid-cols-[19rem_1fr]"
+            >
+              <ChainView chain={chainOf(workflow)} size={72} />
+              <span className="line-clamp-2 text-xl font-medium text-pretty underline-offset-4 group-hover:underline">
+                {workflow.name}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link
+        href="/workflows"
+        className="flex w-fit items-center gap-2 rounded-full font-semibold underline-offset-4 outline-offset-4 outline-ring hover:underline focus-visible:outline-3"
+      >
+        {t("all")}
+        <ArrowRightIcon aria-hidden="true" className="size-5" />
+      </Link>
+    </section>
+  );
+}
+
+/** The first service the user can still connect. Nothing once all are. */
+function NextService() {
+  const t = useTranslations("dashboard.next");
+  const name = useTranslations("builder.services");
+  const connections = useConnections();
+  const next = connections.data?.find((item) => item.available && !item.connected);
+  if (!next) return null;
+  const service = name(next.service);
+
+  return (
+    <section className="flex flex-col items-start gap-5 rounded-xl bg-fun-orange p-6 text-on-fun [--puck-off:var(--on-fun)] md:p-8">
+      <Plug service={next.service} state="off" size={64} className="w-full max-w-72" />
+      <div className="mt-auto space-y-1.5">
+        <h2 className="type-h3">{t("title", { service })}</h2>
+        <p>{t("text")}</p>
+      </div>
+      <Button asChild className="bg-on-fun text-panel-foreground hover:bg-on-fun/80">
+        <Link href="/services">{t("action", { service })}</Link>
+      </Button>
+    </section>
   );
 }
 
@@ -87,18 +165,7 @@ export function WorkflowsPage() {
   return (
     <>
       <PageTitle title={t("title")} />
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <Button asChild size="lg">
-            <Link href="/workflows/new/builder">
-              <PlusIcon aria-hidden="true" />
-              {t("new")}
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title={t("title")} actions={<NewWorkflowButton />} />
       <CatalogGate>
         <WorkflowList />
       </CatalogGate>

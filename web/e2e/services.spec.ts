@@ -97,7 +97,11 @@ test("sends the user to GitHub, and back to the services page", async ({ page })
   );
   await page.goto("/fr/services");
 
-  await expect(page.getByRole("button", { name: "Connecter Gmail" })).toBeDisabled();
+  const gmail = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "Gmail" }) });
+  await expect(gmail.getByText(/clés OAuth/)).toBeVisible();
+  await expect(gmail.getByRole("button")).toHaveCount(0);
   await page.getByRole("button", { name: "Connecter GitHub" }).click();
   await expect(page).toHaveURL(GITHUB_AUTHORIZE);
   expect(sent).toEqual([

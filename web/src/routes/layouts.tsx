@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { PageShell } from "@/components/layout/page-shell";
-import { WorkflowPreview } from "@/components/workflow-preview";
+import { Puck } from "@/components/chain";
 import { useSession } from "@/features/auth/lib/session";
 import { safeNextPath } from "@/features/auth/schemas";
 import { localizePath, stripLocale } from "@/i18n/routing";
@@ -35,7 +35,7 @@ export function AppLayout() {
   );
 }
 
-/** Sign-in and sign-up: the form, and on large screens a navy panel showing what AREA does. */
+/** Sign-in and sign-up: the form, and on large screens an ink panel with a workflow at full scale. */
 export function AuthLayout() {
   const t = useTranslations("auth.aside");
   const session = useSession();
@@ -49,21 +49,27 @@ export function AuthLayout() {
 
   return (
     <PageShell>
-      <div className="grid flex-1 lg:grid-cols-2">
-        <div className="flex items-center justify-center px-4 py-12 sm:px-6">
-          <div className="w-full max-w-sm">
+      <div className="mx-auto grid w-full max-w-[1360px] flex-1 gap-8 px-4 pb-8 sm:px-8 lg:grid-cols-[1fr_1.15fr]">
+        <div className="flex justify-center py-8 lg:items-center">
+          <div className="w-full max-w-md">
             <Outlet />
           </div>
         </div>
         <aside
           aria-label={t("label")}
-          className="hidden flex-col justify-center gap-8 bg-sidebar px-12 py-12 text-sidebar-foreground lg:flex"
+          className="relative hidden min-h-[44rem] flex-col justify-end overflow-hidden rounded-xl bg-panel p-10 text-panel-foreground lg:flex"
         >
-          <div className="max-w-md space-y-3">
-            <h2 className="text-2xl font-semibold">{t("title")}</h2>
-            <p className="text-sidebar-foreground/80">{t("text")}</p>
+          <div aria-hidden="true" className="absolute top-14 -left-24 flex items-center">
+            <Puck kind="trigger" service="github" size={330} />
+            <span className="h-8 w-16 bg-current" />
+            <Puck kind="condition" service="logic" size={330} />
+            <span className="h-8 w-16 bg-current" />
+            <Puck kind="reaction" service="discord" size={330} />
           </div>
-          <WorkflowPreview tone="sidebar" />
+          <div className="relative max-w-lg space-y-4">
+            <h2 className="type-h1">{t("title")}</h2>
+            <p className="text-lg">{t("text")}</p>
+          </div>
         </aside>
       </div>
     </PageShell>

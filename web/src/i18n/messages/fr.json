@@ -19,7 +19,8 @@
       "light": "Clair",
       "dark": "Sombre",
       "system": "Système"
-    }
+    },
+    "preferences": "Langue et thème"
   },
   "nav": {
     "label": "Navigation principale",
@@ -28,7 +29,7 @@
     "workflows": "Workflows",
     "login": "Se connecter",
     "register": "Créer un compte",
-    "menu": "Menu de navigation"
+    "home": "Accueil"
   },
   "home": {
     "title": "Automatisez ce qui se répète entre vos services.",
@@ -37,8 +38,7 @@
     "register": "Créer un compte",
     "example": "Voir un exemple",
     "preview": {
-      "label": "Exemple : quand une pull request s'ouvre, envoyer un e-mail si l'auteur est dependabot, sinon un message Discord.",
-      "condition": "Auteur = dependabot ?"
+      "label": "Exemple : quand une pull request s'ouvre, envoyer un e-mail si l'auteur est dependabot, sinon un message Discord."
     },
     "steps": {
       "title": "Comment ça marche",
@@ -55,7 +55,21 @@
         "text": "Ce qu'AREA fait ensuite, en réutilisant les valeurs du déclencheur."
       }
     },
-    "footer": "AREA, projet Epitech."
+    "footer": "AREA, projet Epitech.",
+    "board": {
+      "when": "Quand",
+      "if": "Si",
+      "then": "Alors",
+      "otherwise": "Sinon",
+      "trigger": "une pull request s'ouvre",
+      "condition": "l'auteur est dependabot",
+      "email": "envoyer un e-mail",
+      "message": "prévenir Discord"
+    },
+    "cta": {
+      "title": "Votre premier workflow tient en trois formes.",
+      "text": "Un rond, un losange, un carré. Le reste tourne sans vous."
+    }
   },
   "auth": {
     "fields": {
@@ -97,32 +111,32 @@
     "submitting": "Un instant…",
     "signOut": "Se déconnecter",
     "signedOut": "Vous êtes déconnecté.",
-    "checking": "Vérification de votre session…"
+    "checking": "Vérification de votre session…",
+    "account": "Compte de {name}"
   },
   "dashboard": {
     "title": "Tableau de bord",
-    "description": "Par où commencer, et l'activité de vos workflows.",
-    "start": {
-      "title": "Pour commencer",
-      "services": {
-        "title": "Connecter un service",
-        "text": "Autorisez AREA à utiliser vos comptes GitHub, Gmail ou Discord.",
-        "action": "Voir les services"
-      },
-      "create": {
-        "title": "Créer un workflow",
-        "text": "Assemblez un déclencheur, une condition et des réactions dans l'éditeur.",
-        "action": "Ouvrir l'éditeur"
-      },
-      "example": {
-        "title": "Partir d'un exemple",
-        "text": "Une pull request qui prévient l'équipe par e-mail ou sur Discord.",
-        "action": "Ouvrir l'exemple"
-      }
-    },
     "activity": {
       "title": "Activité récente",
       "empty": "Aucune exécution pour l'instant. L'historique de vos workflows apparaîtra ici."
+    },
+    "hello": "Bonjour {name}.",
+    "summary": "{total, plural, =0 {Aucun workflow pour l'instant.} other {{enabled, plural, =0 {Aucun workflow ne tourne} one {# workflow tourne} other {# workflows tournent}}{paused, plural, =0 {.} one {, # est en pause.} other {, # sont en pause.}}}}",
+    "live": {
+      "title": "En marche",
+      "all": "Tous les workflows",
+      "none": "Rien ne tourne pour l'instant. Activez un workflow, ou créez-en un.",
+      "failed": "Impossible de charger vos workflows. Vérifiez que le serveur est lancé."
+    },
+    "next": {
+      "title": "Il manque {service}",
+      "text": "Connectez-le pour que vos workflows puissent s'en servir.",
+      "action": "Connecter {service}"
+    },
+    "example": {
+      "title": "Partir d'un exemple",
+      "text": "Une pull request qui prévient l'équipe, déjà câblée.",
+      "action": "Ouvrir l'exemple"
     }
   },
   "services": {
@@ -175,7 +189,6 @@
   },
   "workflows": {
     "title": "Workflows",
-    "description": "Créez, activez et suivez vos workflows.",
     "openExample": "Ouvrir l'exemple",
     "new": "Nouveau workflow",
     "empty": {
@@ -185,13 +198,11 @@
     "list": {
       "title": "Vos workflows",
       "loading": "Chargement des workflows…",
-      "count": "{total, plural, one {# workflow} other {# workflows}}, {enabled, plural, =0 {aucun actif} one {# actif} other {# actifs}}",
-      "noTrigger": "Sans déclencheur",
       "steps": "{count, plural, one {# étape} other {# étapes}}",
       "updated": "modifié le {date}",
       "toggle": "Activer « {name} »",
       "enabled": "Actif",
-      "disabled": "Inactif",
+      "disabled": "En pause",
       "actions": "Actions pour « {name} »",
       "open": "Ouvrir dans l'éditeur",
       "delete": "Supprimer",
@@ -215,6 +226,19 @@
       "title": "Impossible de charger vos workflows",
       "text": "Le serveur ne répond pas. Vérifiez qu'il est lancé, puis réessayez.",
       "retry": "Réessayer"
+    },
+    "search": "Rechercher un workflow",
+    "filter": {
+      "label": "Filtrer",
+      "all": "Tous",
+      "on": "Actifs",
+      "off": "En pause"
+    },
+    "noMatch": "Aucun workflow ne correspond.",
+    "clear": "Tout afficher",
+    "blank": {
+      "title": "Un nouveau workflow",
+      "text": "Choisissez un déclencheur, le reste suit."
     }
   },
   "builder": {

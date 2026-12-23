@@ -52,9 +52,9 @@ test("shows who is signed in, and signs out", async ({ page }) => {
   const isSignedIn = await mockAuth(page, { signedIn: true });
   await page.goto("/en/dashboard");
 
-  const sidebar = page.getByRole("complementary");
-  await expect(sidebar.getByText(USER.email)).toBeVisible();
-  await sidebar.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: `${USER.name}'s account` }).click();
+  await expect(page.getByText(USER.email)).toBeVisible();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/en\/login$/);
   await expect(page.getByText("You are signed out.")).toBeVisible();
   expect(isSignedIn()).toBe(false);

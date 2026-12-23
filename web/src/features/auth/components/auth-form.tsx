@@ -3,15 +3,8 @@ import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
 import { useTranslations } from "use-intl";
 
+import { ChainView, type Chain } from "@/components/chain";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -47,6 +40,16 @@ const ERROR_KEYS = [
 function isErrorKey(key: string | undefined): key is (typeof ERROR_KEYS)[number] {
   return (ERROR_KEYS as readonly (string | undefined)[]).includes(key);
 }
+
+/** On small screens, where the ink panel beside the form is hidden. */
+const AUTH_CHAIN: Chain = {
+  steps: [
+    { kind: "trigger", service: "github" },
+    { kind: "condition", service: "logic" },
+    { kind: "reaction", service: "discord" },
+  ],
+  branches: [],
+};
 
 type FormError = "wrongCredentials" | "tooManyAttempts" | "unreachable";
 
@@ -95,20 +98,19 @@ export function AuthForm({ mode }: AuthFormProps) {
   const otherHref = `${mode === "login" ? "/register" : "/login"}${next ? `?next=${encodeURIComponent(next)}` : ""}`;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1 className="text-xl">{t(`${mode}.title`)}</h1>
-        </CardTitle>
-        <CardDescription>{t(`${mode}.description`)}</CardDescription>
-      </CardHeader>
+    <div className="space-y-8">
+      <ChainView chain={AUTH_CHAIN} size={84} className="lg:hidden" />
+      <div className="space-y-3">
+        <h1 className="type-h1">{t(`${mode}.title`)}</h1>
+        <p className="text-lg text-muted-foreground">{t(`${mode}.description`)}</p>
+      </div>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-          <CardContent className="space-y-4">
+          <div className="space-y-5">
             {isFormError(rootError) && (
               <p
                 role="alert"
-                className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-md border border-destructive/40 bg-destructive/10 px-5 py-3 text-destructive"
               >
                 {t(`errors.${rootError}`)}
               </p>
@@ -159,12 +161,12 @@ export function AuthForm({ mode }: AuthFormProps) {
                 </FormItem>
               )}
             />
-          </CardContent>
-          <CardFooter className="mt-6 flex flex-col items-stretch gap-3">
-            <Button type="submit" disabled={form.formState.isSubmitting}>
+          </div>
+          <div className="mt-8 flex flex-col items-stretch gap-5">
+            <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? t("submitting") : t(`${mode}.submit`)}
             </Button>
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center text-muted-foreground">
               {mode === "login" ? t("login.noAccount") : t("register.hasAccount")}{" "}
               <Link
                 href={otherHref}
@@ -173,10 +175,10 @@ export function AuthForm({ mode }: AuthFormProps) {
                 {mode === "login" ? t("login.registerLink") : t("register.loginLink")}
               </Link>
             </p>
-          </CardFooter>
+          </div>
         </form>
       </Form>
-    </Card>
+    </div>
   );
 }
 

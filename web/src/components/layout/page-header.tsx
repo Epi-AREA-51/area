@@ -8,10 +8,12 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b pb-6">
-      <div className="space-y-1.5">
-        <h1 className="text-2xl font-semibold sm:text-3xl">{title}</h1>
-        {description && <p className="max-w-2xl text-muted-foreground">{description}</p>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 md:mb-10">
+      <div className="space-y-3">
+        <h1 className="type-h1">{title}</h1>
+        {description && (
+          <p className="max-w-xl text-lg text-pretty text-muted-foreground">{description}</p>
+        )}
       </div>
       {actions}
     </div>

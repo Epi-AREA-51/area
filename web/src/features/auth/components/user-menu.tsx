@@ -2,14 +2,20 @@ import { LogOutIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
+import { PreferenceItems } from "@/components/layout/preferences";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useRouter } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 
 import { useSession, useSignOut } from "../lib/session";
 
-/** Who is signed in, and the button to sign out. */
-export function UserMenu({ variant = "default" }: { variant?: "default" | "sidebar" }) {
+/** The account behind one round button: who is signed in, language, theme, sign out. */
+export function UserMenu() {
   const t = useTranslations("auth");
   const { data: user } = useSession();
   const signOut = useSignOut();
@@ -27,34 +33,27 @@ export function UserMenu({ variant = "default" }: { variant?: "default" | "sideb
     });
   }
 
-  const sidebar = variant === "sidebar";
   return (
-    <div className={cn("flex min-w-0 items-center gap-2", sidebar && "px-2")}>
-      <div className={cn("min-w-0 flex-1 text-sm", !sidebar && "hidden sm:block")}>
-        <p className="truncate font-medium">{user.name}</p>
-        <p
-          className={cn(
-            "truncate text-xs",
-            sidebar ? "text-sidebar-foreground/70" : "text-muted-foreground",
-          )}
-        >
-          {user.email}
-        </p>
-      </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={leave}
-        disabled={signOut.isPending}
-        aria-label={t("signOut")}
-        title={t("signOut")}
-        className={cn(
-          sidebar &&
-            "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        )}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={t("account", { name: user.name })}
+        className="grid size-11 place-items-center rounded-full bg-fun-pink type-h3 text-on-fun transition-[scale] duration-150 ease-out focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none active:scale-[0.97] motion-reduce:transition-none"
       >
-        <LogOutIcon aria-hidden="true" />
-      </Button>
-    </div>
+        {user.name.trim().charAt(0).toUpperCase()}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <div className="px-3 py-2">
+          <p className="truncate font-medium">{user.name}</p>
+          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+        </div>
+        <DropdownMenuSeparator />
+        <PreferenceItems />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={leave} disabled={signOut.isPending}>
+          <LogOutIcon aria-hidden="true" />
+          {t("signOut")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

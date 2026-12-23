@@ -1,11 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  CheckCircle2Icon,
-  LinkIcon,
-  RefreshCwIcon,
-  ServerCrashIcon,
-  UnplugIcon,
-} from "lucide-react";
+import { CheckIcon, RefreshCwIcon, ServerCrashIcon, UnplugIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
@@ -34,9 +28,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SERVICE_ICONS } from "@/features/builder/lib/service-icons";
 import { ApiError } from "@/lib/api/error";
-import { cn } from "@/lib/utils";
 
 import {
   useAuthorize,
@@ -46,6 +38,7 @@ import {
   type ServiceConnection,
   type ServiceId,
 } from "../lib/api";
+import { Plug } from "./plug";
 
 const SERVICE_IDS = ["github", "gmail", "discord"] as const satisfies readonly ServiceId[];
 
@@ -63,10 +56,10 @@ export function ServiceList() {
 
   if (connections.isPending) {
     return (
-      <div aria-busy="true" className="grid gap-4 md:grid-cols-3">
+      <div aria-busy="true" className="grid gap-4 lg:grid-cols-3">
         <output className="sr-only">{t("loading")}</output>
         {SERVICE_IDS.map((service) => (
-          <Skeleton key={service} className="h-52" />
+          <Skeleton key={service} className="h-96 rounded-xl" />
         ))}
       </div>
     );
@@ -90,7 +83,7 @@ export function ServiceList() {
 
   return (
     <>
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className="grid gap-4 lg:grid-cols-3">
         {connections.data.map((connection) => (
           <ServiceCard
             key={connection.service}
@@ -146,7 +139,6 @@ function ServiceCard({
   const locale = useLocale();
   const authorize = useAuthorize();
   const { service, connected, available, connectedAt } = connection;
-  const Icon = SERVICE_ICONS[service];
   const titleId = `service-${service}`;
 
   function connect() {
@@ -161,51 +153,43 @@ function ServiceCard({
   }
 
   return (
-    <li
-      aria-labelledby={titleId}
-      className={cn(
-        "flex flex-col gap-4 rounded-lg border bg-card p-5",
-        connected && "border-l-4 border-l-kind-reaction",
-      )}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span className="flex size-10 items-center justify-center rounded-md bg-accent text-accent-foreground">
-          <Icon aria-hidden="true" className="size-5" />
-        </span>
-        <Status connection={connection} />
+    <li aria-labelledby={titleId} className="flex flex-col gap-6 rounded-xl bg-card p-6 md:p-8">
+      <Plug service={service} state={connected ? "on" : available ? "off" : "unavailable"} />
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id={titleId} className="type-h2">
+            {name(service)}
+          </h2>
+          <Status connection={connection} />
+        </div>
+        <p className="text-pretty text-muted-foreground">{t(`about.${service}`)}</p>
       </div>
-      <div className="space-y-1.5">
-        <h2 id={titleId} className="text-lg font-semibold">
-          {name(service)}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t(`about.${service}`)}</p>
-      </div>
-      <div className="mt-auto space-y-2">
+      <div className="mt-auto flex flex-col items-start gap-3">
         {connected && connectedAt && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {t("connectedOn", {
               date: format.dateTime(new Date(connectedAt), { dateStyle: "medium" }),
             })}
           </p>
         )}
-        {!available && <p className="text-xs text-muted-foreground">{t("unavailable")}</p>}
         {connected ? (
           <div className="flex flex-wrap gap-2">
             {connection.method === "webhook" && (
-              <Button variant="outline" size="sm" onClick={onWebhook}>
+              <Button variant="outline" onClick={onWebhook}>
                 {t("changeWebhook")}
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={onDisconnect}>
+            <Button variant="outline" onClick={onDisconnect}>
               <UnplugIcon aria-hidden="true" />
               {t("disconnect")}
             </Button>
           </div>
-        ) : (
-          <Button onClick={connect} disabled={!available || authorize.isPending}>
-            <LinkIcon aria-hidden="true" />
+        ) : available ? (
+          <Button size="lg" onClick={connect} disabled={authorize.isPending}>
             {t("connect", { service: name(service) })}
           </Button>
+        ) : (
+          <p>{t("unavailable")}</p>
         )}
       </div>
     </li>
@@ -216,14 +200,14 @@ function Status({ connection }: { connection: ServiceConnection }) {
   const t = useTranslations("services.status");
   if (connection.connected) {
     return (
-      <span className="flex items-center gap-1.5 text-sm font-medium">
-        <CheckCircle2Icon aria-hidden="true" className="size-4 text-kind-reaction" />
+      <span className="flex h-8 items-center gap-1.5 rounded-full bg-kind-reaction px-3 text-sm font-medium text-on-fun">
+        <CheckIcon aria-hidden="true" className="size-4" />
         {t("connected")}
       </span>
     );
   }
   return (
-    <span className="text-sm text-muted-foreground">
+    <span className="flex h-8 items-center rounded-full bg-secondary px-3 text-sm font-medium">
       {connection.available ? t("notConnected") : t("unavailable")}
     </span>
   );
