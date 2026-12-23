@@ -95,6 +95,31 @@ towards another branch notifies nobody: the condition has only its `"true"` bran
   connect, and their refresh tokens expire after 7 days. Hooks then stop until the user connects
   again. Publishing the app, or reconnecting before the demo, must be planned.
 
+## Weather (M3)
+
+| Service | Component | Kind | Key | Parameters | Published keys |
+| --- | --- | --- | --- | --- | --- |
+| Weather | Rain expected tomorrow | Action | `weather.rain_tomorrow` | `city`, `time` | See below |
+| Weather | Get the forecast | REAction | `weather.get_forecast` | `city`, `day` (`today`, `tomorrow`) | See below |
+
+Both publish `city` (with its country), `date`, `summary_fr`, `summary_en`, `temp_min`, `temp_max`
+(°C) and `rain_chance` (%).
+
+- **Use cases:** in the evening, a message says to take an umbrella tomorrow; a daily message
+  includes the weather of the day.
+- **Access:** [Open-Meteo](https://open-meteo.com), with no account and no key, so nothing to connect
+  on the Services page. It does not count towards the services using OAuth2. The free API is for
+  [non-commercial use](https://open-meteo.com/en/terms), under 10,000 calls a day. Its data is under
+  CC BY 4.0: the descriptions of both steps credit it.
+- **`weather.rain_tomorrow`** (trigger, `plugins/weather`): from `time`, on the clocks of the city, it
+  starts the workflow once if the next day has at least a 50 % chance of precipitation and some rain
+  (snow alone does not count). If the forecast turns to rain later in the evening, it starts then. A
+  workflow turned on after `time` starts looking the next day.
+- **`weather.get_forecast`** (step, `plugins/weather`): gives the forecast to the next steps, which
+  use it as `{{ node.summary_en }}`.
+- **Calls:** the hooks poll every minute, so the plugin keeps each city, and each forecast for 30
+  minutes. The city is the first one Open-Meteo finds under that name.
+
 ## Still to choose for M3 (#16, #17, #82)
 
 - Google Calendar, decided at the same meeting. It reuses the Google OAuth2 setup of Gmail.
