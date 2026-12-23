@@ -81,6 +81,13 @@ so it cannot import the server, and the engine does not change.
    `poll(ctx, params, since)`, which returns its new events. A node that needs the user's token or
    webhook sets `credential: true` and reads `ctx.credential`, which the workflow runner fills, as
    Discord and Gmail do. Never take a token or a webhook as a parameter.
+
+   If a parameter has a format, add `validate`, which returns the names of the invalid ones: the
+   workflow is then refused on save instead of failing when it runs.
+
+   ```ts
+   validate: (params) => (/^\d+$/.test(params.count ?? "") ? [] : ["count"]),
+   ```
 2. **Register it** in `server/src/plugins.ts`: import it and add it to the list `plugins()` returns.
    Then add the package to the server, which updates `server/package.json` and `pnpm-lock.yaml`:
 
