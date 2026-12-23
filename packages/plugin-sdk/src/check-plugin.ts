@@ -101,6 +101,9 @@ function checkNodeType(candidate: unknown, label: string, service: unknown, keys
     if (typeof candidate.execute !== "function") {
         problems.push(`${named}: execute must be a function`);
     }
+    if (candidate.validate !== undefined && typeof candidate.validate !== "function") {
+        problems.push(`${named}: validate must be a function`);
+    }
     if (candidate.kind === "trigger" && typeof candidate.poll !== "function") {
         problems.push(`${named}: a trigger must have a poll function, which finds its new events`);
     }

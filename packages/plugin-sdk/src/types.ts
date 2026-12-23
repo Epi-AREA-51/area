@@ -54,6 +54,8 @@ export interface NodeTypeDefinition {
     readonly description: Description;
     /** True when the node needs the user's credential for the plugin's service (ctx.credential). */
     readonly credential?: boolean;
+    /** Names of the parameters whose value is invalid. A value holding a {{ reference }} is left out. */
+    validate?(params: Params): readonly string[];
     /** Triggers only: the events that happened after since. */
     poll?(ctx: PluginContext, params: Params, since: Date): Promise<readonly PolledEvent[]>;
     execute(ctx: ExecutionContext, params: Params): Promise<NodeResult>;
