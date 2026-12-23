@@ -17,7 +17,8 @@ const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
-    test.use({ colorScheme });
+    // The page once drawn: a text still fading in has less contrast than it ends up with.
+    test.use({ colorScheme, contextOptions: { reducedMotion: "reduce" } });
 
     for (const path of PAGES) {
       test(`${path} has no WCAG A/AA violations`, async ({ page }) => {

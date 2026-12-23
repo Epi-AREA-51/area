@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signedIn } from "./session";
+import { settled, signedIn } from "./session";
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const ID = "3f0c8a52-6a4e-4c1f-9a39-2f1c0b7d4e11";
@@ -178,6 +178,6 @@ test("the open panel and the picker have no WCAG A/AA violations", async ({ page
     .getByRole("button", { name: /Ajouter une étape dans la branche « Si oui »/ })
     .first()
     .click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await settled(page.getByRole("dialog"));
   expect((await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()).violations).toEqual([]);
 });
