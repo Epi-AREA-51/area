@@ -2,8 +2,9 @@
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Workflow } from "../../domain/workflow.ts";
-import type { WorkflowListQuery, WorkflowPage, WorkflowRepository } from "../../outbound/workflow-repository.ts";
-import { decodeCursor, encodeCursor } from "../position-cursor.ts";
+import type { Page, PageRequest } from "../../outbound/page.ts";
+import type { WorkflowRepository } from "../../outbound/workflow-repository.ts";
+import { pageOf, startOf } from "../position-cursor.ts";
 import { workflows } from "./schema.ts";
 
 type Row = typeof workflows.$inferSelect;
@@ -38,20 +39,14 @@ export class PostgresWorkflowRepository implements WorkflowRepository {
     return row && toWorkflow(row);
   }
 
-  async list(ownerId: string, query: WorkflowListQuery): Promise<WorkflowPage> {
-    const after = query.cursor === undefined ? 0 : decodeCursor(query.cursor);
+  async list(ownerId: string, request: PageRequest): Promise<Page<Workflow>> {
     const rows = await this.#db
       .select()
       .from(workflows)
-      .where(and(eq(workflows.ownerId, ownerId), gt(workflows.position, after)))
+      .where(and(eq(workflows.ownerId, ownerId), gt(workflows.position, startOf(request))))
       .orderBy(asc(workflows.position))
-      .limit(query.limit + 1);
-    const page = rows.slice(0, query.limit);
-    const last = page.at(-1);
-    return {
-      items: page.map(toWorkflow),
-      nextCursor: rows.length > page.length && last ? encodeCursor(last.position) : null,
-    };
+      .limit(request.limit + 1);
+    return pageOf(rows, request, toWorkflow);
   }
 
   async setEnabled(ownerId: string, id: string, enabled: boolean): Promise<Workflow | undefined> {

@@ -1,6 +1,6 @@
 import type { ValidationError } from "./errors.ts";
 import { findReferences } from "./references.ts";
-import type { Link, Node, NodeKinds } from "./types.ts";
+import type { Link, Node, NodeTypes } from "./types.ts";
 
 type Graph = {
   readonly incoming: ReadonlyMap<string, readonly Link[]>;
@@ -10,14 +10,14 @@ type Graph = {
 export function checkStructure(
   nodes: readonly Node[],
   links: readonly Link[],
-  kinds: NodeKinds,
+  types: NodeTypes,
 ): ValidationError[] {
   const graph = graphOf(nodes, links);
-  const triggers = nodes.filter((node) => kinds.get(node.type) === "trigger");
+  const triggers = nodes.filter((node) => types.get(node.type)?.kind === "trigger");
   if (triggers.length === 0) {
     return [{ code: "MISSING_TRIGGER", node: nodes[0]?.name ?? "" }];
   }
-  const conditions = nodes.filter((node) => kinds.get(node.type) === "condition");
+  const conditions = nodes.filter((node) => types.get(node.type)?.kind === "condition");
   const errors: ValidationError[] = [
     ...triggers.slice(1).map((node) => error("MULTIPLE_TRIGGERS", node)),
     ...conditions.slice(1).map((node) => error("MULTIPLE_CONDITIONS", node)),

@@ -1,4 +1,4 @@
-import type { DeclaredParams, NodeKind, NodeKinds, NodeParams, PublishedKeys } from "../domain/types.ts";
+import type { NodeKind, NodeParams, NodeTypes } from "../domain/types.ts";
 
 /** One node type as the clients discover it: what the builder needs to offer it and fill it in. */
 export type NodeTypeInfo = {
@@ -13,9 +13,7 @@ export type NodeTypeInfo = {
 };
 
 export interface NodeTypeCatalog {
-  publishedKeysOf(types: readonly string[]): Promise<PublishedKeys>;
-  kindsOf(types: readonly string[]): Promise<NodeKinds>;
-  paramsOf(types: readonly string[]): Promise<DeclaredParams>;
+  nodeTypesOf(keys: readonly string[]): Promise<NodeTypes>;
   /** Among these parameters, the names of those whose value the type refuses. */
   invalidParamsOf(type: string, params: NodeParams): Promise<readonly string[]>;
   /** Every node type the server knows, sorted by key. */

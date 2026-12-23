@@ -1,4 +1,4 @@
-// Drizzle schema of the Engine tables. Lives only in the PostgreSQL adapter:
+// Drizzle schema of the Engine tables. Lives only in the PostgreSQL adapter.
 import { bigint, boolean, index, jsonb, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import type { Link, Node } from "../../domain/types.ts";
 

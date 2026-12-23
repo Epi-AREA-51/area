@@ -12,6 +12,7 @@ import type { NodeExecutor } from "../outbound/node-executor.ts";
 import type { NodeTypeCatalog } from "../outbound/node-type-catalog.ts";
 import type { WorkflowRepository } from "../outbound/workflow-repository.ts";
 import type { Workflow } from "../domain/workflow.ts";
+import { readCredential } from "./node-credential.ts";
 import type { RunWorkflow } from "./run-workflow.ts";
 
 export type PollProblem = {
@@ -53,29 +54,28 @@ export class PollTriggers {
 
   async execute(): Promise<PollRound> {
     const workflows = await this.repository.listEnabled();
-    const kinds = await this.catalog.kindsOf([...new Set(workflows.flatMap((workflow) => workflow.nodes.map((node) => node.type)))]);
+    const types = await this.catalog.nodeTypesOf(workflows.flatMap((workflow) => workflow.typeKeys()));
     let polled = 0;
     const runs: Run[] = [];
     const problems: PollProblem[] = [];
 
     for (const workflow of workflows) {
-      const trigger = workflow.nodes.find((node) => kinds.get(node.type) === "trigger");
+      const trigger = workflow.triggerIn(types);
       if (trigger === undefined || workflow.ownerId === undefined) {
         problems.push({ workflowId: workflow.id, stage: "poll", error: "The server does not know the trigger of this workflow" });
         continue;
       }
+      const connection = await readCredential(this.executor, this.credentials, workflow.ownerId, trigger.type);
+      if (!connection.ok) {
+        problems.push({ workflowId: workflow.id, stage: "poll", error: connection.error });
+        continue;
+      }
       let occurrences: readonly TriggerOccurrence[];
       try {
-        const service = this.executor.credentialOf(trigger.type);
-        const credential = service === undefined ? undefined : await this.credentials.credentialFor(workflow.ownerId, service);
-        if (service !== undefined && credential === undefined) {
-          problems.push({ workflowId: workflow.id, stage: "poll", error: `Connect ${service} on the Services page first` });
-          continue;
-        }
         occurrences = await this.executor.poll(trigger.type, {
           params: trigger.params,
           since: sinceOf(workflow),
-          ...(credential === undefined ? {} : { credential }),
+          ...(connection.credential === undefined ? {} : { credential: connection.credential }),
         });
       } catch (error) {
         problems.push({ workflowId: workflow.id, stage: "poll", error: messageOf(error, `${trigger.type} could not be polled`) });

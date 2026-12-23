@@ -3,7 +3,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { Workflow } from "./workflow.ts";
-import type { Node, PublishedKeys } from "./types.ts";
+import type { Node, NodeTypes } from "./types.ts";
 
 function node(name: string): Node {
   return { name, type: "test.noop", params: {} };
@@ -82,9 +82,9 @@ describe("Workflow.validate", () => {
 });
 
 describe("Workflow.checkReferences", () => {
-  const publishedKeys: PublishedKeys = new Map([
-    ["github.pr_opened", ["title", "url"]],
-    ["discord.send_message", ["message_url"]],
+  const types: NodeTypes = new Map([
+    ["github.pr_opened", { kind: "trigger", params: ["repository"], publishes: ["title", "url"] }],
+    ["discord.send_message", { kind: "action", params: ["content"], publishes: ["message_url"] }],
   ]);
 
   function trigger(): Node {
@@ -102,13 +102,13 @@ describe("Workflow.checkReferences", () => {
   test("references to declared keys of existing nodes are valid", () => {
     const workflow = workflowOf(trigger(), discord("PR {{ trigger.title }}: {{trigger.url}}"));
 
-    assert.deepEqual(workflow.checkReferences(publishedKeys), []);
+    assert.deepEqual(workflow.checkReferences(types), []);
   });
 
   test("a reference to a node that does not exist is rejected", () => {
     const workflow = workflowOf(trigger(), discord("{{ deleted_node.url }}"));
 
-    assert.deepEqual(workflow.checkReferences(publishedKeys), [
+    assert.deepEqual(workflow.checkReferences(types), [
       { code: "UNDECLARED_REFERENCE", node: "notify_discord" },
     ]);
   });
@@ -116,7 +116,7 @@ describe("Workflow.checkReferences", () => {
   test("a reference to a key the node type does not publish is rejected", () => {
     const workflow = workflowOf(trigger(), discord("{{ trigger.author }}"));
 
-    assert.deepEqual(workflow.checkReferences(publishedKeys), [
+    assert.deepEqual(workflow.checkReferences(types), [
       { code: "UNDECLARED_KEY", node: "notify_discord" },
     ]);
   });
@@ -124,7 +124,7 @@ describe("Workflow.checkReferences", () => {
   test("a malformed reference is rejected", () => {
     const workflow = workflowOf(trigger(), discord("{{ trigger.author.login }}"));
 
-    assert.deepEqual(workflow.checkReferences(publishedKeys), [
+    assert.deepEqual(workflow.checkReferences(types), [
       { code: "INVALID_REFERENCE", node: "notify_discord" },
     ]);
   });
@@ -133,7 +133,7 @@ describe("Workflow.checkReferences", () => {
     const unknown: Node = { name: "notify_slack", type: "slack.send_message", params: {} };
     const workflow = workflowOf(trigger(), unknown);
 
-    assert.deepEqual(workflow.checkReferences(publishedKeys), [
+    assert.deepEqual(workflow.checkReferences(types), [
       { code: "UNKNOWN_NODE_TYPE", node: "notify_slack" },
     ]);
   });

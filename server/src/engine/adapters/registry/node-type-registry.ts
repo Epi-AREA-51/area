@@ -4,7 +4,7 @@ import {
     type Plugin,
     type PluginContext,
 } from "@area/plugin-sdk";
-import type { DeclaredParams, NodeKind, NodeKinds, NodeParams, PublishedKeys } from "../../domain/types.ts";
+import type { NodeParams, NodeType, NodeTypes } from "../../domain/types.ts";
 import type { TriggerOccurrence } from "../../domain/run.ts";
 import type { NodeExecutor, NodeOutcome, NodeRequest, PollRequest } from "../../outbound/node-executor.ts";
 import type { NodeTypeCatalog, NodeTypeInfo } from "../../outbound/node-type-catalog.ts";
@@ -43,16 +43,15 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
         }
     }
 
-    async publishedKeysOf(types: readonly string[]): Promise<PublishedKeys> {
-        return new Map(this.known(types).map(({ definition }) => [definition.key, definition.publishes]));
-    }
-
-    async kindsOf(types: readonly string[]): Promise<NodeKinds> {
-        return new Map<string, NodeKind>(this.known(types).map(({ definition }) => [definition.key, definition.kind]));
-    }
-
-    async paramsOf(types: readonly string[]): Promise<DeclaredParams> {
-        return new Map(this.known(types).map(({ definition }) => [definition.key, definition.params]));
+    async nodeTypesOf(keys: readonly string[]): Promise<NodeTypes> {
+        const found = new Map<string, NodeType>();
+        for (const key of keys) {
+            const definition = this.types.get(key)?.definition;
+            if (definition !== undefined) {
+                found.set(key, { kind: definition.kind, params: definition.params, publishes: definition.publishes });
+            }
+        }
+        return found;
     }
 
     async invalidParamsOf(type: string, params: NodeParams): Promise<readonly string[]> {
@@ -113,12 +112,5 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
     credentialOf(key: string): string | undefined {
         const registered = this.types.get(key);
         return registered?.definition.credential === true ? registered.service : undefined;
-    }
-
-    private known(keys: readonly string[]): Registered[] {
-        return keys.flatMap((key) => {
-            const registered = this.types.get(key);
-            return registered === undefined ? [] : [registered];
-        });
     }
 }

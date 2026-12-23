@@ -18,9 +18,14 @@ export type Link = {
 
 export type NodeKind = "trigger" | "condition" | "action";
 
-export type NodeKinds = ReadonlyMap<string, NodeKind>;
-export type PublishedKeys = ReadonlyMap<string, readonly string[]>;
-export type DeclaredParams = ReadonlyMap<string, readonly string[]>;
+/** What the rules need to know about a node type. */
+export type NodeType = {
+  readonly kind: NodeKind;
+  readonly params: readonly string[];
+  readonly publishes: readonly string[];
+};
+/** By key, such as "github.pr_opened". A type the server does not know is missing. */
+export type NodeTypes = ReadonlyMap<string, NodeType>;
 
 export type PublishedValue = string | number | boolean;
 export type PublishedValues = ReadonlyMap<string, Readonly<Record<string, PublishedValue>>>;
