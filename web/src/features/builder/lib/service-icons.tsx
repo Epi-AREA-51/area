@@ -1,5 +1,6 @@
 import {
   BlocksIcon,
+  CloudRainIcon,
   GitPullRequestIcon,
   MailIcon,
   MessageSquareIcon,
@@ -16,6 +17,7 @@ export const SERVICE_ICONS = {
   gmail: MailIcon,
   discord: MessageSquareIcon,
   logic: SplitIcon,
+  weather: CloudRainIcon,
 } as const satisfies Record<string, LucideIcon>;
 
 const ICONS: ReadonlyMap<string, LucideIcon> = new Map(Object.entries(SERVICE_ICONS));

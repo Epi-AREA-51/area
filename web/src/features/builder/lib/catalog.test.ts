@@ -10,6 +10,16 @@ import {
   setCatalog,
 } from "./catalog";
 
+/** A step as about.json gives it, with only what these tests read. */
+const step = (name: string, params: string[]) => ({
+  name,
+  description: "",
+  descriptions: { fr: "", en: "" },
+  params: params.map((param) => ({ name: param, secret: false })),
+  publishes: [],
+  credential: false,
+});
+
 describe("catalogue from about.json", () => {
   it("turns the actions into triggers and keeps the server's order", () => {
     setCatalog(catalogFromAbout(ABOUT_FIXTURE));
@@ -34,6 +44,27 @@ describe("catalogue from about.json", () => {
 
     const operator = getNodeType("logic.condition")?.params.find(({ name }) => name === "operator");
     expect(operator?.options).toEqual(CONDITION_OPERATORS);
+  });
+
+  it("offers the hours and days of the weather steps, and leaves the city as a text", () => {
+    const weather = {
+      name: "weather",
+      actions: [step("weather.rain_tomorrow", ["city", "time"])],
+      reactions: [step("weather.get_forecast", ["city", "day"])],
+      conditions: [],
+    };
+    setCatalog(
+      catalogFromAbout({
+        ...ABOUT_FIXTURE,
+        server: { ...ABOUT_FIXTURE.server, services: [weather] },
+      }),
+    );
+
+    const [city, time] = getNodeType("weather.rain_tomorrow")?.params ?? [];
+    expect(city?.options).toBeUndefined();
+    expect(time?.options).toHaveLength(24);
+    expect(time?.options).toContain("18:00");
+    expect(getNodeType("weather.get_forecast")?.params[1]?.options).toEqual(["today", "tomorrow"]);
   });
 
   it("knows only the steps of the last answer", () => {
