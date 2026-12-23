@@ -55,6 +55,11 @@ export class NodeTypeRegistry implements NodeTypeCatalog, NodeExecutor {
         return new Map(this.known(types).map(({ definition }) => [definition.key, definition.params]));
     }
 
+    async invalidParamsOf(type: string, params: NodeParams): Promise<readonly string[]> {
+        const invalid = this.types.get(type)?.definition.validate?.(params) ?? [];
+        return invalid.filter((name) => Object.hasOwn(params, name));
+    }
+
     async describeAll(): Promise<readonly NodeTypeInfo[]> {
         return [...this.types.values()]
             .map(({ service, definition }) => {

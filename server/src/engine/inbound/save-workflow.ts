@@ -1,6 +1,7 @@
 // Inbound port SaveWorkflow: called by the api when the user clicks "Save".
 // An invalid workflow is never saved; its errors go back to the builder.
 import type { ValidationError } from "../domain/errors.ts";
+import { knownValues } from "../domain/references.ts";
 import { Workflow, type WorkflowProps } from "../domain/workflow.ts";
 import type { WorkflowRepository } from "../outbound/workflow-repository.ts";
 import type { NodeTypeCatalog } from "../outbound/node-type-catalog.ts";
@@ -30,11 +31,22 @@ export class SaveWorkflow {
       ...workflow.validate(kinds),
       ...workflow.checkReferences(publishedKeys),
       ...workflow.checkParams(params),
+      ...(await this.invalidParams(workflow)),
     ];
     if (errors.length > 0) {
       return { ok: false, errors };
     }
     await this.repository.save(workflow);
     return { ok: true };
+  }
+
+  private async invalidParams(workflow: Workflow): Promise<ValidationError[]> {
+    const errors = await Promise.all(
+      workflow.nodes.map(async (node) => {
+        const invalid = await this.catalog.invalidParamsOf(node.type, knownValues(node.params));
+        return invalid.map((param): ValidationError => ({ code: "INVALID_PARAM", node: node.name, param }));
+      }),
+    );
+    return errors.flat();
   }
 }

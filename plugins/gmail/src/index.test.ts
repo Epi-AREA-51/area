@@ -176,6 +176,13 @@ describe("gmail.send_email", () => {
         });
     }
 
+    test("validates that the recipient and the subject hold no line break", () => {
+        const { validate } = sendEmail();
+
+        assert.deepEqual(validate?.(PARAMS), []);
+        assert.deepEqual(validate?.({ to: "a@b.co\nBcc: c@d.co", subject: "Hi\r", body: "One\nTwo" }), ["to", "subject"]);
+    });
+
     for (const field of ["to", "subject"]) {
         for (const lineBreak of ["\n", "\r", "\r\n"]) {
             test(`refuses a line break ${JSON.stringify(lineBreak)} in ${field}: no hidden Bcc`, async () => {
