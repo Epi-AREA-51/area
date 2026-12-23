@@ -7,11 +7,12 @@ import {
   Trash2Icon,
   WorkflowIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
 
+import { ActivePill } from "@/components/active-pill";
 import { chainOf, ChainView } from "@/components/chain";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ import { Switch } from "@/components/ui/switch";
 import { useBuilderText } from "@/features/builder/lib/use-builder-text";
 import { Link } from "@/i18n/navigation";
 import type { components } from "@/lib/api/schema";
+import { useGlide, useLastValue } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { useDeleteWorkflow, useSetWorkflowEnabled, useWorkflowList } from "../lib/api";
@@ -54,6 +56,9 @@ export function WorkflowList() {
   const query = params.get("q") ?? "";
   const show = params.get("show");
   const filter = show === "on" || show === "off" ? show : "all";
+
+  const cards = useRef<HTMLUListElement>(null);
+  useGlide(cards, `${filter} ${query}`);
 
   function update(key: "q" | "show", value: string) {
     setParams(
@@ -121,10 +126,18 @@ export function WorkflowList() {
     off: workflows.filter((workflow) => !workflow.enabled).length,
   };
 
+  const pill = "h-11 rounded-full px-4 font-medium sm:px-5";
+  const filterText = (item: (typeof FILTERS)[number]) => (
+    <>
+      {t(`filter.${item}`)} {/* The totals are only known once every page is loaded. */}
+      {!list.hasNextPage && <span className="tabular-nums">{counts[item]}</span>}
+    </>
+  );
+
   return (
     <section aria-label={t("list.title")}>
       <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <fieldset className="flex gap-1">
+        <fieldset className="relative flex w-fit gap-1">
           <legend className="sr-only">{t("filter.label")}</legend>
           {FILTERS.map((item) => (
             <button
@@ -133,14 +146,24 @@ export function WorkflowList() {
               aria-pressed={filter === item}
               onClick={() => update("show", item === "all" ? "" : item)}
               className={cn(
-                "h-11 rounded-full px-4 font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none sm:px-5",
-                filter === item && "bg-foreground text-background hover:text-background",
+                pill,
+                "text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
               )}
             >
-              {t(`filter.${item}`)} {/* The totals are only known once every page is loaded. */}
-              {!list.hasNextPage && <span className="tabular-nums">{counts[item]}</span>}
+              {filterText(item)}
             </button>
           ))}
+          <ActivePill active={filter} className="flex gap-1 bg-foreground text-background">
+            {FILTERS.map((item) => (
+              <span
+                key={item}
+                data-active={filter === item ? "" : undefined}
+                className={cn(pill, "flex items-center gap-[0.25em]")}
+              >
+                {filterText(item)}
+              </span>
+            ))}
+          </ActivePill>
         </fieldset>
         <Input
           type="search"
@@ -163,7 +186,7 @@ export function WorkflowList() {
         </div>
       )}
 
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul ref={cards} className="relative grid gap-4 md:grid-cols-2">
         {shown.map((workflow) => (
           <WorkflowCard key={workflow.id} workflow={workflow} onDelete={setToDelete} />
         ))}
@@ -202,6 +225,8 @@ function WorkflowCard({
   const href = `/workflows/${workflow.id}/builder`;
 
   const toggle = (enabled: boolean) => {
+    // Not `disabled`: the switch would go dim for an instant at every click, and lose the focus.
+    if (setEnabled.isPending) return;
     setEnabled.mutate(
       { id: workflow.id, enabled },
       {
@@ -273,7 +298,6 @@ function WorkflowCard({
           <Switch
             checked={workflow.enabled}
             onCheckedChange={toggle}
-            disabled={setEnabled.isPending}
             aria-label={t("list.toggle", { name: workflow.name })}
           />
         </div>
@@ -285,7 +309,7 @@ function WorkflowCard({
 /** The last cell: three empty places, waiting for a workflow. */
 function BlankCard({ wide }: { wide: boolean }) {
   const t = useTranslations("workflows");
-  const outline = "size-[72px] shrink-0 border-4 border-dashed";
+  const outline = "size-[72px] shrink-0 border-4 border-dashed transition-colors duration-200";
   return (
     <li className={cn("flex", wide && "md:col-span-2")}>
       <Link
@@ -296,16 +320,23 @@ function BlankCard({ wide }: { wide: boolean }) {
         )}
       >
         <span aria-hidden="true" className="flex h-32 items-center">
-          <span className={cn(outline, "rounded-full border-kind-trigger")} />
+          <span
+            className={cn(outline, "rounded-full border-kind-trigger group-hover:bg-kind-trigger")}
+          />
           <span className="h-1 w-7 bg-border" />
           <span
             className={cn(
               outline,
-              "scale-[0.74] rotate-45 rounded-[20%] border-[5px] border-kind-condition",
+              "scale-[0.74] rotate-45 rounded-[20%] border-[5px] border-kind-condition group-hover:bg-kind-condition group-hover:delay-60",
             )}
           />
           <span className="h-1 w-7 bg-border" />
-          <span className={cn(outline, "rounded-[28%] border-kind-reaction")} />
+          <span
+            className={cn(
+              outline,
+              "rounded-[28%] border-kind-reaction group-hover:bg-kind-reaction group-hover:delay-120",
+            )}
+          />
         </span>
         <span className="flex flex-1 flex-col gap-2">
           <span className="type-h2">{t("blank.title")}</span>
@@ -319,6 +350,7 @@ function BlankCard({ wide }: { wide: boolean }) {
 function DeleteDialog({ workflow, onClose }: { workflow: Workflow | null; onClose: () => void }) {
   const t = useTranslations("workflows.delete");
   const remove = useDeleteWorkflow();
+  const shown = useLastValue(workflow);
 
   const confirm = () => {
     if (!workflow) return;
@@ -335,7 +367,7 @@ function DeleteDialog({ workflow, onClose }: { workflow: Workflow | null; onClos
     <Dialog open={workflow !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>{t("title", { name: workflow?.name ?? "" })}</DialogTitle>
+          <DialogTitle>{t("title", { name: shown?.name ?? "" })}</DialogTitle>
           <DialogDescription>{t("text")}</DialogDescription>
         </DialogHeader>
         <DialogFooter>

@@ -39,7 +39,7 @@ export function StepNode({ data }: NodeProps<StepNodeType>) {
         aria-pressed={data.selected}
         data-testid={`step-${data.name}`}
         className={cn(
-          "flex w-60 items-start gap-3 rounded-lg border border-l-4 bg-card p-3 text-left text-card-foreground shadow-sm transition-[border-color,box-shadow] hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+          "flex w-60 items-start gap-3 rounded-lg border border-l-4 bg-card p-3 text-left text-card-foreground shadow-sm transition-[border-color,box-shadow,opacity,scale] duration-200 ease-out hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none starting:scale-95 starting:opacity-0 motion-reduce:starting:scale-100",
           data.kindId && KIND_BORDER[data.kindId],
           data.selected && "ring-2 ring-ring",
           data.issueCount > 0 && "border-y-destructive border-r-destructive",

@@ -9,19 +9,24 @@ const SERVICE_FILL: Record<string, string> = {
   discord: "bg-fun-pink",
 };
 
-/** AREA wired to a service: a whole wire when connected, one pulled apart when not. Decorative. */
+/**
+ * AREA wired to a service: a whole wire when connected, one pulled apart when not. Decorative.
+ * The current crosses the gap when the service is connected, or on arrival if it was `justConnected`
+ * on the provider's site.
+ */
 export function Plug({
   service,
   state,
   size = 96,
+  justConnected = false,
   className,
 }: {
   service: string;
   state: "on" | "off" | "unavailable";
   size?: number;
+  justConnected?: boolean;
   className?: string;
 }) {
-  const wire = cn("h-2.5 flex-1", state === "on" ? "bg-current" : "bg-puck-off");
   return (
     <div aria-hidden="true" className={cn("flex items-center", className)}>
       <span
@@ -30,15 +35,20 @@ export function Plug({
       >
         <LogoMark className="h-[24%]" />
       </span>
-      {state === "on" ? (
-        <span className={wire} />
-      ) : (
-        <>
-          <span className={cn(wire, "rounded-r-full")} />
-          <span className="w-10 shrink-0" />
-          <span className={cn(wire, "rounded-l-full")} />
-        </>
-      )}
+      <span className="relative flex h-2.5 flex-1">
+        <span className="flex-1 rounded-r-full bg-puck-off" />
+        <span className="w-10 shrink-0" />
+        <span className="flex-1 rounded-l-full bg-puck-off" />
+        <span
+          className={cn(
+            "absolute inset-0 bg-current transition-[clip-path] ease-in-out motion-reduce:transition-none",
+            state === "on"
+              ? "delay-150 duration-500 [clip-path:inset(0)]"
+              : "duration-200 [clip-path:inset(0_100%_0_0)]",
+            justConnected && "delay-300 starting:[clip-path:inset(0_100%_0_0)]",
+          )}
+        />
+      </span>
       <span
         style={{ width: size, height: size }}
         className={cn(

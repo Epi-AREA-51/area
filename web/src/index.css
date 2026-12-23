@@ -52,6 +52,9 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Stronger than the CSS keywords. Entering: out. Moving on screen: in-out. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -109,5 +112,99 @@
   h2,
   h3 {
     @apply tracking-tight text-balance;
+  }
+}
+
+/* A placeholder only shows after 150 ms: on a fast answer, it would be a flash. */
+@utility animate-skeleton {
+  animation:
+    appear 200ms 150ms both,
+    skeleton-pulse 2s 350ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@utility animate-late {
+  animation: appear 200ms 300ms both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Menus and dialogs keep their fade, without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot] {
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+  }
+}
+
+/* A large workflow draws itself once, in the order it runs: --turn is the place of each part. */
+@utility draw-step {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw-step 420ms calc(var(--turn) * 110ms) cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+  }
+}
+@utility draw-words {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw-words 400ms calc(var(--turn) * 110ms + 80ms) var(--ease-out) backwards;
+  }
+}
+@utility draw-wire {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw-wire 260ms calc(var(--turn) * 110ms) var(--ease-in-out) backwards;
+  }
+}
+@utility draw-wire-down {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: draw-wire-down 260ms calc(var(--turn) * 110ms) var(--ease-in-out) backwards;
+  }
+}
+/* Tied to the scroll where the browser can, already in place elsewhere. */
+@utility corner-in {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: corner-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+@keyframes draw-step {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes draw-words {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw-wire {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes draw-wire-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes corner-in {
+  from {
+    translate: 35% -35%;
   }
 }

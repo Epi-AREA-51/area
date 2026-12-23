@@ -1,4 +1,5 @@
 import { ArrowRightIcon, HistoryIcon, PlusIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "use-intl";
 
 import { chainOf, ChainView, EXAMPLE_CHAIN } from "@/components/chain";
@@ -15,6 +16,7 @@ import { useConnections } from "@/features/services/lib/api";
 import { WorkflowList } from "@/features/workflows/components/workflow-list";
 import { useWorkflowList } from "@/features/workflows/lib/api";
 import { Link } from "@/i18n/navigation";
+import { runSignal } from "@/lib/motion";
 
 function NewWorkflowButton() {
   const t = useTranslations("workflows");
@@ -44,13 +46,15 @@ export function DashboardPage() {
         description={
           workflows && !list.hasNextPage
             ? t("summary", { total: workflows.length, enabled, paused: workflows.length - enabled })
-            : undefined
+            : list.isPending
+              ? null
+              : undefined
         }
         actions={<NewWorkflowButton />}
       />
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <CatalogGate>
+        <CatalogGate placeholder={<LiveSkeleton />}>
           <LivePanel />
         </CatalogGate>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
@@ -79,11 +83,29 @@ export function DashboardPage() {
   );
 }
 
+function LiveSkeleton() {
+  return <Skeleton className="min-h-96 rounded-xl" />;
+}
+
+/** The signal goes through the running workflows on the first visit only, then on hover. */
+let signalShown = false;
+
 /** What runs right now, drawn on ink: the centre of the page. */
 function LivePanel() {
   const t = useTranslations("dashboard.live");
   const list = useWorkflowList();
-  if (list.isPending) return <Skeleton className="min-h-96 rounded-xl" />;
+  const rows = useRef<HTMLUListElement>(null);
+  const ready = list.isSuccess;
+
+  useEffect(() => {
+    if (!ready || signalShown || !rows.current) return;
+    signalShown = true;
+    [...rows.current.children].forEach((row, index) => {
+      if (row instanceof HTMLElement) runSignal(row, 500 + index * 160);
+    });
+  }, [ready]);
+
+  if (list.isPending) return <LiveSkeleton />;
 
   const running = (list.data?.pages.flatMap((page) => page.items) ?? [])
     .filter((workflow) => workflow.enabled)
@@ -100,9 +122,14 @@ function LivePanel() {
       {running.length === 0 && (
         <p className="mt-4 text-lg">{list.isError ? t("failed") : t("none")}</p>
       )}
-      <ul className="my-8 flex flex-1 flex-col justify-around gap-9">
+      <ul ref={rows} className="my-8 flex flex-1 flex-col justify-around gap-9">
         {running.map((workflow) => (
-          <li key={workflow.id}>
+          <li
+            key={workflow.id}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") runSignal(event.currentTarget);
+            }}
+          >
             <Link
               href={`/workflows/${workflow.id}/builder`}
               className="group grid items-center gap-x-8 gap-y-4 rounded-lg outline-offset-8 outline-ring focus-visible:outline-3 xl:grid-cols-[19rem_1fr]"
@@ -117,10 +144,13 @@ function LivePanel() {
       </ul>
       <Link
         href="/workflows"
-        className="flex w-fit items-center gap-2 rounded-full font-semibold underline-offset-4 outline-offset-4 outline-ring hover:underline focus-visible:outline-3"
+        className="group flex w-fit items-center gap-2 rounded-full font-semibold underline-offset-4 outline-offset-4 outline-ring hover:underline focus-visible:outline-3"
       >
         {t("all")}
-        <ArrowRightIcon aria-hidden="true" className="size-5" />
+        <ArrowRightIcon
+          aria-hidden="true"
+          className="size-5 transition-[translate] duration-200 ease-out motion-safe:group-hover:translate-x-1"
+        />
       </Link>
     </section>
   );
@@ -132,6 +162,7 @@ function NextService() {
   const name = useTranslations("builder.services");
   const connections = useConnections();
   const next = connections.data?.find((item) => item.available && !item.connected);
+  if (connections.isPending) return <Skeleton className="min-h-64 rounded-xl" />;
   if (!next) return null;
   const service = name(next.service);
 

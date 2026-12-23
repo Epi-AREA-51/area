@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useLastValue } from "@/lib/motion";
 
 import { AuthError, useSignIn, useSignUp } from "../lib/session";
 import {
@@ -92,7 +93,11 @@ export function AuthForm({ mode }: AuthFormProps) {
     return t(`errors.${key}`, { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH });
   }
 
-  const rootError = form.formState.errors.root?.message;
+  const { isSubmitting, submitCount } = form.formState;
+  const rootError = form.formState.errors.root?.message ?? null;
+  const lastError = useLastValue(rootError);
+  // Kept during the next attempt: without it, the form would jump under the pointer.
+  const shownError = rootError ?? (isSubmitting ? lastError : null);
   // The other form keeps where the user was going.
   const next = searchParams.get("next");
   const otherHref = `${mode === "login" ? "/register" : "/login"}${next ? `?next=${encodeURIComponent(next)}` : ""}`;
@@ -107,12 +112,14 @@ export function AuthForm({ mode }: AuthFormProps) {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <div className="space-y-5">
-            {isFormError(rootError) && (
+            {isFormError(shownError) && (
+              // A new failure is a new alert, even with the same words.
               <p
+                key={submitCount}
                 role="alert"
-                className="rounded-md border border-destructive/40 bg-destructive/10 px-5 py-3 text-destructive"
+                className="rounded-md border border-destructive/40 bg-destructive/10 px-5 py-3 text-destructive transition-[opacity,translate] duration-200 ease-out starting:-translate-y-1 starting:opacity-0 motion-reduce:starting:translate-y-0"
               >
-                {t(`errors.${rootError}`)}
+                {t(`errors.${shownError}`)}
               </p>
             )}
             {mode === "register" && (
@@ -163,8 +170,8 @@ export function AuthForm({ mode }: AuthFormProps) {
             />
           </div>
           <div className="mt-8 flex flex-col items-stretch gap-5">
-            <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? t("submitting") : t(`${mode}.submit`)}
+            <Button type="submit" size="lg" disabled={isSubmitting}>
+              {isSubmitting ? t("submitting") : t(`${mode}.submit`)}
             </Button>
             <p className="text-center text-muted-foreground">
               {mode === "login" ? t("login.noAccount") : t("register.hasAccount")}{" "}
@@ -190,6 +197,6 @@ function formError(error: unknown): FormError {
   return "unreachable";
 }
 
-function isFormError(value: string | undefined): value is FormError {
+function isFormError(value: string | null): value is FormError {
   return value === "wrongCredentials" || value === "tooManyAttempts" || value === "unreachable";
 }

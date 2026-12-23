@@ -9,13 +9,20 @@ import { setCatalog } from "../lib/catalog";
 
 /**
  * Renders its children once the catalogue of node types is loaded from GET /about.json, and makes
- * it the one getNodeType() reads. Until then, a placeholder; on failure, a message and a retry.
+ * it the one getNodeType() reads. Until then, a placeholder, `placeholder` when the page knows a closer one; on failure, a message and a retry.
  */
-export function CatalogGate({ children }: { children: ReactNode }) {
+export function CatalogGate({
+  children,
+  placeholder,
+}: {
+  children: ReactNode;
+  placeholder?: ReactNode;
+}) {
   const t = useTranslations("builder.catalog");
   const catalog = useCatalog();
 
   if (catalog.isPending) {
+    if (placeholder) return placeholder;
     return (
       <div className="flex flex-col gap-4">
         <output className="sr-only">{t("loading")}</output>

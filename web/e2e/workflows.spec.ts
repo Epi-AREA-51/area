@@ -1,7 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { signedIn } from "./session";
+import { settled, signedIn } from "./session";
 
 const WCAG_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -214,7 +214,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 
     await page.getByRole("button", { name: "Actions pour « PR to Discord »" }).click();
     await page.getByRole("menuitem", { name: "Supprimer" }).click();
-    await page.getByRole("dialog").waitFor();
+    await settled(page.getByRole("dialog"));
     expect((await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()).violations).toEqual([]);
   });
 }

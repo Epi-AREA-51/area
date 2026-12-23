@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { ABOUT_FIXTURE } from "../src/features/builder/lib/about.fixture";
 
@@ -56,4 +56,10 @@ export async function mockCatalog(page: Page) {
 export async function signedIn(page: Page) {
   await mockAuth(page, { signedIn: true });
   await mockCatalog(page);
+}
+
+/** Waits for an element that is fading in: its contrast is only right at the end. */
+export async function settled(element: Locator) {
+  await element.waitFor();
+  await element.evaluate((node) => Promise.all(node.getAnimations().map((item) => item.finished)));
 }

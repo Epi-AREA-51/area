@@ -13,6 +13,7 @@ const style: React.CSSProperties & Record<`--${string}`, string> = {
   "--normal-bg": "var(--popover)",
   "--normal-text": "var(--popover-foreground)",
   "--normal-border": "var(--border)",
+  fontFamily: "inherit",
   "--border-radius": "var(--radius)",
 };
 
