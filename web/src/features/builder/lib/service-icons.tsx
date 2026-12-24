@@ -1,5 +1,6 @@
 import {
   BlocksIcon,
+  CalendarDaysIcon,
   CloudRainIcon,
   GitPullRequestIcon,
   MailIcon,
@@ -15,6 +16,7 @@ import type { NodeKind } from "./catalog";
 export const SERVICE_ICONS = {
   github: GitPullRequestIcon,
   gmail: MailIcon,
+  google_calendar: CalendarDaysIcon,
   discord: MessageSquareIcon,
   logic: SplitIcon,
   weather: CloudRainIcon,

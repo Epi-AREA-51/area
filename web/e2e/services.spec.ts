@@ -8,7 +8,7 @@ const WEBHOOK = "https://discord.com/api/webhooks/123456789/abc_DEF-123";
 const GITHUB_AUTHORIZE = "https://github.com/login/oauth/authorize?client_id=test";
 
 type Connection = {
-  service: "github" | "gmail" | "discord";
+  service: "github" | "gmail" | "google_calendar" | "discord";
   method: "oauth" | "webhook";
   available: boolean;
   connected: boolean;
@@ -20,6 +20,7 @@ async function mockConnections(page: Page) {
   const items: Connection[] = [
     { service: "github", method: "oauth", available: true, connected: false },
     { service: "gmail", method: "oauth", available: false, connected: false },
+    { service: "google_calendar", method: "oauth", available: true, connected: false },
     { service: "discord", method: "webhook", available: true, connected: false },
   ];
   const sent: { method: string; path: string; body?: unknown }[] = [];
@@ -35,19 +36,19 @@ async function mockConnections(page: Page) {
       const body: { webhookUrl: string } = route.request().postDataJSON();
       sent.push({ method, path: "discord", body });
       const saved: Connection = {
-        ...items[2]!,
+        ...items[3]!,
         connected: true,
         connectedAt: "2026-12-14T10:00:00.000Z",
       };
-      items[2] = saved;
+      items[3] = saved;
       await route.fulfill({ json: saved });
       return;
     }
     sent.push({ method, path: "discord" });
-    items[2] = { service: "discord", method: "webhook", available: true, connected: false };
+    items[3] = { service: "discord", method: "webhook", available: true, connected: false };
     await route.fulfill({ status: 204 });
   });
-  return sent;
+  return { sent, items };
 }
 
 test.beforeEach(async ({ page }) => {
@@ -55,7 +56,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("connects Discord with its webhook, then disconnects it", async ({ page }) => {
-  const sent = await mockConnections(page);
+  const { sent } = await mockConnections(page);
   await page.goto("/en/services");
 
   const discord = page
@@ -88,7 +89,7 @@ test("connects Discord with its webhook, then disconnects it", async ({ page }) 
 });
 
 test("sends the user to GitHub, and back to the services page", async ({ page }) => {
-  const sent = await mockConnections(page);
+  const { sent, items } = await mockConnections(page);
   await page.route(GITHUB_AUTHORIZE, (route) =>
     route.fulfill({
       contentType: "text/html",
@@ -108,12 +109,24 @@ test("sends the user to GitHub, and back to the services page", async ({ page })
     { method: "POST", path: "authorize", body: { returnTo: "/fr/services?connected=github" } },
   ]);
 
+  items[0]!.connected = true;
   await page.goto("/fr/services?connected=github");
   await expect(page.getByText("GitHub est connecté.")).toBeVisible();
   await expect(page).toHaveURL(/\/fr\/services$/);
 
   await page.goto("/fr/services?connection_error=github");
   await expect(page.getByText("La connexion à GitHub n'a pas abouti.")).toBeVisible();
+});
+
+test("says the connection failed when the user came back without granting the access", async ({
+  page,
+}) => {
+  await mockConnections(page);
+  await page.goto("/en/services?connected=google_calendar");
+
+  await expect(page.getByText("The connection to Google Calendar did not succeed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect Google Calendar" })).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/services$/);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

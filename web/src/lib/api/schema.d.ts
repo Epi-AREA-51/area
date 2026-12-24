@@ -151,7 +151,7 @@ export interface components {
         };
         ServiceConnection: {
             /** @enum {string} */
-            service: "github" | "gmail" | "discord";
+            service: "github" | "gmail" | "google_calendar" | "discord";
             /**
              * @description oauth: POST /connections/{service}/authorize; webhook: PUT /connections/{service}
              * @enum {string}
