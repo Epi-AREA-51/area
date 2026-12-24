@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { plugins } from "../../plugins.ts";
+import { InMemoryCredentialStore } from "../adapters/in-memory/in-memory-credential-store.ts";
 import { InMemoryWorkflowRepository } from "../adapters/in-memory/in-memory-workflow-repository.ts";
 import { NodeTypeRegistry } from "../adapters/registry/node-type-registry.ts";
 import type { Branch, Link, Node } from "../domain/types.ts";
@@ -22,7 +23,7 @@ async function errorsOf(nodes: Node[], links: Link[]) {
     http: () => Promise.reject(new Error("saving never calls a service")),
     logger: { info() {}, warn() {}, error() {} },
   }));
-  const save = new SaveWorkflow(new InMemoryWorkflowRepository(), registry);
+  const save = new SaveWorkflow(new InMemoryWorkflowRepository(), registry, registry, new InMemoryCredentialStore());
   const result = await save.execute({ ownerId: "ada", name: "structure", nodes, links });
   return result.ok ? [] : result.errors;
 }

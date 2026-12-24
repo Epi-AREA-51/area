@@ -16,6 +16,7 @@ export interface ContractDefinition {
 
 interface ContractOptions {
   readonly summary: string;
+  readonly description?: string;
   readonly status: number;
   readonly errors?: readonly number[];
   readonly public?: boolean;
@@ -49,7 +50,7 @@ export function Contract(
   const decorate = applyDecorators(
     SetMetadata(CONTRACT_METADATA, definition),
     HttpCode(options.status),
-    ApiOperation({ summary: options.summary }),
+    ApiOperation({ summary: options.summary, ...(options.description ? { description: options.description } : {}) }),
     ApiResponse({
       status: options.status,
       description: describe(options.status),

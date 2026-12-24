@@ -3,6 +3,7 @@
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { SaveWorkflow } from "./save-workflow.ts";
+import { InMemoryCredentialStore } from "../adapters/in-memory/in-memory-credential-store.ts";
 import { InMemoryWorkflowRepository } from "../adapters/in-memory/in-memory-workflow-repository.ts";
 import { NodeTypeRegistry } from "../adapters/registry/node-type-registry.ts";
 import type { Node } from "../domain/types.ts";
@@ -24,7 +25,7 @@ function catalog(): NodeTypeRegistry {
 describe("SaveWorkflow", () => {
   test("saves a valid workflow", async () => {
     const repository = new InMemoryWorkflowRepository();
-    const saveWorkflow = new SaveWorkflow(repository, catalog());
+    const saveWorkflow = new SaveWorkflow(repository, catalog(), catalog(), new InMemoryCredentialStore());
 
     const result = await saveWorkflow.execute({
       name: "PR opened to Discord",
@@ -39,7 +40,7 @@ describe("SaveWorkflow", () => {
 
   test("never saves an invalid workflow and returns its errors", async () => {
     const repository = new InMemoryWorkflowRepository();
-    const saveWorkflow = new SaveWorkflow(repository, catalog());
+    const saveWorkflow = new SaveWorkflow(repository, catalog(), catalog(), new InMemoryCredentialStore());
 
     const result = await saveWorkflow.execute({
       name: "duplicate name",
@@ -54,9 +55,44 @@ describe("SaveWorkflow", () => {
     assert.deepEqual(repository.all(), []);
   });
 
+  test("never saves a workflow turned on while its services are not connected", async () => {
+    const repository = new InMemoryWorkflowRepository();
+    const credentials = new InMemoryCredentialStore({ "ada:github": "gho_ada" });
+    const saveWorkflow = new SaveWorkflow(repository, catalog(), catalog(), credentials);
+
+    const result = await saveWorkflow.execute({
+      ownerId: "ada",
+      name: "PR opened to Discord",
+      enabled: true,
+      nodes: [trigger, discord("notify_discord")],
+      links: [{ from: "trigger", to: "notify_discord" }],
+    });
+
+    assert.deepEqual(result, {
+      ok: false,
+      errors: [{ code: "SERVICE_NOT_CONNECTED", node: "notify_discord", service: "discord" }],
+    });
+    assert.deepEqual(repository.all(), []);
+  });
+
+  test("saves a workflow turned off without looking at its services", async () => {
+    const repository = new InMemoryWorkflowRepository();
+    const saveWorkflow = new SaveWorkflow(repository, catalog(), catalog(), new InMemoryCredentialStore());
+
+    const result = await saveWorkflow.execute({
+      ownerId: "ada",
+      name: "PR opened to Discord",
+      nodes: [trigger, discord("notify_discord")],
+      links: [{ from: "trigger", to: "notify_discord" }],
+    });
+
+    assert.deepEqual(result, { ok: true });
+    assert.equal(repository.all()[0]?.enabled, false);
+  });
+
   test("never saves a workflow referring to an undeclared key", async () => {
     const repository = new InMemoryWorkflowRepository();
-    const saveWorkflow = new SaveWorkflow(repository, catalog());
+    const saveWorkflow = new SaveWorkflow(repository, catalog(), catalog(), new InMemoryCredentialStore());
 
     const result = await saveWorkflow.execute({
       name: "undeclared key",
@@ -73,7 +109,7 @@ describe("SaveWorkflow", () => {
 
   test("never saves a workflow using a node type missing from the catalog", async () => {
     const repository = new InMemoryWorkflowRepository();
-    const saveWorkflow = new SaveWorkflow(repository, catalog());
+    const saveWorkflow = new SaveWorkflow(repository, catalog(), catalog(), new InMemoryCredentialStore());
 
     const result = await saveWorkflow.execute({
       name: "unknown type",
@@ -92,7 +128,7 @@ describe("SaveWorkflow", () => {
 describe("SaveWorkflow: parameter values", () => {
   async function errorsOf(params: { repository?: string; operator?: string; subject?: string }) {
     const repository = new InMemoryWorkflowRepository();
-    const result = await new SaveWorkflow(repository, catalog()).execute({
+    const result = await new SaveWorkflow(repository, catalog(), catalog(), new InMemoryCredentialStore()).execute({
       ownerId: "ada",
       name: "values",
       nodes: [

@@ -21,6 +21,7 @@ import {
 } from "./engine.tokens.ts";
 import { PollTriggers } from "./inbound/poll-triggers.ts";
 import { RunWorkflow } from "./inbound/run-workflow.ts";
+import { EnableWorkflow } from "./inbound/enable-workflow.ts";
 import { SaveWorkflow } from "./inbound/save-workflow.ts";
 import type { CredentialStore } from "./outbound/credential-store.ts";
 import type { EventStore } from "./outbound/event-store.ts";
@@ -67,9 +68,15 @@ function pluginLogger(service: string): Logger {
     { provide: CREDENTIAL_STORE, inject: [Auth], useFactory: (auth: Auth) => new AuthCredentialStore(auth) },
     {
       provide: SaveWorkflow,
-      useFactory: (repository: WorkflowRepository, catalog: NodeTypeCatalog) =>
-        new SaveWorkflow(repository, catalog),
-      inject: [WORKFLOW_REPOSITORY, NODE_TYPE_CATALOG],
+      useFactory: (repository: WorkflowRepository, catalog: NodeTypeCatalog, executor: NodeExecutor, credentials: CredentialStore) =>
+        new SaveWorkflow(repository, catalog, executor, credentials),
+      inject: [WORKFLOW_REPOSITORY, NODE_TYPE_CATALOG, NODE_EXECUTOR, CREDENTIAL_STORE],
+    },
+    {
+      provide: EnableWorkflow,
+      useFactory: (repository: WorkflowRepository, executor: NodeExecutor, credentials: CredentialStore) =>
+        new EnableWorkflow(repository, executor, credentials),
+      inject: [WORKFLOW_REPOSITORY, NODE_EXECUTOR, CREDENTIAL_STORE],
     },
     {
       provide: RunWorkflow,
