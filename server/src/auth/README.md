@@ -51,7 +51,9 @@ The connection routes are in the contract (`openapi.json`). They all need a sess
 - Both use `BETTER_AUTH_SECRET`: changing it signs everyone out, and users must connect their
   services again.
 
-The services and their scopes are listed in `services.ts`. Once GitHub, Gmail and Discord have
+The services and their scopes are listed in `services.ts`. Gmail and Google Calendar share the
+`google` provider, and often the same `account` row: the scopes the user granted (`account.scope`) say
+which service is connected. Disconnecting one removes its scopes, and the row goes with the last one. Once GitHub, Gmail and Discord have
 their plugins, each plugin will declare its own connection and this list will go away.
 
 ## Try it

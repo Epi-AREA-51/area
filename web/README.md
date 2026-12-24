@@ -132,8 +132,8 @@ deletes it with `DELETE /workflows/{id}` after a confirmation. The code is in `s
 - **Signed-in pages**: `AppLayout` sends a visitor without a session to `/login?next=<page>`, and the
   form brings them back there. `next` is only ever a path of this site.
 - **`/services`** lists the services with `GET /connections`:
-  - GitHub and Gmail are connected with OAuth: the browser goes to the provider and comes back to
-    `/services?connected=<service>`;
+  - GitHub, Gmail and Google Calendar are connected with OAuth: the browser goes to the provider and
+    comes back to `/services?connected=<service>`. The list then says whether it worked;
   - Discord is connected with the URL of a channel webhook;
   - every service can be disconnected.
 

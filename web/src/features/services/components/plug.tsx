@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 const SERVICE_FILL: Record<string, string> = {
   github: "bg-fun-blue",
   gmail: "bg-fun-orange",
+  google_calendar: "bg-fun-green",
   discord: "bg-fun-pink",
 };
 

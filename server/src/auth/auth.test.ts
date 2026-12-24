@@ -105,6 +105,7 @@ describe("Auth over HTTP (in memory)", () => {
       items: [
         { service: "github", method: "oauth", available: true, connected: false },
         { service: "gmail", method: "oauth", available: false, connected: false },
+        { service: "google_calendar", method: "oauth", available: false, connected: false },
         { service: "discord", method: "webhook", available: true, connected: false },
       ],
     });
@@ -200,7 +201,7 @@ describe("Auth over HTTP (in memory)", () => {
 
     expect(await auth.credentialFor(userId, "github")).toBe("gho_token");
     const list = await fetch(`${url}/connections`, { headers: { cookie: other } });
-    expect(await list.json()).toMatchObject({ items: [{ service: "github", connected: true }, {}, {}] });
+    expect(await list.json()).toMatchObject({ items: [{ service: "github", connected: true }, {}, {}, {}] });
 
     // Better Auth's own route to read a token is closed: tokens never leave the server.
     const leak = await fetch(`${url}/auth/get-access-token`, {
@@ -218,6 +219,6 @@ describe("Auth over HTTP (in memory)", () => {
     const { userId } = await signUp("linus@example.com");
     await app.get(Auth).saveWebhook(userId, "discord", WEBHOOK);
     const mine = await call("/connections");
-    expect(await mine.json()).toMatchObject({ items: [{}, {}, { service: "discord", connected: false }] });
+    expect(await mine.json()).toMatchObject({ items: [{}, {}, {}, { service: "discord", connected: false }] });
   });
 });

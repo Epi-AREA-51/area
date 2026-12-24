@@ -41,7 +41,12 @@ import {
 } from "../lib/api";
 import { Plug } from "./plug";
 
-const SERVICE_IDS = ["github", "gmail", "discord"] as const satisfies readonly ServiceId[];
+const SERVICE_IDS = [
+  "github",
+  "gmail",
+  "google_calendar",
+  "discord",
+] as const satisfies readonly ServiceId[];
 
 function isServiceId(value: string | null): value is ServiceId {
   return (SERVICE_IDS as readonly (string | null)[]).includes(value);
@@ -55,11 +60,11 @@ export function ServiceList() {
   const [disconnecting, setDisconnecting] = useState<ServiceId | null>(null);
   // Read once: useReturnFromProvider() then takes it out of the address.
   const [returnedFrom] = useState(useSearchParams()[0].get("connected"));
-  useReturnFromProvider();
+  useReturnFromProvider(connections.data);
 
   if (connections.isPending) {
     return (
-      <div aria-busy="true" className="grid gap-4 lg:grid-cols-3">
+      <div aria-busy="true" className="grid gap-4 lg:grid-cols-2">
         <output className="sr-only">{t("loading")}</output>
         {SERVICE_IDS.map((service) => (
           <Skeleton key={service} className="h-96 rounded-xl" />
@@ -86,7 +91,7 @@ export function ServiceList() {
 
   return (
     <>
-      <ul className="grid gap-4 lg:grid-cols-3">
+      <ul className="grid gap-4 lg:grid-cols-2">
         {connections.data.map((connection) => (
           <ServiceCard
             key={connection.service}
@@ -103,8 +108,11 @@ export function ServiceList() {
   );
 }
 
-/** The provider sent the user back here: say how it went, once, then clean the address. */
-function useReturnFromProvider() {
+/**
+ * The provider sent the user back here: say how it went, once, then clean the address. The
+ * connections decide: Google sends the user back the same way when they refused the access itself.
+ */
+function useReturnFromProvider(connections: readonly ServiceConnection[] | undefined) {
   const t = useTranslations("services");
   const name = useTranslations("builder.services");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -112,20 +120,23 @@ function useReturnFromProvider() {
   const failed = searchParams.get("connection_error");
 
   useEffect(() => {
-    if (isServiceId(failed)) toast.error(t("returned.failed", { service: name(failed) }));
-    else if (isServiceId(connected))
-      toast.success(t("returned.connected", { service: name(connected) }));
-    if (connected !== null || failed !== null) {
-      setSearchParams(
-        (params) => {
-          params.delete("connected");
-          params.delete("connection_error");
-          return params;
-        },
-        { replace: true },
-      );
+    const service = failed ?? connected;
+    if (service === null || !connections) return;
+    if (isServiceId(service)) {
+      const succeeded =
+        failed === null && connections.some((item) => item.service === service && item.connected);
+      if (succeeded) toast.success(t("returned.connected", { service: name(service) }));
+      else toast.error(t("returned.failed", { service: name(service) }));
     }
-  }, [connected, failed, name, setSearchParams, t]);
+    setSearchParams(
+      (params) => {
+        params.delete("connected");
+        params.delete("connection_error");
+        return params;
+      },
+      { replace: true },
+    );
+  }, [connected, connections, failed, name, setSearchParams, t]);
 }
 
 function ServiceCard({

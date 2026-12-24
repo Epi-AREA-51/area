@@ -47,7 +47,7 @@ Settings, read from the environment or from a `.env` file at the root:
 | `AUTH_PUBLIC_URL` | `http://localhost:8081`: set it when you change `WEB_PORT` |
 | `AUTH_TRUSTED_ORIGINS` | None |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | None: GitHub is unavailable |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | None: Gmail is unavailable |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | None: Gmail and Google Calendar are unavailable |
 | `TRIGGER_POLL_SECONDS` | `60`, `0` turns the hooks off |
 
 The database is only reachable from inside the stack. Set your own password outside local use.
@@ -55,7 +55,7 @@ The database is only reachable from inside the stack. Set your own password outs
 Beyond a quick try, set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`): it signs the sessions and
 encrypts the service connections. `.env` is ignored by git: never commit it.
 
-To connect GitHub and Gmail, create their OAuth clients once for the whole installation; Discord
+To connect GitHub, Gmail and Google Calendar, create their OAuth clients once for the whole installation; Discord
 needs none. [docs/services.md](docs/services.md) gives every step (GitHub, Google Cloud, Discord
 webhook), then how to run a first workflow from the web client, and what to do when it does not
 work.

@@ -16,6 +16,7 @@
     "@area/plugin-discord": "workspace:*",
     "@area/plugin-github": "workspace:*",
     "@area/plugin-gmail": "workspace:*",
+    "@area/plugin-google-calendar": "workspace:*",
     "@area/plugin-logic": "workspace:*",
     "@area/plugin-sdk": "workspace:*",
     "@area/plugin-weather": "workspace:*",

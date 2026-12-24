@@ -40,7 +40,7 @@ package, so it cannot import the server. The SDK has no runtime dependency.
 - `credential: true` means the node needs the user's credential for the plugin's `service` (an
   OAuth access token or a webhook URL, kept encrypted by the Auth module). It is given in
   `ctx.credential`, never as a parameter. The service name must be the one the Auth module uses
-  (`github`, `gmail`, `discord`).
+  (`github`, `gmail`, `google_calendar`, `discord`).
 - The workflow runner (`RunWorkflow`) passes the credential to `execute`, and calls `execute` of
   the trigger with each occurrence. `PollTriggers` calls `poll` at a regular interval
   (`TRIGGER_POLL_SECONDS`).

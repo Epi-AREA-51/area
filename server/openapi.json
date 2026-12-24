@@ -756,6 +756,7 @@
             "enum": [
               "github",
               "gmail",
+              "google_calendar",
               "discord"
             ]
           },

@@ -68,7 +68,7 @@ describe.skipIf(url === undefined || url === "")("Auth on PostgreSQL", () => {
     try {
       const list = await fetch(`${second.base}/connections`, { headers: { cookie } });
       expect(list.status).toBe(200);
-      expect(await list.json()).toMatchObject({ items: [{}, {}, { service: "discord", connected: true }] });
+      expect(await list.json()).toMatchObject({ items: [{}, {}, {}, { service: "discord", connected: true }] });
       expect(await second.app.get(Auth).credentialFor(row?.userId ?? "", "discord")).toBe(WEBHOOK);
     } finally {
       await second.app.close();
