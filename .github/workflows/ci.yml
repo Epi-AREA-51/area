@@ -89,41 +89,58 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
+      # The cache actions use zstd when it is there: faster than gzip on archives this big.
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl unzip xz-utils zstd
+
       - uses: actions/setup-java@v6.3.0
+        id: java
         with:
           # Not temurin: its download API is offline since a security incident on 2026-12-24.
           distribution: zulu
           java-version: 25
           cache: gradle
-          cache-dependency-path: mobile/android/**/*.gradle.kts
+          cache-dependency-path: |
+            mobile/android/**/*.gradle.kts
+            mobile/pubspec.lock
+            mobile/Dockerfile
+
+      - uses: actions/cache@v6.1.0
+        id: sdks
+        with:
+          path: |
+            ~/flutter
+            ~/android-sdk
+          key: mobile-sdks-${{ hashFiles('mobile/Dockerfile') }}
 
       # Unlike GitHub's runners, the Epitech ones have no Android SDK. With the licences accepted,
       # Gradle downloads the platform, build tools and NDK it needs.
-      - name: Set up the Android SDK
+      - name: Download the Android SDK and Flutter
+        if: steps.sdks.outputs.cache-hit != 'true'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends curl unzip xz-utils
           version=$(sed -n 's/^ARG CMDLINE_TOOLS=//p' Dockerfile)
           sha1=$(sed -n 's/^ARG CMDLINE_TOOLS_SHA1=//p' Dockerfile)
           curl -fsSLo "$RUNNER_TEMP/tools.zip" \
             "https://dl.google.com/android/repository/commandlinetools-linux-${version}_latest.zip"
           echo "$sha1  $RUNNER_TEMP/tools.zip" | sha1sum -c -
-          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
           unzip -q "$RUNNER_TEMP/tools.zip" -d "$RUNNER_TEMP"
-          mv "$RUNNER_TEMP/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p ~/android-sdk/cmdline-tools
+          mv "$RUNNER_TEMP/cmdline-tools" ~/android-sdk/cmdline-tools/latest
+          (yes || true) | ~/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null
 
-      - name: Set up Flutter
-        run: |
           version=$(sed -n 's/^ARG FLUTTER=//p' Dockerfile)
           sha256=$(sed -n 's/^ARG FLUTTER_SHA256=//p' Dockerfile)
           curl -fsSLo "$RUNNER_TEMP/flutter.tar.xz" \
             "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${version}-stable.tar.xz"
           echo "$sha256  $RUNNER_TEMP/flutter.tar.xz" | sha256sum -c -
-          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          tar -xJf "$RUNNER_TEMP/flutter.tar.xz" -C ~
+
+      - name: Set up the SDK paths
+        run: |
+          echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
 
       - name: Install
         run: |
@@ -145,16 +162,21 @@ jobs:
         timeout-minutes: 15
         env:
           MALLOC_ARENA_MAX: 2
+          GRADLE_CACHE_HIT: ${{ steps.java.outputs.cache-hit }}
         run: |
           mkdir -p ~/.gradle
           {
             echo "org.gradle.jvmargs=-Xmx1G -XX:MaxMetaspaceSize=512M -XX:ReservedCodeCacheSize=128M -XX:+UseSerialGC"
             echo "org.gradle.workers.max=2"
+            echo "org.gradle.caching=true"
             echo "kotlin.compiler.execution.strategy=in-process"
           } >> ~/.gradle/gradle.properties
           flutter build apk --release --target-platform android-arm64 --config-only
           cd android
-          ./gradlew --quiet help
-          ./gradlew --stop
+          # Without the cache, Gradle's own setup leaves it too big for the Dart compiler: restart it.
+          if [ "$GRADLE_CACHE_HIT" != true ]; then
+            ./gradlew --quiet help
+            ./gradlew --stop
+          fi
           ./gradlew -Ptarget-platform=android-arm64 :app:compileFlutterBuildRelease
           ./gradlew -Ptarget-platform=android-arm64 :app:assembleRelease
