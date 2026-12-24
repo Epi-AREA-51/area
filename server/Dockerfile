@@ -1,4 +1,4 @@
-FROM docker.io/library/node:26.14.0-slim AS build
+FROM docker.io/library/node:26.15.1-slim AS build
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN npm install --global corepack@0.37.0 && corepack enable
 WORKDIR /repo
@@ -12,7 +12,7 @@ COPY server server
 RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
     pnpm --filter "server..." build && pnpm --filter server deploy --prod /out
 
-FROM docker.io/library/node:26.14.0-slim
+FROM docker.io/library/node:26.15.1-slim
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out/package.json ./

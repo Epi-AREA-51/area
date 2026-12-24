@@ -1,4 +1,4 @@
-FROM docker.io/library/node:26.14.0-slim AS build
+FROM docker.io/library/node:26.15.1-slim AS build
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN npm install --global corepack@0.37.0 && corepack enable
 WORKDIR /repo
