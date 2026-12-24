@@ -193,8 +193,8 @@ What exists at 10:06 (execution):
 | Data | PR #1 | PR #2 |
 | --- | --- | --- |
 | TriggerEvent (`event_id` + `workflow_id`) | yes | yes |
-| Run | yes, `success` | depends on the open decision on the "no" branch |
-| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_id`), Gmail (publishes `message_id`) | depends on the same decision |
+| Run | yes, `success` | yes, `success`: the condition answered no and its "no" branch is empty |
+| NodeRuns | trigger (publishes `title`, `url`, `author`, `base`, `number`), condition (true), Discord (publishes `message_id`), Gmail (publishes `message_id`) | trigger, condition (false) |
 
 Nothing created at 10:06 existed at "Save" time: the PR titles and the Discord message URL live in
 TriggerEvent and NodeRun, never in Node.
@@ -224,6 +224,7 @@ TriggerEvent and NodeRun, never in Node.
 | At most one Run per TriggerEvent (0 or 1) | Follows from the key: one TriggerEvent per workflow | - |
 | Workflows are looked up before the event is recorded | The key needs `workflow_id` | Recording the event first |
 | Runs are independent | One failing service must not block or fail another workflow | Sharing a Run between workflows |
+| A "no" answer of a condition still creates a Run, `success`, with the NodeRuns of the trigger and the condition (#57) | The history shows that the event was seen and why nothing was sent | No Run when the chosen branch is empty, which looks like a missed event |
 | A finished Run never changes; the Engine writes, Observability reads | Reliable history (SYS-OBS) | - |
 | The Run is saved at creation and after each node; a running Run only adds NodeRuns | A stop in the middle leaves a trace of how far the execution went | Saving only at the end (nothing left after a crash) |
 | Tokens are owned by Auth and lent through `CredentialStore` | Admin must never see tokens; the Engine only needs them while running a node | Engine storing tokens |
@@ -242,7 +243,6 @@ The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.
 | --- | --- |
 | Which data structure holds the two successors of the condition? The shape is fixed by #20 (two successors, no nesting, no merge); only the representation is open. | Links, RunWorkflow, OpenAPI contract |
 | Is the draft stored on the server or only in the client? | Workflow lifecycle, validation status (#21) |
-| Does a "no" answer of a condition create a Run? | Run, history (SYS-OBS) |
 | Does a running execution follow the old or the new version of an edited workflow? Should a Run keep a copy of the definition? | Workflow, Run |
 | What makes a workflow unique, and what identifies a Run? | Workflow, Run |
 | Does the worker poll GitHub once when several workflows watch the same repository? | Hooks, API rate limits |
