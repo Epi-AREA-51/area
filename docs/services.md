@@ -139,14 +139,21 @@ The URL is a secret: anyone who has it can post in the channel. The server store
    `Polling the triggers of the enabled workflows every 60 s`; `http://localhost:8080/health`
    answers.
 2. Open `http://localhost:8081`, create an account.
-3. **Services**: connect GitHub, and Discord or Gmail.
-4. **Workflows > New**: trigger "Pull request opened" with `owner/repository` (a repository of your
-   own), then a "Send a message" (Discord) or "Send an email" (Gmail) step. The `{}` button next to a
-   field inserts a value of the trigger, such as `{{trigger.title}}` or `{{trigger.url}}`. **Save**.
+3. **Services**: connect GitHub, Discord and Gmail.
+4. **Workflows > New**, the MVP workflow (#57): a trigger, a condition and two reactions.
+   - Trigger "Pull request opened", with `owner/repository` (a repository of your own).
+   - A "Condition" step: Value `{{trigger.base}}`, Operator "equals", Compare with `main`.
+   - In its "If yes" branch, a "Send a message" step (Discord), then a "Send an email" step (Gmail)
+     with your address as Recipient.
+
+   The `{}` button next to a field inserts a value of the trigger, such as `{{trigger.title}}` or
+   `{{trigger.url}}`. **Save**. A shorter workflow works too: the trigger and one of the two steps,
+   with only GitHub and that service connected.
 5. **Turn the workflow on** with its switch in the list. A saved workflow starts off.
-6. Open a pull request on that repository **after** turning the workflow on: earlier ones are
-   ignored. The server checks every 60 s (`TRIGGER_POLL_SECONDS`), so the message arrives within
-   about a minute.
+6. Open a pull request towards `main` on that repository **after** turning the workflow on:
+   earlier ones are ignored. The server checks every 60 s (`TRIGGER_POLL_SECONDS`), so the Discord
+   message, then the email, arrive within about a minute. A pull request towards another branch
+   sends nothing: the condition answers no, and its "Otherwise" branch is empty.
 
 To follow what the server does: `docker compose logs -f api` (or `podman compose logs -f api`).
 Runs are not shown in the web client yet.

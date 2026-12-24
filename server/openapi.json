@@ -323,6 +323,7 @@
     },
     "/workflows": {
       "post": {
+        "description": "A workflow saved with enabled: true follows the rule of PATCH /workflows/{id}. A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, with one SERVICE_NOT_CONNECTED issue per service to connect. Its path is the first node that uses the service, and its message names the service.",
         "operationId": "WorkflowsController_create",
         "parameters": [],
         "requestBody": {
@@ -516,6 +517,7 @@
         ]
       },
       "patch": {
+        "description": "A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, with one SERVICE_NOT_CONNECTED issue per service to connect. Its path is the first node that uses the service, and its message names the service. Turning a workflow off is always accepted.",
         "operationId": "WorkflowsController_setEnabled",
         "parameters": [
           {

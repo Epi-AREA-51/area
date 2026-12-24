@@ -21,6 +21,7 @@ const PER_PAGE = 100;
 // owner/name: GitHub's own rules for both parts, and never "." or ".." as a name.
 const REPOSITORY = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.\.?$)[A-Za-z0-9._-]{1,100}$/;
 const PUBLISHED = ["title", "url", "author", "base", "number"] as const;
+const DELETED_AUTHOR = "ghost";
 
 export const githubPlugin = definePlugin({
     service: "github",
@@ -97,11 +98,13 @@ function toPull(item: unknown): Pull {
         typeof item.title !== "string" ||
         typeof item.html_url !== "string" ||
         typeof item.created_at !== "string" ||
-        !isObject(item.user) ||
-        typeof item.user.login !== "string" ||
         !isObject(item.base) ||
         typeof item.base.ref !== "string"
     ) {
+        throw new Error("github.pr_opened: GitHub answered a pull request in an unexpected form");
+    }
+    const author = authorOf(item.user);
+    if (author === undefined) {
         throw new Error("github.pr_opened: GitHub answered a pull request in an unexpected form");
     }
     const createdAt = new Date(item.created_at);
@@ -113,10 +116,17 @@ function toPull(item: unknown): Pull {
         number: item.number,
         title: item.title,
         url: item.html_url,
-        author: item.user.login,
+        author,
         base: item.base.ref,
         createdAt,
     };
+}
+
+function authorOf(user: unknown): string | undefined {
+    if (user === null) {
+        return DELETED_AUTHOR;
+    }
+    return isObject(user) && typeof user.login === "string" ? user.login : undefined;
 }
 
 function toEvent(pull: Pull): PolledEvent {
