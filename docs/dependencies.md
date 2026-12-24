@@ -106,7 +106,7 @@ Runs on the mirror ([docs/ci.md](ci.md)). Action versions are pinned to the rele
 | --- | --- | --- | --- |
 | GitHub runner `ubuntu-24.04` | 24.04 | Fixed image rather than `ubuntu-latest`, so an image change is a commit | n/a |
 | `actions/checkout` | v7.0.1 | Checks out the commit under test | MIT |
-| `actions/setup-node` | v7.2.0 | Node.js, same major version as the images | MIT |
+| `actions/setup-node` | v7.2.0 | Node.js, same version as the images | MIT |
 | `actions/cache` | v6.1.0 | Keeps the pnpm store between runs | MIT |
 | `actions/setup-java` | v6.3.0 | JDK for Gradle, same version as the mobile image, and the Gradle cache | MIT |
 | PostgreSQL service (`postgres`) | 19.0 | Real database for the server's adapter tests (`TEST_DATABASE_URL`), same version as `compose.yaml` | PostgreSQL |
