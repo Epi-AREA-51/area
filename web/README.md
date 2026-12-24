@@ -19,13 +19,38 @@ With `pnpm --filter web dev`, start the server with `AUTH_PUBLIC_URL=http://loca
 
 ## Checks
 
-| Command                       | What                                                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `pnpm --filter web lint`      | oxlint, with type-aware and jsx-a11y accessibility rules                                                            |
-| `pnpm --filter web typecheck` | TypeScript, translation keys included                                                                               |
-| `pnpm --filter web test`      | Unit tests (Vitest, Testing Library)                                                                                |
-| `pnpm --filter web test:e2e`  | Browser tests and axe accessibility checks (Playwright). Once: `pnpm --filter web exec playwright install chromium` |
-| `pnpm --filter web format`    | Prettier                                                                                                            |
+| Command                       | What                                                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm --filter web lint`      | oxlint, with type-aware and jsx-a11y accessibility rules                                                                           |
+| `pnpm --filter web typecheck` | TypeScript, translation keys included                                                                                              |
+| `pnpm --filter web test`      | Unit tests (Vitest, Testing Library)                                                                                               |
+| `pnpm --filter web test:e2e`  | Browser tests and axe accessibility checks (Playwright). Once: `pnpm --filter web exec playwright install chromium firefox webkit` |
+| `pnpm --filter web format`    | Prettier                                                                                                                           |
+
+## Browsers
+
+| Browser                          | Oldest version | Tested with (`test:e2e`) |
+| -------------------------------- | -------------- | ------------------------ |
+| Chrome, Edge, other Chromium     | 111            | Playwright's Chromium    |
+| Firefox                          | 128            | Playwright's Firefox     |
+| Safari on macOS, any iOS browser | 16.4           | Playwright's WebKit      |
+
+- The oldest versions are those of [Tailwind CSS 4](https://tailwindcss.com/docs/compatibility).
+  `build.target` in `vite.config.ts` compiles the syntax for them. The tests only run on the version
+  of each engine that Playwright ships, not on the oldest ones.
+- Every test runs on the three engines. For one only: `pnpm --filter web test:e2e --project=firefox`.
+- A newer CSS feature is allowed if the page stays usable without it, such as the scroll animation
+  under `@supports (animation-timeline: view())`.
+- Playwright's WebKit is built for Ubuntu and Debian. On another Linux, run it in Playwright's
+  container (same version as `@playwright/test`), against a build served on the host:
+
+  ```bash
+  pnpm --filter web build && pnpm --filter web preview --port 4173   # in another terminal
+  podman run --rm --network host --ipc host --userns keep-id --security-opt label=disable \
+    -e HOME=/tmp -e PLAYWRIGHT_BASE_URL=http://localhost:4173 -v "$PWD:$PWD" -w "$PWD/web" \
+    mcr.microsoft.com/playwright:v1.66.0-noble \
+    node node_modules/@playwright/test/cli.js test --project=webkit
+  ```
 
 ## Layout
 
@@ -77,13 +102,8 @@ Why this form:
 It follows the API contract (`server/openapi.json`): the edited workflow has the shape of
 `NewWorkflow`, "Save" sends it to `POST /workflows`, `/workflows/<id>/builder` loads it with
 `GET /workflows/{id}`, and the issues of a rejected save (400) are shown on the step their `path`
-points to. Still missing on the server side:
-
-- **The catalogue of steps** (#18, #41): the server loads its step types from the plugins in
-  `plugins/`, but does not publish them. `lib/catalog.ts` keeps the steps of the former demo
-  catalogue; only `logic.condition` has a plugin yet, so the server refuses the GitHub, Gmail and
-  Discord steps (`UNKNOWN_NODE_TYPE`) until theirs land. Every parameter a type declares is required.
-- **Changing a saved workflow**: the contract has no `PUT`, so a saved workflow opens read only.
+points to. The steps come from `GET /about.json` (#41), read by `lib/catalog.ts`. Still missing on
+the server side: the contract has no `PUT`, so a saved workflow opens read only.
 
 | File                             | Role                                                                        |
 | -------------------------------- | --------------------------------------------------------------------------- |
