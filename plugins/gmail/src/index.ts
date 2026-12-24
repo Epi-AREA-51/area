@@ -21,6 +21,7 @@ export const gmailPlugin = definePlugin({
                 fr: "Envoie un e-mail depuis le compte Gmail de l'utilisateur",
                 en: "Sends an email from the user's Gmail account",
             },
+            validate: (params) => ["to", "subject"].filter((name) => LINE_BREAK.test(params[name] ?? "")),
             async execute(ctx, params) {
                 const token = credentialOf(ctx);
                 const to = required(params, "to");

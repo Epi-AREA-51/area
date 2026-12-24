@@ -9,7 +9,7 @@ package, so it cannot import the server. The SDK has no runtime dependency.
 | Export | Role |
 | --- | --- |
 | `definePlugin({ service, nodeTypes })` | Builds a plugin and stamps it with `SDK_VERSION` |
-| `NodeTypeDefinition` | One node type: `key`, `kind`, `params`, `secretParams`, `publishes`, `description { fr, en }`, `credential`, `poll(ctx, params, since)` for a trigger, `execute(ctx, params)` |
+| `NodeTypeDefinition` | One node type: `key`, `kind`, `params`, `secretParams`, `publishes`, `description { fr, en }`, `credential`, `validate(params)`, `poll(ctx, params, since)` for a trigger, `execute(ctx, params)` |
 | `PluginContext` | What `poll` receives: `http` (the server's `fetch`), `logger`, and `credential` when the node type asks for it |
 | `ExecutionContext` | What `execute` receives: the same, plus the run's `event` |
 | `PolledEvent` | What `poll` returns, one per occurrence: `eventId` (the service's own id) and `data` |
@@ -23,6 +23,10 @@ package, so it cannot import the server. The SDK has no runtime dependency.
   published: saved workflows refer to it.
 - `params` lists every parameter the node reads. A workflow is saved only if each node gives exactly
   these parameters (`MISSING_PARAM`, `UNKNOWN_PARAM`).
+- `validate(params)`, optional, returns the names of the parameters whose value is invalid, without
+  calling a service. The server runs it on save and answers `INVALID_PARAM` for each. It only gets the
+  values already known: one holding a `{{ node.key }}` is left out, so `execute` must still check it. A
+  blank value is refused for every parameter (`MISSING_PARAM`), with no code in the plugin.
 - `secretParams`, each one also in `params`, are shown as `***` in every answer of the server.
 - `publishes` lists every key of `outputs`; later nodes reference them as `{{ node.key }}`.
 - `kind: "trigger"` needs `poll(ctx, params, since)`; a condition or an action has none. `poll`

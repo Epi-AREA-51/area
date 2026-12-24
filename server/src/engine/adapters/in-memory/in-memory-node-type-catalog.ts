@@ -29,6 +29,10 @@ export class InMemoryNodeTypeCatalog implements NodeTypeCatalog {
     return pick(this.params, types);
   }
 
+  async invalidParamsOf(): Promise<readonly string[]> {
+    return [];
+  }
+
   async describeAll(): Promise<readonly NodeTypeInfo[]> {
     return [...this.declared.keys()].toSorted().map((key) => ({
       key,

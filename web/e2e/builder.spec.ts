@@ -153,6 +153,24 @@ test("shows an issue of the server on the parameter it names", async ({ page }) 
   await expect(page.getByRole("textbox", { name: /^Message/ })).toHaveAccessibleDescription(text);
 });
 
+test("shows an invalid value refused by the server on its parameter", async ({ page }) => {
+  await mockServer(page, {
+    status: 400,
+    body: {
+      statusCode: 400,
+      error: "Bad Request",
+      message: "Validation failed",
+      issues: [{ path: "nodes[0].params.repository", code: "INVALID_PARAM", message: "refused" }],
+    },
+  });
+  await page.goto("/fr/workflows/example/builder");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+
+  const text = /la valeur du paramètre « Dépôt \(propriétaire\/nom\) » n'est pas valide\./;
+  await page.getByRole("button", { name: text }).click();
+  await expect(page.getByRole("textbox", { name: /^Dépôt/ })).toHaveAccessibleDescription(text);
+});
+
 test("says when the available steps cannot be loaded, and tries again", async ({ page }) => {
   let fail = true;
   await page.route("**/api/about.json", async (route) => {

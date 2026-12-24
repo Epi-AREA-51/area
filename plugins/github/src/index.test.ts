@@ -133,6 +133,17 @@ describe("GitHub plugin", () => {
         }
     });
 
+    test("validates that the repository is written owner/name", () => {
+        const { validate } = prOpened();
+
+        for (const repository of ["area/app", " area/app "]) {
+            assert.deepEqual(validate?.({ repository }), [], repository);
+        }
+        for (const repository of ["not a repo", "area", "area/..", "https://github.com/area/app"]) {
+            assert.deepEqual(validate?.({ repository }), ["repository"], repository);
+        }
+    });
+
     test("fails without calling GitHub when the owner has not connected it", async () => {
         const { http, calls } = fakeGitHub();
 

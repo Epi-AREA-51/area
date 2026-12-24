@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { SaveWorkflow } from "./save-workflow.ts";
 import { InMemoryWorkflowRepository } from "../adapters/in-memory/in-memory-workflow-repository.ts";
 import { InMemoryNodeTypeCatalog } from "../adapters/in-memory/in-memory-node-type-catalog.ts";
+import { NodeTypeRegistry } from "../adapters/registry/node-type-registry.ts";
 import type { Node } from "../domain/types.ts";
+import { plugins } from "../../plugins.ts";
 
 function node(name: string): Node {
   return { name, type: "test.noop", params: {} };
@@ -87,5 +89,62 @@ describe("SaveWorkflow", () => {
       errors: [{ code: "UNKNOWN_NODE_TYPE", node: "trigger" }],
     });
     assert.deepEqual(repository.all(), []);
+  });
+});
+
+describe("SaveWorkflow: parameter values", () => {
+  async function errorsOf(params: { repository?: string; operator?: string; subject?: string }) {
+    const repository = new InMemoryWorkflowRepository();
+    const registry = new NodeTypeRegistry(plugins(), () => ({
+      http: () => Promise.reject(new Error("saving never calls a service")),
+      logger: { info() {}, warn() {}, error() {} },
+    }));
+    const result = await new SaveWorkflow(repository, registry).execute({
+      ownerId: "ada",
+      name: "values",
+      nodes: [
+        { name: "trigger", type: "github.pr_opened", params: { repository: params.repository ?? "area/app" } },
+        {
+          name: "check",
+          type: "logic.condition",
+          params: { value: "{{ trigger.base }}", operator: params.operator ?? "equals", compare: "main" },
+        },
+        {
+          name: "mail",
+          type: "gmail.send_email",
+          params: { to: "ada@example.com", subject: params.subject ?? "New PR", body: "{{ trigger.url }}" },
+        },
+      ],
+      links: [
+        { from: "trigger", to: "check" },
+        { from: "check", to: "mail", branch: "true" },
+      ],
+    });
+    assert.equal(repository.all().length, result.ok ? 1 : 0);
+    return result.ok ? [] : result.errors;
+  }
+
+  test("saves valid values", async () => {
+    assert.deepEqual(await errorsOf({}), []);
+  });
+
+  test("refuses each invalid value, naming the node and the parameter", async () => {
+    assert.deepEqual(await errorsOf({ repository: "not a repo", operator: "bogus", subject: "a\nb" }), [
+      { code: "INVALID_PARAM", node: "trigger", param: "repository" },
+      { code: "INVALID_PARAM", node: "check", param: "operator" },
+      { code: "INVALID_PARAM", node: "mail", param: "subject" },
+    ]);
+  });
+
+  test("refuses a blank value once, as a missing one", async () => {
+    for (const blank of ["", "  "]) {
+      assert.deepEqual(await errorsOf({ repository: blank }), [
+        { code: "MISSING_PARAM", node: "trigger", param: "repository" },
+      ]);
+    }
+  });
+
+  test("accepts a reference, whose value is only known at runtime", async () => {
+    assert.deepEqual(await errorsOf({ operator: "{{ trigger.base }}", subject: "PR\n{{ trigger.title }}" }), []);
   });
 });

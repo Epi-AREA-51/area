@@ -20,6 +20,13 @@ export function parseReference(inside: string): Reference | undefined {
   return parts ? { node: parts[1], key: parts[2] } : undefined;
 }
 
+/** The parameters whose value is already known on save: neither blank nor holding {{ }}. */
+export function knownValues(params: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value.trim() !== "" && value.search(BRACES) === -1),
+  );
+}
+
 export function findReferences(text: string): FoundReferences {
   const references: Reference[] = [];
   const invalid: string[] = [];

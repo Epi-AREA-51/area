@@ -24,6 +24,7 @@ export const githubPlugin = definePlugin({
                 fr: "Une pull request est ouverte sur un dépôt GitHub",
                 en: "A pull request is opened on a GitHub repository",
             },
+            validate: (params) => (isRepository(params["repository"]) ? [] : ["repository"]),
             async poll(ctx, params, since) {
                 const token = credentialOf(ctx);
                 const repository = repositoryOf(params);
@@ -144,9 +145,13 @@ function credentialOf(ctx: PluginContext): string {
     return ctx.credential;
 }
 
+function isRepository(value = ""): boolean {
+    return REPOSITORY.test(value.trim());
+}
+
 function repositoryOf(params: Params): string {
     const repository = params["repository"]?.trim() ?? "";
-    if (!REPOSITORY.test(repository)) {
+    if (!isRepository(repository)) {
         throw new Error("github.pr_opened: the repository parameter must be written owner/name");
     }
     return repository;

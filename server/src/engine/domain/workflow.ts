@@ -76,7 +76,7 @@ export class Workflow implements WorkflowProps {
       if (params === undefined) {
         continue;
       }
-      for (const param of params.filter((name) => !Object.hasOwn(node.params, name))) {
+      for (const param of params.filter((name) => (node.params[name] ?? "").trim() === "")) {
         errors.push({ code: "MISSING_PARAM", node: node.name, param });
       }
       for (const param of Object.keys(node.params).filter((name) => !params.includes(name))) {

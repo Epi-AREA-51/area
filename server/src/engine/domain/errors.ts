@@ -11,6 +11,7 @@ export type ValidationErrorCode =
   | "UNKNOWN_NODE_TYPE"
   | "MISSING_PARAM"
   | "UNKNOWN_PARAM"
+  | "INVALID_PARAM"
   | "MISSING_TRIGGER"
   | "MULTIPLE_TRIGGERS"
   | "NOT_LINEAR"

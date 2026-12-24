@@ -101,7 +101,7 @@ Other outbound ports (not repositories):
 
 | Port | Implemented by | Used when |
 | --- | --- | --- |
-| `NodeTypeCatalog` | `NodeTypeRegistry`, filled at startup with the plugins of `plugins/` | On save: kinds, parameters and published keys of each type (#20, #21, #24) |
+| `NodeTypeCatalog` | `NodeTypeRegistry`, filled at startup with the plugins of `plugins/` | On save: kinds, parameters and published keys of each type (#20, #21, #24), invalid values (#201) |
 | `NodeExecutor` | The same `NodeTypeRegistry` | Only while a node runs (step 6) |
 | `CredentialStore` | An adapter that calls Auth | Only while a node that needs a token runs (step 6) |
 
@@ -115,6 +115,7 @@ Other outbound ports (not repositories):
 - **Lifecycle:** draft in the builder → saved (validated on "Save") → editable. Active / paused states (`EnableWorkflow`) are still open.
 - **Invariants:** two nodes of the same workflow never share a name; no link points to a node that does not exist.
 - **Structure rules (subject p.5, #20):** exactly one trigger; a linear chain; at most one condition, never nested; the condition has one or two successors, on different branches (`"true"`, `"false"`), and a branch left out means "do nothing"; the two branches never merge. The kind of each node (trigger, condition, action) comes from its NodeType. A workflow with no condition, or with a single reaction, stays valid. The Workflow root checks these rules with the others before saving.
+- **Parameter values (#201):** on save, a blank value is refused, and each NodeType checks its own values (`validate`): a repository, an operator. A value holding a `{{ reference }}` is only known, and checked, at runtime.
 - **Relations:** contains N Nodes and N Links; saved by `WorkflowRepository` as a whole.
 
 ### Node

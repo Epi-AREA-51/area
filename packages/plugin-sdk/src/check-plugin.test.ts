@@ -98,9 +98,23 @@ describe("checkPlugin: credential", () => {
     });
 });
 
+describe("checkPlugin: validate", () => {
+    test("accepts a validate function, or none", () => {
+        assert.deepEqual(problemsOf(action({ validate: () => [] })), []);
+        assert.deepEqual(problemsOf(action()), []);
+    });
+
+    test("refuses a validate that is not a function", () => {
+        const problems = problemsOf(action({ validate: "email" as unknown as () => string[] }));
+
+        assert.equal(problems.length, 1);
+        assert.match(problems[0] ?? "", /"demo\.send".*validate must be a function/);
+    });
+});
+
 describe("SDK version", () => {
-    test("is 1.1.0: credential and poll are new optional fields", () => {
-        assert.equal(SDK_VERSION, "1.1.0");
+    test("is 1.2.0: validate is a new optional field", () => {
+        assert.equal(SDK_VERSION, "1.2.0");
     });
 
     test("a plugin built with SDK 1.0.0 is still accepted: same major version", () => {
