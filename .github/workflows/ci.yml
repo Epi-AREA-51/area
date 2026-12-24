@@ -82,7 +82,7 @@ jobs:
   mobile:
     name: ci/mobile
     runs-on: self-hosted
-    timeout-minutes: 30
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: mobile
@@ -138,15 +138,23 @@ jobs:
       - name: Test
         run: flutter test
 
-      # gradle.properties allows Gradle 8 GB of heap, more than the runner survives.
-      - name: Limit Gradle's memory
+      # The runner has 3 GB of memory and freezes when a job fills it, so Gradle gets less than in
+      # gradle.properties, and the Dart compiler (1.2 GB) runs before Gradle grows, not alongside it.
+      # Both Gradle calls need the same -P options, or the second one compiles the Dart code again.
+      - name: Build
+        timeout-minutes: 15
+        env:
+          MALLOC_ARENA_MAX: 2
         run: |
           mkdir -p ~/.gradle
-          echo "org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G" >> ~/.gradle/gradle.properties
-
-      - name: Build
-        run: |
-          nproc; free -m; df -h / "$RUNNER_TEMP"; cat /sys/fs/cgroup/memory.max || true
-          (while sleep 10; do echo "MEM $(cat /sys/fs/cgroup/memory.current) $(free -m | awk '/Mem/{print $3}') DISK $(df -m "$RUNNER_TEMP" | awk 'NR==2{print $3,$4}')"; done) &
-          flutter build apk --release --target-platform android-arm64
-          kill %1
+          {
+            echo "org.gradle.jvmargs=-Xmx1G -XX:MaxMetaspaceSize=512M -XX:ReservedCodeCacheSize=128M -XX:+UseSerialGC"
+            echo "org.gradle.workers.max=2"
+            echo "kotlin.compiler.execution.strategy=in-process"
+          } >> ~/.gradle/gradle.properties
+          flutter build apk --release --target-platform android-arm64 --config-only
+          cd android
+          ./gradlew --quiet help
+          ./gradlew --stop
+          ./gradlew -Ptarget-platform=android-arm64 :app:compileFlutterBuildRelease
+          ./gradlew -Ptarget-platform=android-arm64 :app:assembleRelease

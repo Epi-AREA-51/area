@@ -21,6 +21,10 @@ The checks show on every pull request whose head is the tested commit. **Details
 a new Ubuntu 24.04 machine with Docker and `sudo`, but few tools: unlike GitHub's own runners, it has
 no Android SDK, so the mobile job installs it. A tool a job needs must be installed by the workflow.
 
+Each runner has **3 GB of memory**, and freezes instead of failing when a job fills it. The release APK
+does not fit with the default settings, so the mobile job limits Gradle's memory and compiles the
+Dart code before Gradle packages the app, instead of both at once.
+
 The workflow uses no secret.
 
 ## Maintenance
@@ -30,7 +34,7 @@ The workflow uses no secret.
 | A job failed for a reason outside the code | Re-run it from **Details**, or `gh run rerun <id> --failed` |
 | No check appears on a push | Check that the workflow is enabled: `gh workflow list --all`, then `gh workflow enable CI` |
 | A branch shows skipped checks | It started before the CI moved here: merge `dev` into it |
-| "The self-hosted runner lost communication with the server" | The job probably ran out of memory or disk. Re-run it once; if it fails again, make the job lighter |
+| "The self-hosted runner lost communication with the server" | The job probably filled the runner's memory. Do not keep re-running it: reproduce it locally with `podman run --memory=2650m` and make the job lighter |
 | Flutter, the Android tools or Node change version | Change it in the Dockerfile: CI reads Flutter and the Android tools from `mobile/Dockerfile`, Node's version is in `ci.yml` |
 
 ## Limits
