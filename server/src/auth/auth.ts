@@ -7,7 +7,15 @@ import type { AuthConfig } from "./auth-config.ts";
 import type { BetterAuthInstance } from "./create-better-auth.ts";
 import type { SecretBox } from "./secret-box.ts";
 import type { ServiceSecretStore } from "./service-secret-store.ts";
-import { isDiscordWebhook, SERVICE_IDS, SERVICES, type ServiceId } from "./services.ts";
+import {
+  grants,
+  isDiscordWebhook,
+  type OAuthAccount,
+  SERVICE_IDS,
+  SERVICES,
+  scopesWithout,
+  type ServiceId,
+} from "./services.ts";
 
 export type Connection = {
   readonly service: ServiceId;
@@ -28,7 +36,7 @@ export class ConnectionError extends Error {
   }
 }
 
-type Account = { readonly id: string; readonly providerId: string; readonly createdAt: Date };
+type Account = OAuthAccount & { readonly id: string; readonly createdAt: Date };
 
 export class Auth {
   readonly #betterAuth: BetterAuthInstance;
@@ -63,7 +71,7 @@ export class Auth {
         const connectedAt = secrets.get(service);
         return { service, method: "webhook", available: true, connected: connectedAt !== undefined, ...(connectedAt && { connectedAt }) };
       }
-      const account = latest(accounts.filter((candidate) => candidate.providerId === definition.provider));
+      const account = latest(accounts.filter((candidate) => grants(candidate, definition)));
       return {
         service,
         method: "oauth",
@@ -129,9 +137,15 @@ export class Auth {
       return this.#secrets.delete(userId, service);
     }
     const context = await this.#betterAuth.$context;
-    const accounts = (await this.#accounts(userId)).filter((account) => account.providerId === definition.provider);
+    const accounts = (await this.#accounts(userId)).filter((account) => grants(account, definition));
     for (const account of accounts) {
-      await context.internalAdapter.deleteAccount(account.id);
+      const scope = scopesWithout(account, definition);
+      if (scope === undefined) {
+        await context.internalAdapter.deleteAccount(account.id);
+      } else {
+        // Another service still uses this account: Gmail and Google Calendar can share one.
+        await context.internalAdapter.updateAccount(account.id, { scope });
+      }
     }
     return accounts.length > 0;
   }
@@ -146,7 +160,7 @@ export class Auth {
       const sealed = await this.#secrets.get(userId, service);
       return sealed === undefined ? undefined : this.#box.open(sealed);
     }
-    const account = latest((await this.#accounts(userId)).filter((candidate) => candidate.providerId === definition.provider));
+    const account = latest((await this.#accounts(userId)).filter((candidate) => grants(candidate, definition)));
     if (!account) {
       return undefined;
     }

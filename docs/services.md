@@ -1,12 +1,13 @@
 # Connecting the services
 
-How to set up GitHub, Gmail and Discord on a local installation, then run a first workflow from
+How to set up GitHub, Gmail, Google Calendar and Discord on a local installation, then run a first workflow from
 the web client. Settings: [README](../README.md#run). Catalogue of steps: [catalogue.md](catalogue.md).
 
 | Service | Connection | Set up once per installation | Each user, on the Services page |
 | --- | --- | --- | --- |
 | GitHub | OAuth | A GitHub OAuth app, [below](#github) | "Connect", then authorize on GitHub |
-| Gmail | OAuth | A Google Cloud OAuth client, [below](#gmail-google-cloud) | "Connect", then authorize on Google |
+| Gmail | OAuth | A Google Cloud OAuth client, [below](#gmail-and-google-calendar-google-cloud) | "Connect", then authorize on Google |
+| Google Calendar | OAuth | The same Google Cloud OAuth client as Gmail | "Connect", then authorize on Google |
 | Discord | Channel webhook | Nothing | Paste a channel webhook URL, [below](#discord) |
 
 The OAuth clients belong to the installation, not to a user: one person creates them and puts their
@@ -73,7 +74,7 @@ The connection asks for the `repo` scope, to read the pull requests of private r
 apps until an owner approves them. The poll then fails with a 403 or 404 in the logs. Test with a
 repository of your own account.
 
-## Gmail (Google Cloud)
+## Gmail and Google Calendar (Google Cloud)
 
 On [console.cloud.google.com](https://console.cloud.google.com), signed in with a Google account.
 The console exists in several languages: the French labels are in brackets. If a menu has moved,
@@ -82,21 +83,22 @@ type its name in the search bar at the top.
 1. **Project.** Project picker at the top left > **New project** (*Nouveau projet*). Name it
    `AREA dev`, leave the parent resource on "No organization" (*Aucune organisation*), **Create**.
    Check that the new project is selected at the top of the page.
-2. **Gmail API.** Search for "Gmail API", open it, **Enable** (*Activer*).
+2. **APIs.** Search for "Gmail API", open it, **Enable** (*Activer*). Do the same with "Google Calendar
+   API".
 3. **Consent screen.** **APIs & Services > OAuth consent screen** (*API et services > Écran de
    consentement OAuth*), which may open **Google Auth Platform**. **Get started** (*Commencer*):
    - app name `AREA (dev)`, your address as user support email;
    - audience **External** (*Externe*);
    - your address as contact;
    - accept the policy, **Create** (*Créer*).
-4. **Scope.** **Data Access** (*Accès aux données*) > **Add or remove scopes** (*Ajouter ou supprimer
+4. **Scopes.** **Data Access** (*Accès aux données*) > **Add or remove scopes** (*Ajouter ou supprimer
    des champs d'application*). Under "Manually add scopes", paste
-   `https://www.googleapis.com/auth/gmail.send`, **Add to table**, **Update**, then **Save** at the
-   bottom of the page. Google lists it as a sensitive scope: no review is needed while the app is in
-   testing.
+   `https://www.googleapis.com/auth/gmail.send` and
+   `https://www.googleapis.com/auth/calendar.events.owned`, **Add to table**, **Update**, then **Save** at
+   the bottom of the page. No review is needed while the app is in testing.
 5. **Test users.** **Audience**: the publishing status must be **Testing** (*Test*). Under **Test
-   users** (*Utilisateurs test*), add the Gmail address of every person who will connect Gmail. Only
-   they can.
+   users** (*Utilisateurs test*), add the address of every person who will connect Gmail or Google
+   Calendar. Only they can.
 6. **Client.** **Clients** > **Create client** (*Créer un client*):
    - application type **Web application** (*Application Web*);
    - authorized JavaScript origins: none;
@@ -105,9 +107,17 @@ type its name in the search bar at the top.
    client*) into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Copy the secret at once: depending on
    the console version, Google does not show it again.
 
-When a user connects Gmail, Google warns that it has not verified the app: **Continue**. While the
-app is in testing, Google asks for the connection again after **7 days**: connect Gmail again on
+**A client made before Google Calendar was added** only needs steps 2 and 4 for the calendar: its keys
+and redirect URIs stay the same.
+
+When a user connects Gmail or Google Calendar, Google warns that it has not verified the app: **Continue**. While the
+app is in testing, Google asks for the connection again after **7 days**: connect them again on
 the Services page the day before a demo.
+
+The two services are connected and disconnected separately, with the same Google account or with two.
+Google remembers what a user granted: connecting one again with the same account may bring back the
+other one, disconnected earlier. To take the access back for good, the user removes AREA on
+[myaccount.google.com/connections](https://myaccount.google.com/connections).
 
 ## Discord
 
@@ -153,4 +163,5 @@ Runs are not shown in the web client yet.
 | `Connect <service> on the Services page first` | The owner of the workflow has not connected that service | Connect it |
 | `The <service> connection could not be read` | `BETTER_AUTH_SECRET` changed since the connection was made | Connect the service again |
 | Every page fails with 502 or 504 after restarting the `api` | The web container keeps the old address of the `api` | Restart the web container too, or `pnpm stack:down` then `pnpm stack` |
-| Gmail stops after a week | Google expires connections of apps in testing after 7 days | Connect Gmail again |
+| `Google Calendar answered 403` | The Google Calendar API is not enabled in the Google project, or there were too many requests | Enable it ([step 2](#gmail-and-google-calendar-google-cloud)) |
+| Gmail or Google Calendar stops after a week | Google expires connections of apps in testing after 7 days | Connect it again |

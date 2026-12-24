@@ -120,9 +120,31 @@ Both publish `city` (with its country), `date`, `summary_fr`, `summary_en`, `tem
 - **Calls:** the hooks poll every minute, so the plugin keeps each city, and each forecast for 30
   minutes. The city is the first one Open-Meteo finds under that name.
 
+## Google Calendar (M3)
+
+| Service | Component | Kind | Key | Parameters | Published keys |
+| --- | --- | --- | --- | --- | --- |
+| Google Calendar | Event about to start | Action | `google_calendar.event_starting` | `minutes` (1 to 1440) | `title`, `date`, `time`, `location`, `url` |
+| Google Calendar | Add an event | REAction | `google_calendar.create_event` | `title`, `date`, `start_time`, `duration` (minutes, 1 to 1440) | `event_id`, `url` |
+
+- **Use cases:** a Discord message tells the team that the stand-up starts in 10 minutes, with its
+  link; when rain is expected tomorrow, "Take an umbrella" is added to the calendar on
+  `{{ trigger.date }}`.
+- **Access:** OAuth2 with Google, scope `https://www.googleapis.com/auth/calendar.events.owned`: the
+  events of the calendars the user owns, not those shared with them. Both components use the user's
+  main calendar. It has the same OAuth client as Gmail, and the same 7-day limit while the Google
+  project is in testing.
+- **`google_calendar.event_starting`** (trigger, `plugins/google-calendar`): starts the workflow once
+  per event, `minutes` before it. Each occurrence of a repeated event counts, and an event moved to
+  another time is announced again. All-day events are ignored: they have no start time. An event that
+  started less than 5 minutes ago still counts, so a late poll does not miss it. `date` and `time` are on
+  the clocks of the calendar, and `location` may be empty.
+- **`google_calendar.create_event`** (step, `plugins/google-calendar`): `date` is `today`, `tomorrow` or
+  written `2026-12-31`, and `start_time` is written `18:00`, both on the clocks of the calendar. The step
+  makes two calls: the first reads the calendar's time zone, the second adds the event.
+
 ## Still to choose for M3 (#16, #17, #82)
 
-- Google Calendar, decided at the same meeting. It reuses the Google OAuth2 setup of Gmail.
 - A fifth service, to be defined.
 - One more component for each of GitHub, Discord and Gmail, so every service has two.
 - At least 7 more Actions + REActions in total, each with a use case written in this file.
