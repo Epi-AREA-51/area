@@ -245,7 +245,6 @@
     "title": "Workflow editor",
     "description": "Put together the trigger, the condition and the reactions of your workflow.",
     "canvasLabel": "Workflow editing area",
-    "simulated": "Provisional step catalogue: the server does not publish it yet, and only accepts the condition for now.",
     "toolbar": {
       "name": "Workflow name",
       "view": "View",

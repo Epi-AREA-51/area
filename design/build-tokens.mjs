@@ -139,7 +139,7 @@ ${fonts
   .map(
     (f) => `@font-face {
   font-family: "${f.family}";
-  src: url("../../design/fonts/${f.file}") format("truetype");
+  src: url("../../design/fonts/${f.web?.file ?? f.file}") format("truetype");
   font-weight: ${f.weights[0] === f.weights[1] ? f.weights[0] : f.weights.join(" ")};
   font-display: swap;
 }`,

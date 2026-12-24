@@ -65,6 +65,11 @@ test("builds a workflow from scratch and saves it", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Workflow saved.")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/en/workflows/${ID}/builder$`));
+  await expect(
+    page.getByText(
+      "This workflow is saved: the server cannot change it yet, only enable or delete it.",
+    ),
+  ).toBeVisible();
 
   expect(sent).toEqual([
     {

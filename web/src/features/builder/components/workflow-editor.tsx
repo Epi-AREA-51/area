@@ -76,10 +76,12 @@ export function WorkflowEditor({ initial, savedId }: WorkflowEditorProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="flex items-start gap-2 rounded-md border-l-4 border-l-primary bg-accent px-3 py-2 text-sm text-accent-foreground">
-        <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        {savedId ? t("save.readOnly") : t("simulated")}
-      </p>
+      {savedId && (
+        <p className="flex items-start gap-2 rounded-md border-l-4 border-l-primary bg-accent px-3 py-2 text-sm text-accent-foreground">
+          <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t("save.readOnly")}
+        </p>
+      )}
 
       <Tabs defaultValue="canvas" className="gap-4">
         <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3 shadow-xs">

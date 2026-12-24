@@ -245,7 +245,6 @@
     "title": "Éditeur de workflow",
     "description": "Assemblez le déclencheur, la condition et les réactions de votre workflow.",
     "canvasLabel": "Zone d'édition du workflow",
-    "simulated": "Catalogue d'étapes provisoire : le serveur ne le publie pas encore, et n'accepte pour l'instant que la condition.",
     "toolbar": {
       "name": "Nom du workflow",
       "view": "Affichage",

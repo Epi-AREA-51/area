@@ -5,6 +5,10 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    // The oldest supported browsers (README, "Browsers").
+    target: ["chrome111", "edge111", "firefox128", "safari16.4", "ios16.4"],
+  },
   resolve: {
     // Resolves the @/* alias from tsconfig.json.
     tsconfigPaths: true,
