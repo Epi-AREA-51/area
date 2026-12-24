@@ -117,6 +117,26 @@ describe("GitHub plugin", () => {
         ]);
     });
 
+    test("still returns every pull request when one comes from a deleted account, with ghost as its author", async () => {
+        const { http } = fakeGitHub(200, [
+            pull(1003, "2026-12-11T09:00:00Z"),
+            pull(1002, "2026-12-11T08:00:00Z", { user: null }),
+            pull(1001, "2026-12-11T07:00:00Z"),
+        ]);
+
+        const events = await poll(http);
+
+        assert.deepEqual(events.map((event) => event.eventId), ["1003", "1002", "1001"]);
+        assert.deepEqual(events.map((event) => event.data["author"]), ["ada", "ghost", "ada"]);
+    });
+
+    test("still refuses a pull request whose author has an unexpected form", async () => {
+        for (const user of [undefined, "ada", { login: 42 }]) {
+            const { http } = fakeGitHub(200, [pull(1001, "2026-12-11T07:00:00Z", { user })]);
+            assert.match(await failure(poll(http)), /unexpected form/);
+        }
+    });
+
     test("publishes the pull request of the event", async () => {
         const event = { title: "Fix login", url: "https://github.com/area/app/pull/3", author: "ada", base: "main", number: 3 };
         const ctx: ExecutionContext = { ...contextWith(fakeGitHub().http), event };
