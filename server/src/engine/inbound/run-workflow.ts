@@ -11,12 +11,13 @@
 // 4. The first node that fails stops the run.
 import type { Run, NodeRun, TriggerOccurrence } from "../domain/run.ts";
 import { substitute } from "../domain/substitute.ts";
-import type { Branch, Link, Node, NodeKinds, NodeOutput, NodeParams, PublishedValues } from "../domain/types.ts";
+import type { Branch, Link, Node, NodeOutput, NodeParams, NodeTypes, PublishedValues } from "../domain/types.ts";
 import type { Workflow } from "../domain/workflow.ts";
 import type { CredentialStore } from "../outbound/credential-store.ts";
 import type { EventStore } from "../outbound/event-store.ts";
 import type { NodeExecutor, NodeOutcome } from "../outbound/node-executor.ts";
 import type { NodeTypeCatalog } from "../outbound/node-type-catalog.ts";
+import { readCredential } from "./node-credential.ts";
 
 export type RunWorkflowResult =
   | { readonly ran: true; readonly run: Run }
@@ -55,8 +56,8 @@ export class RunWorkflow {
     if (ownerId === undefined) {
       throw new Error(`Workflow ${workflow.id} has no owner`);
     }
-    const kinds = await this.catalog.kindsOf([...new Set(workflow.nodes.map((node) => node.type))]);
-    const trigger = workflow.nodes.find((node) => kinds.get(node.type) === "trigger");
+    const types = await this.catalog.nodeTypesOf(workflow.typeKeys());
+    const trigger = workflow.triggerIn(types);
     if (trigger === undefined) {
       return { ran: false, reason: "UNKNOWN_TRIGGER" };
     }
@@ -91,7 +92,7 @@ export class RunWorkflow {
         startedAt: nodeStartedAt,
         finishedAt,
       });
-      current = next(workflow.links, byName, current, kinds, branch);
+      current = next(workflow.links, byName, current, types, branch);
     }
     return { ran: true, run: this.finish(workflow.id, ownerId, occurrence, "success", nodeRuns, startedAt) };
   }
@@ -112,23 +113,14 @@ export class RunWorkflow {
       params[name] = substituted.text;
     }
 
-    const service = this.executor.credentialOf(node.type);
-    let credential: string | undefined;
-    if (service !== undefined) {
-      // The occurrence is already recorded: a credential that cannot be read (a token that no
-      // longer decrypts, a refresh that fails) must fail this node, not throw out of the run.
-      try {
-        credential = await this.credentials.credentialFor(ownerId, service);
-      } catch {
-        return { ok: false, error: `The ${service} connection could not be read: connect ${service} again on the Services page` };
-      }
-      if (credential === undefined) {
-        return { ok: false, error: `Connect ${service} on the Services page first` };
-      }
+    // The occurrence is already recorded: an unreadable credential fails this node, it must not throw.
+    const connection = await readCredential(this.executor, this.credentials, ownerId, node.type);
+    if (!connection.ok) {
+      return connection;
     }
 
     try {
-      const outcome = await this.executor.execute(node.type, request(params, occurrence, credential));
+      const outcome = await this.executor.execute(node.type, request(params, occurrence, connection.credential));
       return { ok: true, outcome };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : `${node.type} failed` };
@@ -166,12 +158,12 @@ function next(
   links: readonly Link[],
   byName: ReadonlyMap<string, Node>,
   from: Node,
-  kinds: NodeKinds,
+  types: NodeTypes,
   branch: Branch | undefined,
 ): Node | undefined {
   const leaving = links.filter((link) => link.from === from.name);
   const link =
-    kinds.get(from.type) === "condition"
+    types.get(from.type)?.kind === "condition"
       ? leaving.find((candidate) => candidate.branch === branch)
       : leaving[0];
   return link === undefined ? undefined : byName.get(link.to);

@@ -14,6 +14,9 @@ package, so it cannot import the server. The SDK has no runtime dependency.
 | `ExecutionContext` | What `execute` receives: the same, plus the run's `event` |
 | `PolledEvent` | What `poll` returns, one per occurrence: `eventId` (the service's own id) and `data` |
 | `NodeResult` | What `execute` returns: `outputs`, and `branch` (`"true"` or `"false"`) for a condition |
+| `requestJson(node, ctx, url, init, refusal)` | Calls the service through `ctx.http` with a 10 s timeout, and gives its JSON answer or a clear error |
+| `requireCredential(node, ctx)`, `requireParam(node, params, name)` | The value, or an error naming the node type |
+| `isObject(value)` | To read a JSON answer safely |
 | `checkPlugin()`, `checkPlugins()` | The checks the server runs at startup; each problem is one sentence |
 | `SDK_VERSION` | The server refuses a plugin built for another major version |
 
@@ -39,9 +42,10 @@ package, so it cannot import the server. The SDK has no runtime dependency.
   `ctx.credential`, never as a parameter. The service name must be the one the Auth module uses
   (`github`, `gmail`, `discord`).
 - The workflow runner (`RunWorkflow`) passes the credential to `execute`, and calls `execute` of
-  the trigger with each occurrence. Nothing calls `poll` yet: the worker (#27) comes next.
+  the trigger with each occurrence. `PollTriggers` calls `poll` at a regular interval
+  (`TRIGGER_POLL_SECONDS`).
 - `execute` gets the parameters after substitution. To fail, throw an `Error` whose message can be
-  shown to the user and never contains a secret. Calls to other services go through `ctx.http`,
-  with a timeout.
+  shown to the user and never contains a secret. Call other services with
+  `requestJson`, which sets the timeout and hides the cause of a failure.
 
 The procedure to add a plugin is in [HOWTOCONTRIBUTE.md](../../HOWTOCONTRIBUTE.md#add-a-plugin).

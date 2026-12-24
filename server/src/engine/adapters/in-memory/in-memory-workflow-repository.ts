@@ -1,11 +1,8 @@
 // In-memory adapter of the WorkflowRepository port: for the tests, and when DATABASE_URL is not set.
 import type { Workflow } from "../../domain/workflow.ts";
-import type {
-  WorkflowListQuery,
-  WorkflowPage,
-  WorkflowRepository,
-} from "../../outbound/workflow-repository.ts";
-import { decodeCursor, encodeCursor } from "../position-cursor.ts";
+import type { Page, PageRequest } from "../../outbound/page.ts";
+import type { WorkflowRepository } from "../../outbound/workflow-repository.ts";
+import { pageOf, startOf } from "../position-cursor.ts";
 
 type Entry = {
   readonly position: number;
@@ -32,17 +29,12 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     return this.owned(ownerId, id)?.workflow;
   }
 
-  async list(ownerId: string, query: WorkflowListQuery): Promise<WorkflowPage> {
-    const after = query.cursor === undefined ? 0 : decodeCursor(query.cursor);
-    const following = [...this.entries.values()].filter(
+  async list(ownerId: string, request: PageRequest): Promise<Page<Workflow>> {
+    const after = startOf(request);
+    const rows = [...this.entries.values()].filter(
       (entry) => entry.workflow.ownerId === ownerId && entry.position > after,
     );
-    const page = following.slice(0, query.limit);
-    const last = page.at(-1);
-    return {
-      items: page.map((entry) => entry.workflow),
-      nextCursor: following.length > page.length && last ? encodeCursor(last.position) : null,
-    };
+    return pageOf(rows, request, (entry) => entry.workflow);
   }
 
   async setEnabled(ownerId: string, id: string, enabled: boolean): Promise<Workflow | undefined> {

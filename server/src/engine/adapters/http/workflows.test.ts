@@ -8,7 +8,7 @@ import { AppModule } from "../../../app.module.ts";
 import { configureApp } from "../../../configure-app.ts";
 import { ErrorResponse } from "../../../shared/contract/index.ts";
 
-// The server has no trigger plugin yet: the test adds one, since a workflow needs a trigger.
+// A trigger with no parameter nor credential keeps these workflows short.
 vi.mock("../../../plugins.ts", () => ({
   plugins: () => [
     definePlugin({

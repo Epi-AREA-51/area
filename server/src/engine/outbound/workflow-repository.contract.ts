@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { Workflow } from "../domain/workflow.ts";
-import { InvalidCursorError, type WorkflowRepository } from "./workflow-repository.ts";
+import { InvalidCursorError } from "./page.ts";
+import type { WorkflowRepository } from "./workflow-repository.ts";
 
 const ADA = "user-ada";
 const GRACE = "user-grace";

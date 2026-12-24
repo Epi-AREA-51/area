@@ -18,7 +18,8 @@ import type { Workflow } from "../../domain/workflow.ts";
 import { NODE_EXECUTOR, WORKFLOW_REPOSITORY } from "../../engine.tokens.ts";
 import { SaveWorkflow } from "../../inbound/save-workflow.ts";
 import type { NodeExecutor } from "../../outbound/node-executor.ts";
-import { InvalidCursorError, type WorkflowRepository } from "../../outbound/workflow-repository.ts";
+import { InvalidCursorError } from "../../outbound/page.ts";
+import type { WorkflowRepository } from "../../outbound/workflow-repository.ts";
 import { toIssues } from "./issues.ts";
 import { NewWorkflow, toView, WorkflowEnabled, WorkflowPage, WorkflowView } from "./workflow.schemas.ts";
 

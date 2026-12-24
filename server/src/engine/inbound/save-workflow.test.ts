@@ -4,21 +4,21 @@ import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { SaveWorkflow } from "./save-workflow.ts";
 import { InMemoryWorkflowRepository } from "../adapters/in-memory/in-memory-workflow-repository.ts";
-import { InMemoryNodeTypeCatalog } from "../adapters/in-memory/in-memory-node-type-catalog.ts";
 import { NodeTypeRegistry } from "../adapters/registry/node-type-registry.ts";
 import type { Node } from "../domain/types.ts";
 import { plugins } from "../../plugins.ts";
 
-function node(name: string): Node {
-  return { name, type: "test.noop", params: {} };
+const trigger: Node = { name: "trigger", type: "github.pr_opened", params: { repository: "area/app" } };
+
+function discord(name: string, content = "New PR"): Node {
+  return { name, type: "discord.send_message", params: { content } };
 }
 
-function catalog(): InMemoryNodeTypeCatalog {
-  return new InMemoryNodeTypeCatalog({
-    "test.noop": [],
-    "github.pr_opened": ["title", "url"],
-    "discord.send_message": ["message_url"],
-  });
+function catalog(): NodeTypeRegistry {
+  return new NodeTypeRegistry(plugins(), () => ({
+    http: () => Promise.reject(new Error("saving never calls a service")),
+    logger: { info() {}, warn() {}, error() {} },
+  }));
 }
 
 describe("SaveWorkflow", () => {
@@ -28,7 +28,7 @@ describe("SaveWorkflow", () => {
 
     const result = await saveWorkflow.execute({
       name: "PR opened to Discord",
-      nodes: [node("trigger"), node("notify_discord")],
+      nodes: [trigger, discord("notify_discord")],
       links: [{ from: "trigger", to: "notify_discord" }],
     });
 
@@ -43,7 +43,7 @@ describe("SaveWorkflow", () => {
 
     const result = await saveWorkflow.execute({
       name: "duplicate name",
-      nodes: [node("trigger"), node("notify"), node("notify")],
+      nodes: [trigger, discord("notify"), discord("notify")],
       links: [{ from: "trigger", to: "notify" }],
     });
 
@@ -60,10 +60,7 @@ describe("SaveWorkflow", () => {
 
     const result = await saveWorkflow.execute({
       name: "undeclared key",
-      nodes: [
-        { name: "trigger", type: "github.pr_opened", params: { repository: "area" } },
-        { name: "notify_discord", type: "discord.send_message", params: { content: "{{ trigger.author }}" } },
-      ],
+      nodes: [trigger, discord("notify_discord", "{{ trigger.reviewer }}")],
       links: [{ from: "trigger", to: "notify_discord" }],
     });
 
@@ -95,11 +92,7 @@ describe("SaveWorkflow", () => {
 describe("SaveWorkflow: parameter values", () => {
   async function errorsOf(params: { repository?: string; operator?: string; subject?: string }) {
     const repository = new InMemoryWorkflowRepository();
-    const registry = new NodeTypeRegistry(plugins(), () => ({
-      http: () => Promise.reject(new Error("saving never calls a service")),
-      logger: { info() {}, warn() {}, error() {} },
-    }));
-    const result = await new SaveWorkflow(repository, registry).execute({
+    const result = await new SaveWorkflow(repository, catalog()).execute({
       ownerId: "ada",
       name: "values",
       nodes: [

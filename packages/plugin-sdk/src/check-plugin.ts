@@ -1,3 +1,4 @@
+import { isObject } from "./helpers.ts";
 import { SDK_VERSION } from "./version.ts";
 
 const SERVICE = /^[a-z][a-z0-9_]*$/;
@@ -142,10 +143,6 @@ function names(value: unknown): string[] | undefined {
     const list: unknown[] = value;
     const valid = list.filter((item): item is string => typeof item === "string" && NAME.test(item));
     return valid.length === list.length && new Set(valid).size === valid.length ? valid : undefined;
-}
-
-function isObject(value: unknown): value is Fields {
-    return typeof value === "object" && value !== null;
 }
 
 function majorOf(version: string): string {

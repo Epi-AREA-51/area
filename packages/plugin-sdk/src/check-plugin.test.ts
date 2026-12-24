@@ -113,8 +113,8 @@ describe("checkPlugin: validate", () => {
 });
 
 describe("SDK version", () => {
-    test("is 1.2.0: validate is a new optional field", () => {
-        assert.equal(SDK_VERSION, "1.2.0");
+    test("is 1.3.0: helpers to call a service", () => {
+        assert.equal(SDK_VERSION, "1.3.0");
     });
 
     test("a plugin built with SDK 1.0.0 is still accepted: same major version", () => {

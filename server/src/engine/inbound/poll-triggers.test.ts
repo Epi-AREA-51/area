@@ -8,6 +8,7 @@ import { InMemoryEventStore } from "../adapters/in-memory/in-memory-event-store.
 import { InMemoryWorkflowRepository } from "../adapters/in-memory/in-memory-workflow-repository.ts";
 import { NodeTypeRegistry } from "../adapters/registry/node-type-registry.ts";
 import { Workflow } from "../domain/workflow.ts";
+import type { CredentialStore } from "../outbound/credential-store.ts";
 import type { EventStore } from "../outbound/event-store.ts";
 import { PollTriggers } from "./poll-triggers.ts";
 import { RunWorkflow } from "./run-workflow.ts";
@@ -20,7 +21,7 @@ type Poll = { readonly params: Params; readonly since: Date; readonly credential
 type Sent = { readonly content: string | undefined; readonly credential: string | undefined };
 
 function setUp(
-  options: { credentials?: Record<string, string>; failingRepository?: string; failingEvent?: string } = {},
+  options: { credentials?: Record<string, string>; unreadable?: string; failingRepository?: string; failingEvent?: string } = {},
 ) {
   const polls: Poll[] = [];
   const sent: Sent[] = [];
@@ -68,7 +69,7 @@ function setUp(
     http: () => Promise.reject(new Error("no network in tests")),
     logger: { info() {}, warn() {}, error() {} },
   }));
-  const credentials = new InMemoryCredentialStore(
+  const stored = new InMemoryCredentialStore(
     options.credentials ?? {
       [`${ADA}:github`]: "gho_ada",
       [`${ADA}:discord`]: "https://discord.com/api/webhooks/1/ada",
@@ -76,6 +77,10 @@ function setUp(
       [`${GRACE}:discord`]: "https://discord.com/api/webhooks/2/grace",
     },
   );
+  const credentials: CredentialStore = {
+    credentialFor: (userId, service) =>
+      userId === options.unreadable ? Promise.reject(new Error("does not decrypt")) : stored.credentialFor(userId, service),
+  };
   const repository = new InMemoryWorkflowRepository();
   const memory = new InMemoryEventStore();
   const events: EventStore = {
@@ -157,6 +162,20 @@ describe("PollTriggers", () => {
 
     assert.deepEqual(polls.map((poll) => poll.params["repository"]), ["grace/lib"]);
     assert.deepEqual(round.problems, [{ workflowId: ada.id, stage: "poll", error: "Connect github on the Services page first" }]);
+  });
+
+  test("says to connect the service again when the credential cannot be read, and polls the others", async () => {
+    const { pollTriggers, repository, polls } = setUp({ unreadable: ADA });
+    const ada = workflow(ADA, "ada/app");
+    await repository.save(ada);
+    await repository.save(workflow(GRACE, "grace/lib"));
+
+    const round = await pollTriggers.execute();
+
+    assert.deepEqual(polls.map((poll) => poll.params["repository"]), ["grace/lib"]);
+    assert.deepEqual(round.problems, [
+      { workflowId: ada.id, stage: "poll", error: "The github connection could not be read: connect github again on the Services page" },
+    ]);
   });
 
   test("goes on with the other workflows when a poll fails", async () => {
