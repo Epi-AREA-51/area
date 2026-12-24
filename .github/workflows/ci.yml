@@ -138,5 +138,15 @@ jobs:
       - name: Test
         run: flutter test
 
+      # gradle.properties allows Gradle 8 GB of heap, more than the runner survives.
+      - name: Limit Gradle's memory
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G" >> ~/.gradle/gradle.properties
+
       - name: Build
-        run: flutter build apk --release --target-platform android-arm64
+        run: |
+          nproc; free -m; df -h / "$RUNNER_TEMP"; cat /sys/fs/cgroup/memory.max || true
+          (while sleep 10; do echo "MEM $(cat /sys/fs/cgroup/memory.current) $(free -m | awk '/Mem/{print $3}') DISK $(df -m "$RUNNER_TEMP" | awk 'NR==2{print $3,$4}')"; done) &
+          flutter build apk --release --target-platform android-arm64
+          kill %1
