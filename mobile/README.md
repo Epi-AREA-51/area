@@ -42,7 +42,9 @@ lib/
   main.dart            entry point: loads the saved address, starts the app
   app.dart             MaterialApp: languages, light and dark theme, first screen
   screens/             one file per screen, presentation only
+  widgets/             small pieces shared by the screens
   server/              server address: parsing, health check, saved setting (plain Dart)
+  auth/                account: sign-in and sign-up calls, the session and where it is kept
   l10n/                app_fr.arb and app_en.arb, server_messages.dart
 test/                  unit and widget tests, same layout as lib/
 android/               Android project, committed: manifest, Gradle, launcher icons
@@ -61,7 +63,12 @@ Dockerfile             builds the release APK for Docker Compose
 - **Accessibility**: Material widgets, a visible label on every field, touch targets of at least
   48 dp, usable at 200 % text size, and messages announced to screen readers. `test/app_test.dart`
   checks Flutter's tap target, label and contrast guidelines in light and dark themes.
-- **Network**: the server is reached through `ServerChecker` and the address in `ServerSettings`;
-  screens receive them from `AreaApp`, so tests pass a `MockClient` and in-memory preferences.
+- **Network**: the server is reached through `ServerChecker`, `AuthClient` and the address in
+  `ServerSettings`; screens receive them from `AreaApp`, so tests pass a `MockClient` (see
+  `test/fake_area_server.dart`), in-memory preferences and a mock secure storage.
+- **Account**: the app signs in with the server's `/auth` routes, like the web client. It keeps
+  the session cookie in the Android Keystore (`SessionVault`) and sends it itself, with the
+  `Origin: area://app` the server trusts. A session belongs to one server: changing server asks to
+  sign in again.
 - **Dependencies**: `flutter pub add <package>`, and say why in
   [docs/dependencies.md](../docs/dependencies.md) in the same commit.

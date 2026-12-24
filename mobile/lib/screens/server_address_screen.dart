@@ -1,4 +1,3 @@
-import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
@@ -6,6 +5,8 @@ import '../l10n/server_messages.dart';
 import '../server/server_address.dart';
 import '../server/server_check.dart';
 import '../server/server_settings.dart';
+import '../widgets/announce.dart';
+import '../widgets/progress_label.dart';
 
 /// Lets the user type the server address, checks it and saves it (ADR 0006).
 class ServerAddressScreen extends StatefulWidget {
@@ -73,11 +74,7 @@ class _ServerAddressScreenState extends State<ServerAddressScreen> {
     _announce(message);
   }
 
-  void _announce(String message) => SemanticsService.sendAnnouncement(
-    View.of(context),
-    message,
-    Directionality.of(context),
-  );
+  void _announce(String message) => announce(context, message);
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +125,7 @@ class _ServerAddressScreenState extends State<ServerAddressScreen> {
                   FilledButton(
                     onPressed: _checking ? null : _connect,
                     child: _checking
-                        ? _Progress(label: l10n.checkingServer)
+                        ? ProgressLabel(label: l10n.checkingServer)
                         : Text(l10n.connectButton),
                   ),
                 ],
@@ -139,23 +136,4 @@ class _ServerAddressScreenState extends State<ServerAddressScreen> {
       ),
     );
   }
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      const SizedBox.square(
-        dimension: 16,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      ),
-      Flexible(child: Text(label)),
-    ],
-  );
 }

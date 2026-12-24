@@ -1,8 +1,14 @@
 import 'dart:async';
 
+import 'dart:convert';
+
 import 'package:client/app.dart';
+import 'package:client/auth/auth_client.dart';
+import 'package:client/auth/session.dart';
+import 'package:client/auth/session_vault.dart';
 import 'package:client/server/server_check.dart';
 import 'package:client/server/server_settings.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -10,16 +16,29 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'fake_area_server.dart';
+
 const saved = {'server_address': 'http://10.0.2.2:8080'};
 
-Future<http.Response> areaServer(http.Request _) async =>
-    http.Response('{"status":"ok"}', 200);
+/// The secure storage of a phone signed in to the saved server.
+final signedInStorage = {
+  'session': jsonEncode({
+    'server': 'http://10.0.2.2:8080',
+    'cookie': sessionCookie,
+  }),
+};
 
-/// Starts the app as on a phone with [stored] preferences, talking to [server].
+/// The session saved in the phone's secure storage, if any.
+Future<String?> storedSession() =>
+    const FlutterSecureStorage().read(key: 'session');
+
+/// Starts the app as on a phone with [stored] preferences and [secure]
+/// storage, talking to [server] (a [FakeAreaServer] by default).
 Future<List<Uri>> pumpApp(
   WidgetTester tester, {
   Map<String, Object> stored = const {},
-  Future<http.Response> Function(http.Request) server = areaServer,
+  Map<String, String> secure = const {},
+  Future<http.Response> Function(http.Request)? server,
 }) async {
   tester.view
     ..physicalSize = const Size(1080, 2340)
@@ -28,24 +47,39 @@ Future<List<Uri>> pumpApp(
   final requests = <Uri>[];
   SharedPreferencesAsyncPlatform.instance =
       InMemorySharedPreferencesAsync.withData(stored);
+  FlutterSecureStorage.setMockInitialValues({...secure});
   final settings = await ServerSettings.load();
+  final answer = server ?? FakeAreaServer().handle;
   final client = MockClient((request) {
     requests.add(request.url);
-    return server(request);
+    return answer(request);
   });
   await tester.pumpWidget(
-    AreaApp(settings: settings, checker: ServerChecker(client)),
+    AreaApp(
+      settings: settings,
+      checker: ServerChecker(client),
+      session: Session(
+        client: AuthClient(client),
+        vault: const SecureSessionVault(),
+      ),
+    ),
   );
   await tester.pumpAndSettle();
   return requests;
 }
 
+/// The button (filled, tonal or text) labelled [label].
+Finder button(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.byWidgetPredicate((widget) => widget is ButtonStyleButton),
+);
+
 /// Scrolls to the button labelled [label] and taps it.
 Future<void> tapButton(WidgetTester tester, String label) async {
-  final button = find.widgetWithText(FilledButton, label);
-  await tester.ensureVisible(button);
+  final target = button(label);
+  await tester.ensureVisible(target);
   await tester.pumpAndSettle();
-  await tester.tap(button);
+  await tester.tap(target);
 }
 
 Future<void> connect(WidgetTester tester, String address) async {
@@ -64,13 +98,14 @@ void main() {
     expect(find.widgetWithText(TextField, 'Server address'), findsOneWidget);
   });
 
-  testWidgets('a valid AREA server is saved and opens the home screen', (
+  testWidgets('a valid AREA server is saved and asks to sign in', (
     tester,
   ) async {
     final requests = await pumpApp(tester);
     await connect(tester, ' http://10.0.2.2:8080/ ');
 
     expect(requests, [Uri.parse('http://10.0.2.2:8080/health')]);
+    expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
     expect(find.text('Server: http://10.0.2.2:8080'), findsOneWidget);
     expect(find.text('Connected to http://10.0.2.2:8080.'), findsOneWidget);
     final reloaded = await ServerSettings.load();
@@ -135,7 +170,7 @@ void main() {
 
     answer.complete(http.Response('{"status":"ok"}', 200));
     await tester.pumpAndSettle();
-    expect(find.text('Server: http://10.0.2.2:8080'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
   });
 
   testWidgets('a plain http address is flagged as not encrypted', (
@@ -154,13 +189,18 @@ void main() {
     expect(find.text(warning), findsNothing);
   });
 
-  testWidgets('a saved address opens the home screen', (tester) async {
+  testWidgets('a saved address without a session asks to sign in', (
+    tester,
+  ) async {
     final requests = await pumpApp(tester, stored: saved);
+    expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
     expect(find.text('Server: http://10.0.2.2:8080'), findsOneWidget);
     expect(requests, isEmpty);
   });
 
-  testWidgets('the server can be changed from the home screen', (tester) async {
+  testWidgets('the server can be changed from the sign-in screen', (
+    tester,
+  ) async {
     await pumpApp(tester, stored: saved);
     await tapButton(tester, 'Change server');
     await tester.pumpAndSettle();
@@ -170,7 +210,237 @@ void main() {
     await connect(tester, 'http://192.168.1.10:8080');
 
     expect(find.text('Server: http://192.168.1.10:8080'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
+  });
+
+  group('sign-in', () {
+    Future<void> fill(WidgetTester tester, String label, String text) =>
+        tester.enterText(find.widgetWithText(TextField, label), text);
+
+    Future<FakeAreaServer> pumpSignedOut(WidgetTester tester) async {
+      final server = FakeAreaServer();
+      await pumpApp(tester, stored: saved, server: server.handle);
+      return server;
+    }
+
+    testWidgets('signs in, keeps the session in secure storage', (
+      tester,
+    ) async {
+      final server = await pumpSignedOut(tester);
+      await fill(tester, 'Email address', ' ada@example.com ');
+      await fill(tester, 'Password', ada.password);
+      await tapButton(tester, 'Sign in');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Signed in as Ada'), findsOneWidget);
+      expect(find.text('ada@example.com'), findsOneWidget);
+      final signIn = server.requests.single;
+      expect(signIn.url.toString(), 'http://10.0.2.2:8080/auth/sign-in/email');
+      expect(signIn.headers['origin'], 'area://app');
+      expect(jsonDecode(signIn.body), {
+        'email': 'ada@example.com',
+        'password': ada.password,
+      });
+      expect(jsonDecode((await storedSession())!), {
+        'server': 'http://10.0.2.2:8080',
+        'cookie': sessionCookie,
+      });
+    });
+
+    testWidgets('a wrong password is refused and announced', (tester) async {
+      await pumpSignedOut(tester);
+      await fill(tester, 'Email address', ada.email);
+      await fill(tester, 'Password', 'wrong password');
+      await tapButton(tester, 'Sign in');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Wrong email address or password.'), findsOneWidget);
+      expect(tester.takeAnnouncements().map((a) => a.message), [
+        'One moment…',
+        'Wrong email address or password.',
+      ]);
+      expect(await storedSession(), isNull);
+    });
+
+    testWidgets('empty fields are refused without calling the server', (
+      tester,
+    ) async {
+      final server = await pumpSignedOut(tester);
+      await fill(tester, 'Email address', 'ada');
+      await tapButton(tester, 'Sign in');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter a valid email address.'), findsOneWidget);
+      expect(find.text('Enter your password.'), findsOneWidget);
+      expect(server.requests, isEmpty);
+    });
+
+    testWidgets('creates an account, then shows the home screen', (
+      tester,
+    ) async {
+      final server = await pumpSignedOut(tester);
+      await tapButton(tester, 'No account yet? Sign up');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Sign up'), findsOneWidget);
+
+      await fill(tester, 'Name', 'Grace');
+      await fill(tester, 'Email address', 'grace@example.com');
+      await fill(tester, 'Password', 'short');
+      await tapButton(tester, 'Create my account');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('The password must have at least 8 characters.'),
+        findsOneWidget,
+      );
+      expect(server.requests, isEmpty);
+
+      await fill(tester, 'Password', 'a long enough password');
+      await tapButton(tester, 'Create my account');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Signed in as Grace'), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+      expect(server.calls, ['POST /auth/sign-up/email']);
+    });
+
+    testWidgets('an email already used is refused', (tester) async {
+      await pumpSignedOut(tester);
+      await tapButton(tester, 'No account yet? Sign up');
+      await tester.pumpAndSettle();
+      await fill(tester, 'Name', 'Ada');
+      await fill(tester, 'Email address', ada.email);
+      await fill(tester, 'Password', 'a long enough password');
+      await tapButton(tester, 'Create my account');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('An account already uses this address.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a saved session opens the home screen after a check', (
+      tester,
+    ) async {
+      final server = FakeAreaServer()..signInEarlier();
+      await pumpApp(
+        tester,
+        stored: saved,
+        secure: signedInStorage,
+        server: server.handle,
+      );
+
+      expect(find.text('Signed in as Ada'), findsOneWidget);
+      expect(server.calls, ['GET /auth/get-session']);
+      expect(server.requests.single.headers['cookie'], sessionCookie);
+    });
+
+    testWidgets('an expired session is forgotten and asks to sign in', (
+      tester,
+    ) async {
+      await pumpApp(tester, stored: saved, secure: signedInStorage);
+
+      expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
+      expect(await storedSession(), isNull);
+    });
+
+    testWidgets('a session saved for another server is not sent to this one', (
+      tester,
+    ) async {
+      final server = FakeAreaServer();
+      await pumpApp(
+        tester,
+        stored: {'server_address': 'http://192.168.1.10:8080'},
+        secure: signedInStorage,
+        server: server.handle,
+      );
+
+      expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
+      expect(server.requests, isEmpty);
+      expect(await storedSession(), isNull);
+    });
+
+    testWidgets('a server that does not answer keeps the session to retry', (
+      tester,
+    ) async {
+      var down = true;
+      final server = FakeAreaServer()..signInEarlier();
+      await pumpApp(
+        tester,
+        stored: saved,
+        secure: signedInStorage,
+        server: (request) => down
+            ? throw http.ClientException('Connection refused')
+            : server.handle(request),
+      );
+
+      expect(
+        find.text(
+          'Your session could not be checked. The server does not answer. '
+          'Check your connection, then try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(await storedSession(), isNotNull);
+
+      down = false;
+      await tapButton(tester, 'Try again');
+      await tester.pumpAndSettle();
+      expect(find.text('Signed in as Ada'), findsOneWidget);
+    });
+
+    testWidgets('signs out on the phone and on the server', (tester) async {
+      final server = FakeAreaServer()..signInEarlier();
+      await pumpApp(
+        tester,
+        stored: saved,
+        secure: signedInStorage,
+        server: server.handle,
+      );
+      await tapButton(tester, 'Sign out');
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
+      expect(find.text('You are signed out.'), findsOneWidget);
+      expect(await storedSession(), isNull);
+      final signOut = server.requests.last;
+      expect(server.calls.last, 'POST /auth/sign-out');
+      expect(signOut.headers['cookie'], sessionCookie);
+      expect(signOut.headers['origin'], 'area://app');
+    });
+
+    testWidgets('signs out on the phone even when the server is down', (
+      tester,
+    ) async {
+      var down = false;
+      final server = FakeAreaServer()..signInEarlier();
+      await pumpApp(
+        tester,
+        stored: saved,
+        secure: signedInStorage,
+        server: (request) => down
+            ? throw http.ClientException('Connection refused')
+            : server.handle(request),
+      );
+      down = true;
+      await tapButton(tester, 'Sign out');
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'Sign in'), findsOneWidget);
+      expect(await storedSession(), isNull);
+    });
+
+    testWidgets('the password can be shown and hidden', (tester) async {
+      await pumpSignedOut(tester);
+      TextField password() =>
+          tester.widget(find.widgetWithText(TextField, 'Password'));
+
+      expect(password().obscureText, isTrue);
+      await tester.tap(find.byTooltip('Show the password'));
+      await tester.pump();
+      expect(password().obscureText, isFalse);
+      expect(find.byTooltip('Hide the password'), findsOneWidget);
+    });
   });
 
   group('languages', () {
@@ -225,6 +495,53 @@ void main() {
         semantics.dispose();
       });
     }
+
+    for (final brightness in Brightness.values) {
+      testWidgets('the account screens meet the guidelines, '
+          '${brightness.name}', (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final semantics = tester.ensureSemantics();
+        final server = FakeAreaServer();
+        await pumpApp(tester, stored: saved, server: server.handle);
+        await tapButton(tester, 'Sign in');
+        await tester.pumpAndSettle();
+        await meetsGuidelines(tester);
+
+        await tapButton(tester, 'No account yet? Sign up');
+        await tester.pumpAndSettle();
+        await meetsGuidelines(tester);
+
+        await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Ada');
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Email address'),
+          'ada@example.net',
+        );
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Password'),
+          'a long enough password',
+        );
+        await tapButton(tester, 'Create my account');
+        await tester.pumpAndSettle();
+        expect(find.text('Signed in as Ada'), findsOneWidget);
+        await meetsGuidelines(tester);
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('the account screens fit at 200 % text size', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester, stored: saved);
+      await tapButton(tester, 'Sign in');
+      await tester.pumpAndSettle();
+      await tapButton(tester, 'No account yet? Sign up');
+      await tester.pumpAndSettle();
+      await tapButton(tester, 'Create my account');
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your name.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('both screens fit at 200 % text size', (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2;

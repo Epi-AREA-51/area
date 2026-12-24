@@ -6,6 +6,7 @@ import { AppModule } from "../app.module.ts";
 import { configureApp } from "../configure-app.ts";
 import { ErrorResponse } from "../shared/contract/index.ts";
 import { Auth } from "./auth.ts";
+import { MOBILE_APP_ORIGIN } from "./auth-config.ts";
 
 const PUBLIC_URL = "http://localhost:8081";
 const WEBHOOK = "https://discord.com/api/webhooks/123456789/abc_DEF-123";
@@ -68,6 +69,27 @@ describe("Auth over HTTP (in memory)", () => {
     const response = await call("/auth/get-session");
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ user: { email: "ada@example.com" } });
+  });
+
+  test("signs the Android client in and out with its own Origin, and refuses others", async () => {
+    const signIn = await fetch(`${url}/auth/sign-in/email`, {
+      method: "POST",
+      headers: { origin: MOBILE_APP_ORIGIN, "content-type": "application/json" },
+      body: JSON.stringify({ email: "ada@example.com", password: "correct horse battery" }),
+    });
+    expect(signIn.status).toBe(200);
+    const session = signIn.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
+    const signOut = (origin: string) =>
+      fetch(`${url}/auth/sign-out`, {
+        method: "POST",
+        headers: { cookie: session, origin, "content-type": "application/json" },
+        body: "{}",
+      });
+
+    expect((await signOut("https://evil.example")).status).toBe(403);
+    expect((await signOut(MOBILE_APP_ORIGIN)).status).toBe(200);
+    const after = await fetch(`${url}/auth/get-session`, { headers: { cookie: session } });
+    expect(await after.json()).toBeNull();
   });
 
   test("refuses the connections without a session, with a JSON ErrorResponse", async () => {

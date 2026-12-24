@@ -53,6 +53,9 @@ export function createBetterAuth(config: AuthConfig, db: NodePgDatabase | undefi
       // Signing in with GitHub or Google is #13 (M3): for now they only connect services.
       "/sign-in/social",
     ],
+    // Better Auth skips its Origin check when NODE_ENV is "test": keep it on, so the tests see
+    // what production does.
+    advanced: { disableOriginCheck: false },
     telemetry: { enabled: false },
   });
 }

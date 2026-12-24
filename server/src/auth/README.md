@@ -24,7 +24,9 @@ in `openapi.json`:
 | `GET /auth/callback/{github,google}` | Where GitHub and Google send the user back after a connection |
 
 The session is a cookie. Better Auth refuses a request whose `Origin` is not trusted
-(`AUTH_PUBLIC_URL`, `AUTH_TRUSTED_ORIGINS`). Some of its routes are closed:
+(`AUTH_PUBLIC_URL`, `AUTH_TRUSTED_ORIGINS`, and `area://app`, the origin the Android client sends:
+an app has no web origin, and no browser sends this one for a web page). The check stays on in the
+tests too. Some of its routes are closed:
 
 - `/get-access-token`, `/refresh-token` and `/account-info`, because service tokens never leave the
   server;

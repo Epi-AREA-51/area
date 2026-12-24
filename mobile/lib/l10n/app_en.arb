@@ -40,5 +40,53 @@
   "@homeServer": {
     "placeholders": { "address": { "type": "String" } }
   },
-  "changeServer": "Change server"
+  "changeServer": "Change server",
+  "signInTitle": "Sign in",
+  "signInIntro": "Sign in to your AREA account.",
+  "signInButton": "Sign in",
+  "goToSignUp": "No account yet? Sign up",
+  "signUpTitle": "Sign up",
+  "signUpIntro": "Create an account to follow your workflows from your phone.",
+  "signUpButton": "Create my account",
+  "goToSignIn": "Already have an account? Sign in",
+  "nameLabel": "Name",
+  "emailLabel": "Email address",
+  "passwordLabel": "Password",
+  "newPasswordHelper": "At least {min} characters.",
+  "@newPasswordHelper": {
+    "placeholders": { "min": { "type": "int" } }
+  },
+  "showPassword": "Show the password",
+  "hidePassword": "Hide the password",
+  "authSubmitting": "One moment…",
+  "nameRequired": "Enter your name.",
+  "nameTooLong": "The name must have at most {max} characters.",
+  "@nameTooLong": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "emailInvalid": "Enter a valid email address.",
+  "passwordRequired": "Enter your password.",
+  "passwordTooShort": "The password must have at least {min} characters.",
+  "@passwordTooShort": {
+    "placeholders": { "min": { "type": "int" } }
+  },
+  "passwordTooLong": "The password must have at most {max} characters.",
+  "@passwordTooLong": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "wrongCredentials": "Wrong email address or password.",
+  "emailTaken": "An account already uses this address.",
+  "authInvalidInput": "The server refused these details. Check them and try again.",
+  "tooManyAttempts": "Too many attempts. Try again in a moment.",
+  "authUnreachable": "The server does not answer. Check your connection, then try again.",
+  "authServerError": "The server could not handle the request. Try again later.",
+  "checkingSession": "Checking your session…",
+  "sessionCheckFailed": "Your session could not be checked.",
+  "retry": "Try again",
+  "signedInAs": "Signed in as {name}",
+  "@signedInAs": {
+    "placeholders": { "name": { "type": "String" } }
+  },
+  "signOut": "Sign out",
+  "signedOut": "You are signed out."
 }
