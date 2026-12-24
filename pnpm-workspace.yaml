@@ -7,3 +7,7 @@ packages:
 allowBuilds:
   "@scarf/scarf": false
   esbuild: false
+
+# drizzle-kit still pulls esbuild 0.18 through the abandoned @esbuild-kit (GHSA-67mh-4wv8-2f99).
+overrides:
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0

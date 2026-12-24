@@ -3,7 +3,7 @@
 Every dependency the product builds or runs with, why it is there, and how it is updated. A pull
 request that adds, removes or upgrades one updates this file in the same commit.
 
-Versions checked on 2026-12-13.
+Versions checked on 2026-12-24.
 
 ## Toolchain and images
 
@@ -11,8 +11,8 @@ Image tags are pinned to the patch version, so a build only changes when this re
 
 | What | Version | Used by | Why | License |
 | --- | --- | --- | --- | --- |
-| Node.js (`node:*-slim`) | 26.14.0 | `server`, `web` build | Current LTS. Debian slim rather than Alpine: native modules get glibc | MIT |
-| pnpm | 12.28.0 | `server`, `web` | Workspace package manager, pinned by `packageManager` in `package.json` | MIT |
+| Node.js (`node:*-slim`) | 26.15.1 | `server`, `web` build | Current LTS. Debian slim rather than Alpine: native modules get glibc | MIT |
+| pnpm | 12.30.1 | `server`, `web` | Workspace package manager, pinned by `packageManager` in `package.json` | MIT |
 | corepack | 0.37.0 | `server`, `web` build | Installs the pnpm version from `packageManager`. Node 25 and later no longer ship it | MIT |
 | PostgreSQL (`postgres`) | 19.0 | `db` | Only database ([ADR 0001](adr/0001-postgresql-for-persistence.md)) | PostgreSQL |
 | nginx (`nginxinc/nginx-unprivileged`) | 1.31.7-alpine | `web` | Serves the built client, `/api` and the APK, as a non-root user | BSD-2-Clause |
@@ -27,19 +27,19 @@ Image tags are pinned to the patch version, so a build only changes when this re
 
 | Package | Range | Kind | Why | License |
 | --- | --- | --- | --- | --- |
-| `@nestjs/core`, `@nestjs/common` | ^12.6.3 | runtime | Framework: modules and dependency injection ([backend benchmark](tech-selection/backend.md)) | MIT |
-| `@nestjs/platform-express` | ^12.6.3 | runtime | HTTP adapter used by NestJS, the one the spike ran on | MIT |
+| `@nestjs/core`, `@nestjs/common` | ^12.7.6 | runtime | Framework: modules and dependency injection ([backend benchmark](tech-selection/backend.md)) | MIT |
+| `@nestjs/platform-express` | ^12.7.6 | runtime | HTTP adapter used by NestJS, the one the spike ran on | MIT |
 | `reflect-metadata` | ^0.2.2 | runtime | Peer of NestJS: reads decorator metadata for dependency injection | Apache-2.0 |
 | `rxjs` | ^7.8.2 | runtime | Peer of NestJS: interceptors and streams | Apache-2.0 |
-| `@nestjs/swagger` | 12.1.3 | runtime | Builds the OpenAPI document from the `@Contract` decorators and serves `/docs` and `/openapi.json`. Its peer range stops at TypeScript 6 because of its compiler plugin, which the server does not use; the server compiles with TypeScript 7 | MIT |
+| `@nestjs/swagger` | 12.2.0 | runtime | Builds the OpenAPI document from the `@Contract` decorators and serves `/docs` and `/openapi.json`. Its peer range stops at TypeScript 6 because of its compiler plugin, which the server does not use; the server compiles with TypeScript 7 | MIT |
 | `zod` | 4.6.7 | runtime | Schemas of requests and responses: validates them and describes them in the OpenAPI document (Standard Schema) | MIT |
 | `drizzle-orm` | ^0.45.4 | runtime | Typed SQL queries in the PostgreSQL adapters, and `migrate()`, which applies the migrations ([ADR 0001](adr/0001-postgresql-for-persistence.md)). Only the adapters import it | Apache-2.0 |
 | `pg` | ^8.23.1 | runtime | PostgreSQL driver under Drizzle: connection pool, parameterised queries | MIT |
-| `better-auth` | ^1.7.30 | runtime | Accounts (email and password) and the OAuth connections of the services: stores their tokens encrypted and refreshes them ([backend benchmark](tech-selection/backend.md#authentication-and-delegated-access)). Only `server/src/auth/` imports it. Its telemetry is turned off | MIT |
-| `typescript` | ~7.0.2 | build | Compiler | Apache-2.0 |
-| `@types/node` | ^26.6.11 | build | Node.js types, same major as the runtime | MIT |
-| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
-| `oxlint-tsgolint` | ^7.0.2009 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
+| `better-auth` | ^1.7.31 | runtime | Accounts (email and password) and the OAuth connections of the services: stores their tokens encrypted and refreshes them ([backend benchmark](tech-selection/backend.md#authentication-and-delegated-access)). Only `server/src/auth/` imports it. Its telemetry is turned off | MIT |
+| `typescript` | ~7.1.2 | build | Compiler | Apache-2.0 |
+| `@types/node` | ^26.6.12 | build | Node.js types, same major as the runtime | MIT |
+| `oxlint` | ^1.99.0 | build | Linter with ESLint-compatible rules. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
+| `oxlint-tsgolint` | ^7.1.2000 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
 | `vitest` | ^5.1.2 | build | Test runner. Runs the NestJS decorators and their metadata, which `node --test` cannot strip | MIT |
 | `drizzle-kit` | ^0.31.11 | build | `pnpm db:generate`: writes the numbered SQL migrations in `server/drizzle/` from the Drizzle schema | MIT |
 | `@types/pg` | ^8.23.1 | build | Types of `pg` | MIT |
@@ -47,35 +47,39 @@ Image tags are pinned to the patch version, so a build only changes when this re
 `@nestjs/swagger` brings `swagger-ui-dist`, which depends on `@scarf/scarf`, an install script that
 sends usage data. `pnpm-workspace.yaml` refuses to run it (`allowBuilds`).²
 
+`drizzle-kit` still depends on the abandoned `@esbuild-kit/core-utils`, which asks for a vulnerable
+`esbuild` (GHSA-67mh-4wv8-2f99). `pnpm-workspace.yaml` replaces it with a fixed version
+(`overrides`). Remove the override once `drizzle-kit` drops that package.
+
 ## Web client (`web/`)
 
 | Package | Range | Kind | Why | License |
 | --- | --- | --- | --- | --- |
 | `react`, `react-dom` | ^19.3.1 | runtime | UI library ([ADR 0002](adr/0002-react-and-expo-for-clients.md)) | MIT |
-| `react-router` | ^8.5.4 | runtime | Routes, with the locale as the first segment (`/fr/...`) | MIT |
+| `react-router` | ^8.5.5 | runtime | Routes, with the locale as the first segment (`/fr/...`) | MIT |
 | `use-intl` | ^4.16.2 | runtime | Translations in ICU format, typed keys | MIT |
-| `@tanstack/react-query` | ^5.108.7 | runtime | Server data: cache, loading and error states | MIT |
+| `@tanstack/react-query` | ^5.108.9 | runtime | Server data: cache, loading and error states | MIT |
 | `openapi-fetch` | ^0.17.0 | runtime | API calls typed from the server's OpenAPI document | MIT |
-| `react-hook-form`, `@hookform/resolvers`, `zod` | ^7.93.0, ^7.0.14, ^4.6.7 | runtime | Forms and their validation | MIT |
+| `react-hook-form`, `@hookform/resolvers`, `zod` | ^7.94.0, ^7.0.26, ^4.6.7 | runtime | Forms and their validation | MIT |
 | `@xyflow/react` | ^13.1.0 | runtime | Workflow builder canvas | MIT |
-| `radix-ui` | ^1.8.4 | runtime | Accessible primitives behind the shadcn components | MIT |
-| `class-variance-authority`, `cn`, `tw-animate-css` | ^0.7.1, ^0.5.2, ^1.4.0 | runtime | Variants, class merging and animations of the shadcn components | Apache-2.0, MIT, MIT |
-| `lucide-react` | ^1.91.0 | runtime | Icons | ISC |
+| `radix-ui` | ^1.9.1 | runtime | Accessible primitives behind the shadcn components | MIT |
+| `class-variance-authority`, `cn`, `tw-animate-css` | ^0.7.1, ^0.5.2, ^1.5.0 | runtime | Variants, class merging and animations of the shadcn components | Apache-2.0, MIT, MIT |
+| `lucide-react` | ^1.96.0 | runtime | Icons | ISC |
 | `sonner` | ^2.0.8 | runtime | Toast notifications | MIT |
 | `next-themes` | ^0.4.6 | runtime | Light, dark and system theme. Works without Next.js | MIT |
-| `vite`, `@vitejs/plugin-react` | ^8.4.2, ^6.3.1 | build | Dev server and production bundler | MIT |
+| `vite`, `@vitejs/plugin-react` | ^8.4.5, ^6.4.0 | build | Dev server and production bundler | MIT |
 | `tailwindcss`, `@tailwindcss/vite` | ^4.3.5 | build | Styles | MIT |
 | `shadcn` | ^4.24.1 | build | CLI that adds components, and its base stylesheet imported at build time | MIT |
-| `@typescript/native` (alias of `typescript`) | ~7.0.2 | build | `tsc`: type checking before the build | Apache-2.0 |
+| `@typescript/native` (alias of `typescript`) | ~7.1.2 | build | `tsc`: type checking before the build | Apache-2.0 |
 | `typescript` (alias of `@typescript/typescript6`) | ^6.0.2 | build | TypeScript 7 has no JavaScript API: `openapi-typescript` needs the 6.0 one. Remove when it supports 7 | Apache-2.0 |
-| `@types/react`, `@types/react-dom`, `@types/node` | ^19.3.3, ^19.3.0, ^26.6.11 | build | Types | MIT |
+| `@types/react`, `@types/react-dom`, `@types/node` | ^19.3.4, ^19.3.0, ^26.6.12 | build | Types | MIT |
 | `openapi-typescript` | ^7.13.0 | build | Generates `src/lib/api/schema.d.ts` from `server/openapi.json` | MIT |
-| `oxlint` | ^1.97.0 | build | Linter with ESLint-compatible rules, `jsx-a11y` included. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
-| `oxlint-tsgolint` | ^7.0.2009 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
-| `prettier`, `prettier-plugin-tailwindcss` | ^3.10.2, ^0.8.1 | build | Formatting, Tailwind class order | MIT |
-| `vitest`, `jsdom` | ^5.1.2, ^31.2.0 | build | Unit tests, reusing the Vite configuration, in a simulated browser | MIT |
+| `oxlint` | ^1.99.0 | build | Linter with ESLint-compatible rules, `jsx-a11y` included. ESLint's TypeScript support stops at TypeScript 6.0 | MIT |
+| `oxlint-tsgolint` | ^7.1.2000 | build | Type-aware rules for oxlint, built on TypeScript 7 | MIT |
+| `prettier`, `prettier-plugin-tailwindcss` | ^3.10.3, ^0.8.1 | build | Formatting, Tailwind class order | MIT |
+| `vitest`, `jsdom` | ^5.1.2, ^31.3.0 | build | Unit tests, reusing the Vite configuration, in a simulated browser | MIT |
 | `@testing-library/react`, `@testing-library/dom`, `@testing-library/jest-dom` | ^16.3.3, ^10.4.2, ^8.0.0 | build | Render components and query them as a user would | MIT |
-| `@playwright/test`, `@axe-core/playwright` | ^1.66.0, ^4.14.1 | build | Browser tests and accessibility checks | Apache-2.0, MPL-2.0 |
+| `@playwright/test`, `@axe-core/playwright` | ^1.66.1, ^4.14.1 | build | Browser tests and accessibility checks | Apache-2.0, MPL-2.0 |
 
 ## Android client (`mobile/`)
 
@@ -102,7 +106,7 @@ Runs on the mirror ([docs/ci.md](ci.md)). Action versions are pinned to the rele
 | --- | --- | --- | --- |
 | GitHub runner `ubuntu-24.04` | 24.04 | Fixed image rather than `ubuntu-latest`, so an image change is a commit | n/a |
 | `actions/checkout` | v7.0.1 | Checks out the commit under test | MIT |
-| `actions/setup-node` | v7.2.0 | Node.js, same version as the images | MIT |
+| `actions/setup-node` | v7.2.0 | Node.js, same major version as the images | MIT |
 | `actions/cache` | v6.1.0 | Keeps the pnpm store between runs | MIT |
 | `actions/setup-java` | v6.3.0 | JDK for Gradle, same version as the mobile image, and the Gradle cache | MIT |
 | PostgreSQL service (`postgres`) | 19.0 | Real database for the server's adapter tests (`TEST_DATABASE_URL`), same version as `compose.yaml` | PostgreSQL |

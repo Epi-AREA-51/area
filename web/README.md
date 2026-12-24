@@ -48,7 +48,7 @@ With `pnpm --filter web dev`, start the server with `AUTH_PUBLIC_URL=http://loca
   pnpm --filter web build && pnpm --filter web preview --port 4173   # in another terminal
   podman run --rm --network host --ipc host --userns keep-id --security-opt label=disable \
     -e HOME=/tmp -e PLAYWRIGHT_BASE_URL=http://localhost:4173 -v "$PWD:$PWD" -w "$PWD/web" \
-    mcr.microsoft.com/playwright:v1.66.0-noble \
+    mcr.microsoft.com/playwright:v1.66.1-noble \
     node node_modules/@playwright/test/cli.js test --project=webkit
   ```
 
