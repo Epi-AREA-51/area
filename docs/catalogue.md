@@ -59,7 +59,9 @@ towards another branch notifies nobody: the condition has only its `"true"` bran
   written `owner/name`. It uses the owner's GitHub connection (`credential`). Each poll reads the
   repository's 100 latest pull requests, open or closed, and keeps those created since the
   workflow was turned on. Publishes `title`, `url`, `author`, `base` (the target branch, for the
-  condition "base is `main`") and `number`.
+  condition "base is `main`") and `number`. `author` is the login of whoever opened the pull
+  request; when that account was deleted, GitHub gives no user and `author` is `ghost`, the name
+  GitHub itself shows for deleted accounts (#200), so that pull request still starts the workflow.
 
 ### Discord
 
