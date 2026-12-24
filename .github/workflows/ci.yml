@@ -17,8 +17,8 @@ env:
 
 jobs:
   node:
-    if: vars.SOURCE_REPOSITORY != ''
-    runs-on: ubuntu-24.04
+    name: ci/${{ matrix.app }}
+    runs-on: self-hosted
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -40,14 +40,6 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7.0.1
-
-      - uses: ./.github/actions/commit-status
-        continue-on-error: true
-        with:
-          context: ci/${{ matrix.app }}
-          state: pending
-          repository: ${{ vars.SOURCE_REPOSITORY }}
-          token: ${{ secrets.SOURCE_TOKEN }}
 
       - uses: actions/setup-node@v7.2.0
         with:
@@ -87,17 +79,9 @@ jobs:
       - name: Build
         run: pnpm --filter ${{ matrix.app }} build
 
-      - if: always()
-        uses: ./.github/actions/commit-status
-        with:
-          context: ci/${{ matrix.app }}
-          state: ${{ job.status }}
-          repository: ${{ vars.SOURCE_REPOSITORY }}
-          token: ${{ secrets.SOURCE_TOKEN }}
-
   mobile:
-    if: vars.SOURCE_REPOSITORY != ''
-    runs-on: ubuntu-24.04
+    name: ci/mobile
+    runs-on: self-hosted
     timeout-minutes: 30
     defaults:
       run:
@@ -105,20 +89,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - uses: ./.github/actions/commit-status
-        continue-on-error: true
-        with:
-          context: ci/mobile
-          state: pending
-          repository: ${{ vars.SOURCE_REPOSITORY }}
-          token: ${{ secrets.SOURCE_TOKEN }}
-
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: 25
           cache: gradle
           cache-dependency-path: mobile/android/**/*.gradle.kts
+
+      # Unlike GitHub's runners, the Epitech ones have no Android SDK. With the licences accepted,
+      # Gradle downloads the platform, build tools and NDK it needs.
+      - name: Set up the Android SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl unzip xz-utils
+          version=$(sed -n 's/^ARG CMDLINE_TOOLS=//p' Dockerfile)
+          sha1=$(sed -n 's/^ARG CMDLINE_TOOLS_SHA1=//p' Dockerfile)
+          curl -fsSLo "$RUNNER_TEMP/tools.zip" \
+            "https://dl.google.com/android/repository/commandlinetools-linux-${version}_latest.zip"
+          echo "$sha1  $RUNNER_TEMP/tools.zip" | sha1sum -c -
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          unzip -q "$RUNNER_TEMP/tools.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
       - name: Set up Flutter
         run: |
@@ -145,11 +139,3 @@ jobs:
 
       - name: Build
         run: flutter build apk --release --target-platform android-arm64
-
-      - if: always()
-        uses: ./.github/actions/commit-status
-        with:
-          context: ci/mobile
-          state: ${{ job.status }}
-          repository: ${{ vars.SOURCE_REPOSITORY }}
-          token: ${{ secrets.SOURCE_TOKEN }}
