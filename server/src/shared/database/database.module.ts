@@ -5,7 +5,8 @@
 import { Global, Inject, Logger, Module, type OnApplicationShutdown } from "@nestjs/common";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
+import type { Pool } from "pg";
+import { createPool } from "./pool.ts";
 
 export const DATABASE = Symbol("DATABASE");
 const POOL = Symbol("POOL");
@@ -32,12 +33,13 @@ class PoolCloser implements OnApplicationShutdown {
     {
       provide: POOL,
       useFactory: (): Pool | undefined => {
+        const logger = new Logger("Database");
         const url = process.env["DATABASE_URL"];
         if (url === undefined || url === "") {
-          new Logger("Database").warn("DATABASE_URL is not set: accounts, connections and workflows are kept in memory only");
+          logger.warn("DATABASE_URL is not set: accounts, connections and workflows are kept in memory only");
           return undefined;
         }
-        return new Pool({ connectionString: url });
+        return createPool(url, logger);
       },
     },
     {
