@@ -130,6 +130,7 @@ describe("Workflows over HTTP (in memory)", () => {
       ["/workflows", {}],
       ["/workflows", { method: "POST", body: JSON.stringify(WORKFLOW) }],
       ["/workflows/00000000-0000-4000-8000-000000000001", {}],
+      ["/workflows/00000000-0000-4000-8000-000000000001", { method: "PUT", body: JSON.stringify(WORKFLOW) }],
       ["/workflows/00000000-0000-4000-8000-000000000001", { method: "PATCH", body: '{"enabled":true}' }],
       ["/workflows/00000000-0000-4000-8000-000000000001", { method: "DELETE" }],
     ];
@@ -197,5 +198,56 @@ describe("Workflows over HTTP (in memory)", () => {
     expect(refused.status).toBe(400);
     expect(ErrorResponse.parse(await refused.json())).toMatchObject(NOT_CONNECTED);
     expect(await names(owner)).toEqual([]);
+  });
+
+  test("edits the name, nodes and links of a workflow, and keeps its id and state", async () => {
+    const owner = await signUp("hedy@example.com");
+    const id = await create(owner, "Before");
+
+    const edited = await call(owner, `/workflows/${id}`, { method: "PUT", body: JSON.stringify({ ...WORKFLOW, name: "After" }) });
+
+    expect(edited.status).toBe(200);
+    expect(await edited.json()).toMatchObject({ id, name: "After", enabled: false });
+    expect(await names(owner)).toEqual(["After"]);
+  });
+
+  test("refuses an invalid edit or one that changes the state, and leaves the workflow untouched", async () => {
+    const owner = await signUp("joan@example.com");
+    const id = await create(owner, "Untouched");
+
+    const invalid = await call(owner, `/workflows/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ ...WORKFLOW, nodes: [...WORKFLOW.nodes, ...WORKFLOW.nodes] }),
+    });
+    expect(invalid.status).toBe(400);
+    expect(ErrorResponse.parse(await invalid.json()).issues?.map((issue) => issue.code)).toContain("DUPLICATE_NODE_NAME");
+
+    const withState = await call(owner, `/workflows/${id}`, { method: "PUT", body: JSON.stringify({ ...WORKFLOW, enabled: true }) });
+    expect(withState.status).toBe(400);
+
+    expect(await (await call(owner, `/workflows/${id}`)).json()).toMatchObject({ name: "Untouched", enabled: false });
+  });
+
+  test("answers 404 when editing another user's workflow", async () => {
+    const owner = await signUp("ida@example.com");
+    const other = await signUp("radia@example.com");
+    const id = await create(owner, "Mine");
+
+    const edited = await call(other, `/workflows/${id}`, { method: "PUT", body: JSON.stringify({ ...WORKFLOW, name: "Theirs" }) });
+
+    expect(edited.status).toBe(404);
+    expect(await names(owner)).toEqual(["Mine"]);
+  });
+
+  test("refuses to add a service not connected to an enabled workflow, which stays on as it was", async () => {
+    const owner = await signUp("frances@example.com");
+    const id = await create(owner, "Enabled");
+    expect((await call(owner, `/workflows/${id}`, { method: "PATCH", body: '{"enabled":true}' })).status).toBe(200);
+
+    const refused = await call(owner, `/workflows/${id}`, { method: "PUT", body: JSON.stringify(TO_DISCORD) });
+
+    expect(refused.status).toBe(400);
+    expect(ErrorResponse.parse(await refused.json())).toMatchObject(NOT_CONNECTED);
+    expect(await (await call(owner, `/workflows/${id}`)).json()).toMatchObject({ name: "Enabled", enabled: true });
   });
 });

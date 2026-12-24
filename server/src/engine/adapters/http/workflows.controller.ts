@@ -9,6 +9,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from "@nestjs/common";
@@ -22,7 +23,14 @@ import type { NodeExecutor } from "../../outbound/node-executor.ts";
 import { InvalidCursorError } from "../../outbound/page.ts";
 import type { WorkflowRepository } from "../../outbound/workflow-repository.ts";
 import { toIssues } from "./issues.ts";
-import { NewWorkflow, toView, WorkflowEnabled, WorkflowPage, WorkflowView } from "./workflow.schemas.ts";
+import {
+  NewWorkflow,
+  toView,
+  WorkflowDefinition,
+  WorkflowEnabled,
+  WorkflowPage,
+  WorkflowView,
+} from "./workflow.schemas.ts";
 
 const SERVICES_RULE =
   "A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, " +
@@ -32,6 +40,12 @@ const SERVICES_RULE =
 const SAVE_DESCRIPTION = `A workflow saved with enabled: true follows the rule of PATCH /workflows/{id}. ${SERVICES_RULE}`;
 
 const ENABLE_DESCRIPTION = `${SERVICES_RULE} Turning a workflow off is always accepted.`;
+
+const REPLACE_DESCRIPTION =
+  "Replaces the name, nodes and links of a workflow, with the same checks as POST /workflows. The workflow stays on or off: " +
+  "PATCH /workflows/{id} changes that, and a body with enabled is refused. An enabled workflow stays enabled only if its " +
+  `new steps keep the rule of PATCH /workflows/{id}: ${SERVICES_RULE} While the trigger keeps its type and parameters, ` +
+  "the workflow keeps looking for events from when it was turned on; a new trigger looks for events from the edit on.";
 
 // Each route acts for the signed-in user, on their own workflows only.
 @Controller("workflows")
@@ -94,6 +108,29 @@ export class WorkflowsController {
   @Contract({ summary: "Get a workflow", status: 200, response: WorkflowView, errors: [401, 404] })
   async get(@CurrentUser() userId: string, @Param("id") id: string): Promise<WorkflowView> {
     return this.view(await this.found(userId, id));
+  }
+
+  @Put(":id")
+  @Contract({
+    summary: "Edit a workflow",
+    description: REPLACE_DESCRIPTION,
+    status: 200,
+    response: WorkflowView,
+    errors: [400, 401, 404],
+  })
+  async replace(
+    @CurrentUser() userId: string,
+    @Param("id") id: string,
+    @Body({ schema: WorkflowDefinition }) input: WorkflowDefinition,
+  ): Promise<WorkflowView> {
+    const result = await this.saveWorkflow.replace(userId, id, input);
+    if (result.ok) {
+      return this.view(result.workflow);
+    }
+    if (result.reason === "NOT_FOUND") {
+      throw notFound(id);
+    }
+    throw new ValidationFailedException(toIssues(result.errors, input));
   }
 
   @Patch(":id")

@@ -516,6 +516,86 @@
           "Workflows"
         ]
       },
+      "put": {
+        "description": "Replaces the name, nodes and links of a workflow, with the same checks as POST /workflows. The workflow stays on or off: PATCH /workflows/{id} changes that, and a body with enabled is refused. An enabled workflow stays enabled only if its new steps keep the rule of PATCH /workflows/{id}: A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, with one SERVICE_NOT_CONNECTED issue per service to connect. Its path is the first node that uses the service, and its message names the service. While the trigger keeps its type and parameters, the workflow keeps looking for events from when it was turned on; a new trigger looks for events from the edit on.",
+        "operationId": "WorkflowsController_replace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDefinition"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workflow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit a workflow",
+        "tags": [
+          "Workflows"
+        ]
+      },
       "patch": {
         "description": "A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, with one SERVICE_NOT_CONNECTED issue per service to connect. Its path is the first node that uses the service, and its message names the service. Turning a workflow off is always accepted.",
         "operationId": "WorkflowsController_setEnabled",
@@ -1153,6 +1233,37 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "WorkflowDefinition": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "example": "PR opened to Discord"
+          },
+          "nodes": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowNode"
+            }
+          },
+          "links": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowLink"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "nodes",
+          "links"
         ],
         "additionalProperties": false
       },

@@ -49,6 +49,24 @@ User clicks "Save"
 
 If an invariant fails, nothing is saved and the api returns the errors, each one pointing to a node by its name (#21).
 
+### Editing a workflow
+
+`PUT /workflows/{id}` (#198) replaces the name, nodes and links of a saved workflow, through the same
+inbound port `SaveWorkflow` (`replace`): the same rules as on creation, and nothing saved when one
+fails. The id, the owner, the creation date and the state (on or off) stay; only
+`PATCH /workflows/{id}` changes the state. Another user's workflow is reported as missing (404).
+
+Effect on an enabled workflow:
+
+- It stays on only if its new steps use services its owner has connected: an edit that adds a
+  service not connected is refused with `SERVICE_NOT_CONNECTED` (#203), and the workflow stays as
+  it was, on.
+- While its trigger keeps the same type and parameters, it keeps looking for events from when it
+  was turned on (`enabledAt`). A new trigger, or new parameters, look for events from the edit on:
+  otherwise the first poll would run the workflow for every older event of the new source.
+- A run already started goes on with the definition it was started with; the next ones use the
+  new one.
+
 ### Running a workflow
 
 Triggered by a third-party service, through the worker. No client needs to be open.
@@ -242,7 +260,7 @@ The atomic deduplication is detailed in [ADR-0005](adr/0005-event-deduplication.
 | Which data structure holds the two successors of the condition? The shape is fixed by #20 (two successors, no nesting, no merge); only the representation is open. | Links, RunWorkflow, OpenAPI contract |
 | Is the draft stored on the server or only in the client? | Workflow lifecycle, validation status (#21) |
 | Does a "no" answer of a condition create a Run? | Run, history (SYS-OBS) |
-| Does a running execution follow the old or the new version of an edited workflow? Should a Run keep a copy of the definition? | Workflow, Run |
+| Should a Run keep a copy of the definition it ran (a run in progress already goes on with the one it started with, #198)? | Workflow, Run |
 | What makes a workflow unique, and what identifies a Run? | Workflow, Run |
 | Active / paused states of a workflow (`EnableWorkflow`) | Workflow lifecycle |
 | Does the worker poll GitHub once when several workflows watch the same repository? | Hooks, API rate limits |

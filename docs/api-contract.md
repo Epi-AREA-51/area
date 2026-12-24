@@ -34,13 +34,14 @@ with **Try it out**, and the protected routes answer.
 | `POST` | `/workflows` | Yes | 201 `Workflow` | 400, 401, 500 | Saves a new workflow |
 | `GET` | `/workflows` | Yes | 200 `WorkflowPage` | 400, 401, 500 | Lists the user's workflows, one page at a time |
 | `GET` | `/workflows/{id}` | Yes | 200 `Workflow` | 401, 404, 500 | Gets one workflow |
+| `PUT` | `/workflows/{id}` | Yes | 200 `Workflow` | 400, 401, 404, 500 | Edits the name, nodes and links of a workflow |
 | `PATCH` | `/workflows/{id}` | Yes | 200 `Workflow` | 400, 401, 404, 500 | Enables or disables a workflow |
 | `DELETE` | `/workflows/{id}` | Yes | 204 | 401, 404, 500 | Deletes a workflow |
 
 The schemas are under `components.schemas`: `Health`, `About`, `AboutService`, `AboutNodeType`,
 `ServiceConnectionList`, `ServiceConnection`, `AuthorizationRequest`, `AuthorizationUrl`,
-`WebhookConnection`, `NewWorkflow`, `WorkflowNode`, `WorkflowLink`, `Workflow`, `WorkflowPage`,
-`WorkflowEnabled`, `ErrorResponse` and `Issue`.
+`WebhookConnection`, `NewWorkflow`, `WorkflowDefinition`, `WorkflowNode`, `WorkflowLink`, `Workflow`,
+`WorkflowPage`, `WorkflowEnabled`, `ErrorResponse` and `Issue`.
 
 Better Auth's routes (`/auth/sign-up/email`, `/auth/sign-in/email`, `/auth/sign-out`,
 `/auth/get-session`, `/auth/callback/{github,google}`) are **not** in the contract: Better Auth
@@ -96,6 +97,8 @@ scheme yet (see [Known gaps](#known-gaps)): a route needs a session when it decl
 ### Requests
 
 - Bodies are strict: a field the schema does not name is refused with a 400.
+- A workflow's definition and its state change apart: `PUT /workflows/{id}` replaces the name,
+  nodes and links (a body with `enabled` is refused), `PATCH /workflows/{id}` turns it on or off.
 - Lists are paged with a cursor: `?limit=` (1 to 100, 20 by default) and `?cursor=`, the
   `nextCursor` of the previous page. The last page has `nextCursor: null`. A cursor the server did
   not give answers 400 with the code `INVALID_CURSOR`.

@@ -31,6 +31,9 @@ export const NewWorkflow = z
   .meta({ id: "NewWorkflow" });
 export type NewWorkflow = z.output<typeof NewWorkflow>;
 
+export const WorkflowDefinition = NewWorkflow.omit({ enabled: true }).meta({ id: "WorkflowDefinition" });
+export type WorkflowDefinition = z.output<typeof WorkflowDefinition>;
+
 export const WorkflowEnabled = z
   .strictObject({ enabled: z.boolean() })
   .meta({ id: "WorkflowEnabled" });
