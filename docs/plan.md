@@ -12,7 +12,7 @@ for an updated plan and, for each change, the evidence behind it and its cost (p
 | Technical documentation | #58 | Done: [ADR-0004](adr/0004-area-server-architecture.md), [data model](data-model.md) |
 | Progress on 6 of the 16 catalogue points | #60 | SYS-HEALTH, SYS-SECRETS, ENG-EXT started; SEC-CRYPTO designed |
 | CI on every contribution | #42 | Done, on a [mirror](ci.md) |
-| OpenAPI covering the MVP | #61 | Served, covers `/health` only |
+| OpenAPI covering the MVP | #61 | Done: every MVP route, served with Swagger UI, see [API contract](api-contract.md) |
 | Android client | #36 | Done (#152), tested on a phone |
 
 ## Changes since M1

@@ -27,7 +27,9 @@ dependency version. To run the whole product, see the [README](README.md).
 [mobile/README.md](mobile/README.md).
 
 The API is described in `server/openapi.json`, which `pnpm --filter server openapi` writes from
-the server code. Both clients follow it; the server serves it at `/openapi.json`.
+the server code. Both clients follow it; the server serves it at `/openapi.json`, and Swagger UI at
+`/docs`. How it is produced and checked, and what to do when an endpoint changes:
+[docs/api-contract.md](docs/api-contract.md).
 
 - Add a dependency with `pnpm --filter <folder> add <package>`, or `flutter pub add <package>` in
   `mobile/`. Say why in [docs/dependencies.md](docs/dependencies.md), in the same commit.
