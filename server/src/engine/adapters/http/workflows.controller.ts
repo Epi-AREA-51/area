@@ -16,6 +16,7 @@ import { CurrentUser, SessionGuard } from "../../../auth/auth.guard.ts";
 import { Contract, PageQuery, ValidationFailedException } from "../../../shared/contract/index.ts";
 import type { Workflow } from "../../domain/workflow.ts";
 import { NODE_EXECUTOR, WORKFLOW_REPOSITORY } from "../../engine.tokens.ts";
+import { EnableWorkflow } from "../../inbound/enable-workflow.ts";
 import { SaveWorkflow } from "../../inbound/save-workflow.ts";
 import type { NodeExecutor } from "../../outbound/node-executor.ts";
 import { InvalidCursorError } from "../../outbound/page.ts";
@@ -23,26 +24,44 @@ import type { WorkflowRepository } from "../../outbound/workflow-repository.ts";
 import { toIssues } from "./issues.ts";
 import { NewWorkflow, toView, WorkflowEnabled, WorkflowPage, WorkflowView } from "./workflow.schemas.ts";
 
+const SERVICES_RULE =
+  "A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, " +
+  "with one SERVICE_NOT_CONNECTED issue per service to connect. Its path is the first node that uses the service, " +
+  "and its message names the service.";
+
+const SAVE_DESCRIPTION = `A workflow saved with enabled: true follows the rule of PATCH /workflows/{id}. ${SERVICES_RULE}`;
+
+const ENABLE_DESCRIPTION = `${SERVICES_RULE} Turning a workflow off is always accepted.`;
+
 // Each route acts for the signed-in user, on their own workflows only.
 @Controller("workflows")
 @UseGuards(SessionGuard)
 export class WorkflowsController {
   private readonly saveWorkflow: SaveWorkflow;
+  private readonly enableWorkflow: EnableWorkflow;
   private readonly repository: WorkflowRepository;
   private readonly executor: NodeExecutor;
 
   constructor(
     @Inject(SaveWorkflow) saveWorkflow: SaveWorkflow,
+    @Inject(EnableWorkflow) enableWorkflow: EnableWorkflow,
     @Inject(WORKFLOW_REPOSITORY) repository: WorkflowRepository,
     @Inject(NODE_EXECUTOR) executor: NodeExecutor,
   ) {
     this.saveWorkflow = saveWorkflow;
+    this.enableWorkflow = enableWorkflow;
     this.repository = repository;
     this.executor = executor;
   }
 
   @Post()
-  @Contract({ summary: "Save a new workflow", status: 201, response: WorkflowView, errors: [400, 401] })
+  @Contract({
+    summary: "Save a new workflow",
+    description: SAVE_DESCRIPTION,
+    status: 201,
+    response: WorkflowView,
+    errors: [400, 401],
+  })
   async create(
     @CurrentUser() userId: string,
     @Body({ schema: NewWorkflow }) input: NewWorkflow,
@@ -78,17 +97,26 @@ export class WorkflowsController {
   }
 
   @Patch(":id")
-  @Contract({ summary: "Enable or disable a workflow", status: 200, response: WorkflowView, errors: [400, 401, 404] })
+  @Contract({
+    summary: "Enable or disable a workflow",
+    description: ENABLE_DESCRIPTION,
+    status: 200,
+    response: WorkflowView,
+    errors: [400, 401, 404],
+  })
   async setEnabled(
     @CurrentUser() userId: string,
     @Param("id") id: string,
     @Body({ schema: WorkflowEnabled }) input: WorkflowEnabled,
   ): Promise<WorkflowView> {
-    const workflow = await this.repository.setEnabled(userId, id, input.enabled);
-    if (!workflow) {
+    const result = await this.enableWorkflow.execute(userId, id, input.enabled);
+    if (result.ok) {
+      return this.view(result.workflow);
+    }
+    if (result.reason === "NOT_FOUND") {
       throw notFound(id);
     }
-    return this.view(workflow);
+    throw new ValidationFailedException(toIssues(result.errors, result.workflow));
   }
 
   @Delete(":id")

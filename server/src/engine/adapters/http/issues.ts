@@ -7,7 +7,7 @@ type Definition = {
   readonly links: readonly Link[];
 };
 
-const MESSAGES: Record<ValidationErrorCode, (node: string, param: string) => string> = {
+const MESSAGES: Record<ValidationErrorCode, (node: string, param: string, service: string) => string> = {
   DUPLICATE_NODE_NAME: (node) => `Another node is already named "${node}"`,
   LINK_TO_UNKNOWN_NODE: (node) => `A link refers to "${node}", which is not a node of this workflow`,
   DUPLICATE_LINK: (node) => `"${node}" is linked twice to the same node`,
@@ -28,13 +28,15 @@ const MESSAGES: Record<ValidationErrorCode, (node: string, param: string) => str
   BRANCHES_MERGE: (node) => `The two branches of the condition meet again at "${node}"`,
   FORWARD_REFERENCE: (node) => `"${node}" refers to a node that does not run before it`,
   SELF_REFERENCE: (node) => `"${node}" refers to itself`,
+  SERVICE_NOT_CONNECTED: (node, _param, service) =>
+    `Connect ${service} on the Services page before turning the workflow on: "${node}" uses it`,
 };
 
 export function toIssues(errors: readonly ValidationError[], definition: Definition): Issue[] {
   return errors.map((error) => ({
     path: pathOf(error, definition),
     code: error.code,
-    message: MESSAGES[error.code](error.node, error.param ?? ""),
+    message: MESSAGES[error.code](error.node, error.param ?? "", error.service ?? ""),
   }));
 }
 

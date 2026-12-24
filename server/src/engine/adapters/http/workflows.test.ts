@@ -25,12 +25,45 @@ vi.mock("../../../plugins.ts", () => ({
         },
       ],
     }),
+    definePlugin({
+      service: "discord",
+      nodeTypes: [
+        {
+          key: "discord.send_message",
+          kind: "action",
+          params: [],
+          publishes: [],
+          credential: true,
+          description: { fr: "Envoie", en: "Sends" },
+          execute: async () => ({ outputs: {} }),
+        },
+      ],
+    }),
   ],
 }));
 
 const PUBLIC_URL = "http://localhost:8081";
 const ENV = { AUTH_PUBLIC_URL: PUBLIC_URL, DATABASE_URL: undefined };
 const WORKFLOW = { name: "Tick", nodes: [{ name: "tick", type: "test.tick", params: {} }], links: [] };
+const TO_DISCORD = {
+  name: "Tick to Discord",
+  nodes: [
+    { name: "tick", type: "test.tick", params: {} },
+    { name: "notify", type: "discord.send_message", params: {} },
+  ],
+  links: [{ from: "tick", to: "notify" }],
+};
+const WEBHOOK = "https://discord.com/api/webhooks/123456789/abc_DEF-123";
+const NOT_CONNECTED = {
+  statusCode: 400,
+  issues: [
+    {
+      path: "nodes[1]",
+      code: "SERVICE_NOT_CONNECTED",
+      message: 'Connect discord on the Services page before turning the workflow on: "notify" uses it',
+    },
+  ],
+};
 
 describe("Workflows over HTTP (in memory)", () => {
   let app: INestApplication;
@@ -131,5 +164,38 @@ describe("Workflows over HTTP (in memory)", () => {
     expect((await call(ada, `/workflows/${id}`, { method: "PATCH", body: '{"enabled":true}' })).status).toBe(200);
     expect((await call(ada, `/workflows/${id}`, { method: "DELETE" })).status).toBe(204);
     expect((await call(ada, `/workflows/${id}`)).status).toBe(404);
+  });
+
+  test("turns a workflow on only once the services it uses are connected", async () => {
+    const owner = await signUp("ken@example.com");
+    const created = await call(owner, "/workflows", { method: "POST", body: JSON.stringify(TO_DISCORD) });
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+
+    const refused = await call(owner, `/workflows/${id}`, { method: "PATCH", body: '{"enabled":true}' });
+    expect(refused.status).toBe(400);
+    expect(ErrorResponse.parse(await refused.json())).toMatchObject(NOT_CONNECTED);
+    expect(await (await call(owner, `/workflows/${id}`)).json()).toMatchObject({ enabled: false });
+
+    const connect = await call(owner, "/connections/discord", { method: "PUT", body: JSON.stringify({ webhookUrl: WEBHOOK }) });
+    expect(connect.status).toBe(200);
+    const enabled = await call(owner, `/workflows/${id}`, { method: "PATCH", body: '{"enabled":true}' });
+    expect(enabled.status).toBe(200);
+    expect(await enabled.json()).toMatchObject({ enabled: true });
+
+    expect((await call(owner, "/connections/discord", { method: "DELETE" })).status).toBe(204);
+    const disabled = await call(owner, `/workflows/${id}`, { method: "PATCH", body: '{"enabled":false}' });
+    expect(disabled.status).toBe(200);
+    expect(await disabled.json()).toMatchObject({ enabled: false });
+  });
+
+  test("never saves a workflow turned on while the services it uses are not connected", async () => {
+    const owner = await signUp("margaret@example.com");
+
+    const refused = await call(owner, "/workflows", { method: "POST", body: JSON.stringify({ ...TO_DISCORD, enabled: true }) });
+
+    expect(refused.status).toBe(400);
+    expect(ErrorResponse.parse(await refused.json())).toMatchObject(NOT_CONNECTED);
+    expect(await names(owner)).toEqual([]);
   });
 });

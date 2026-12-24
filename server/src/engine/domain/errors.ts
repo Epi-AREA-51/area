@@ -20,10 +20,12 @@ export type ValidationErrorCode =
   | "BRANCH_OUTSIDE_CONDITION"
   | "BRANCHES_MERGE"
   | "FORWARD_REFERENCE"
-  | "SELF_REFERENCE";
+  | "SELF_REFERENCE"
+  | "SERVICE_NOT_CONNECTED";
 
 export type ValidationError = {
   readonly code: ValidationErrorCode;
   readonly node: string;
   readonly param?: string;
+  readonly service?: string;
 };
