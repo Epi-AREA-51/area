@@ -8,7 +8,7 @@ for an updated plan and, for each change, the evidence behind it and its cost (p
 | Deliverable | Issue | State |
 | --- | --- | --- |
 | Deployable product | #56 | Done: `podman compose up` |
-| Workflow running end to end | #57 | **Not yet**, see [below](#mvp-workflow) |
+| Workflow running end to end | #57 | Done: GitHub → condition → Discord → Gmail, see [below](#mvp-workflow) |
 | Technical documentation | #58 | Done: [ADR-0004](adr/0004-area-server-architecture.md), [data model](data-model.md) |
 | Progress on 6 of the 16 catalogue points | #60 | SYS-HEALTH, SYS-SECRETS, ENG-EXT started; SEC-CRYPTO designed |
 | CI on every contribution | #42 | Done, on a [mirror](ci.md) |
@@ -38,15 +38,29 @@ for migrations (#151), server address on Android
 
 ## MVP workflow
 
-GitHub "pull request opened" → condition "base is `main`" → Discord message → email.
+GitHub "pull request opened" → condition "base is `main`" → Discord message → email: a trigger,
+one condition and two reactions (#57). Every piece is merged:
 
-| Done or approved | Missing |
-| --- | --- |
-| Save, validate and substitute (#20, #21, #24, #26) | **GitHub Action: no issue, no owner** |
-| Discord and Gmail reactions (#147, #149) | **Condition node and workflow runner: no issue, no owner** |
-| Event recorded once in PostgreSQL (#151, approved) | Hooks, #27: no owner |
-| | Services endpoint, #18 and #41: no owner |
-| | Accounts and service tokens on the server, #12 and #14: @Ilhan-Davenne |
+| Piece | Where | Issues, pull requests |
+| --- | --- | --- |
+| Save, validate and substitute | `SaveWorkflow`, `POST /workflows` | #20, #21, #24, #26 |
+| GitHub trigger "pull request opened" | `plugins/github` | #177 |
+| Condition | `plugins/logic` (`logic.condition`) | #155 |
+| Discord and Gmail reactions | `plugins/discord`, `plugins/gmail` | #147, #149 |
+| Workflow runner: nodes in order, condition branches, owner's credentials | `RunWorkflow` | #171 |
+| Hooks: the worker polls the enabled workflows, no client open | `PollTriggers`, `TriggerScheduler` | #27, #172 |
+| Event recorded once in PostgreSQL | `EventStore` | #151 |
+| Services endpoint | `GET /about.json` | #18, #41, #175 |
+| Accounts and service tokens on the server | Better Auth, `/connections` | #14, #164, #162 |
+
+How to run it from the web client: [services.md](services.md#3-run-a-first-workflow). The tests
+that show it: `server/src/engine/inbound/run-workflow.test.ts` (this shape: trigger, condition,
+two reactions, both branches) and `server/src/engine/hooks.test.ts` (through the whole
+application: a user connects Discord, saves and turns on a workflow, and a round of the worker
+sends the message).
+
+Still missing around it: runs are written to the logs, not saved nor shown (`RunRepository`,
+SYS-OBS #106), and account confirmation (#12) is open.
 
 ## Plan to 2026-12-21
 
