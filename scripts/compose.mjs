@@ -11,7 +11,12 @@ if (!engine) {
   process.exit(1);
 }
 
-const { status } = spawnSync(engine, ["compose", ...process.argv.slice(2)], {
+const args = process.argv.slice(2);
+// podman-compose keeps a container whose image was rebuilt, so `up` would run the old code.
+const up = args.indexOf("up");
+if (engine === "podman" && up !== -1) args.splice(up + 1, 0, "--force-recreate");
+
+const { status } = spawnSync(engine, ["compose", ...args], {
   stdio: "inherit",
 });
 process.exit(status ?? 1);
