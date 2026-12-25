@@ -5,6 +5,8 @@ Automation platform: an application server, a web client and an Android client.
 ## Run
 
 Needs Docker Compose, or Podman with a compose provider (`podman compose`).
+With Podman, use `pnpm stack:mobile` below, or add `--force-recreate`: `podman-compose` otherwise
+keeps the old containers after a new build.
 
 ```sh
 docker compose up --build
