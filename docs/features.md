@@ -13,7 +13,7 @@ Criteria are quoted from `area-additional_features.pdf` (v6.4.0). Architecture:
 | SEC-AUTH | Authentication hardening | 2 | #97 | @Ilhan-Davenne | Designed: Better Auth chosen |
 | ENG-EXT | Extensible connectors | 2 | #94 | @gankkai404 | Designed: plugins and registry |
 | ENG-ADMIN | Administration area | 2 | #91 | @gankkai404 | Designed: Admin module in ADR-0004 |
-| SEC-CRYPTO | Encryption at rest | 2 | #98 | @PHILIPPEEwan | Designed: tokens encrypted by Auth |
+| SEC-CRYPTO | Encryption at rest | 2 | #98 | @PHILIPPEEwan | Done, evidence in [SEC-CRYPTO](security/SEC-CRYPTO.md) |
 | SYS-SECRETS | Secrets management | 1 | #108 | @Aa-D-Wlter | Started: settings come from the environment |
 | SYS-HEALTH | Health checks | 1 | #104 | @PHILIPPEEwan | Started: `/health` and Compose health checks |
 | **Total** | | **16** | | | |
@@ -160,8 +160,9 @@ message contents ([data model](data-model.md)), and we do not plan to encrypt it
 | Key rotation documented, including data under the old key | Read the procedure | Evidence note |
 | One altered byte is detected and the token refused | Edit one byte in SQL, run the workflow | Decryption fails on the authentication tag, the node fails with a clear error |
 
-Better Auth can encrypt OAuth tokens (`encryptOAuthTokens`). Before relying on it, we check that
-its cipher is authenticated and that a tampered token is refused, not silently used.
+Better Auth encrypts the OAuth tokens (`encryptOAuthTokens`) with an authenticated cipher. Alone it
+is not enough: it uses some altered tokens as if they were in clear, and stores Google's ID token
+unencrypted. [The evidence note](security/SEC-CRYPTO.md) shows how the server closes both.
 
 ### SYS-SECRETS: Secrets management (1)
 

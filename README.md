@@ -43,7 +43,8 @@ Settings, read from the environment or from a `.env` file at the root:
 | `SERVER_PORT` | `8080` |
 | `WEB_PORT` | `8081` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `area` |
-| `BETTER_AUTH_SECRET` | None: a new one at each start, so a restart signs everyone out and loses the Discord webhooks |
+| `BETTER_AUTH_SECRET` | None: a new one at each start, so a restart signs everyone out and loses the service connections |
+| `BETTER_AUTH_SECRETS` | None. Replaces the secret without losing the connections: [key rotation](docs/security/SEC-CRYPTO.md#key-rotation) |
 | `AUTH_PUBLIC_URL` | `http://localhost:8081`: set it when you change `WEB_PORT` |
 | `AUTH_TRUSTED_ORIGINS` | None |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | None: GitHub is unavailable |
@@ -53,7 +54,7 @@ Settings, read from the environment or from a `.env` file at the root:
 The database is only reachable from inside the stack. Set your own password outside local use.
 
 Beyond a quick try, set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`): it signs the sessions and
-encrypts the service connections. `.env` is ignored by git: never commit it.
+encrypts the service connections. Keep a copy outside the server: a database backup is useless without it. `.env` is ignored by git: never commit it.
 
 To connect GitHub, Gmail and Google Calendar, create their OAuth clients once for the whole installation; Discord
 needs none. [docs/services.md](docs/services.md) gives every step (GitHub, Google Cloud, Discord
