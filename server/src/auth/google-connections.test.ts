@@ -1,5 +1,6 @@
 // Gmail and Google Calendar share the google provider: one Google account can serve both, or each
 // can have its own. In memory, and Google is never called.
+import { symmetricEncrypt } from "better-auth/crypto";
 import { beforeEach, describe, expect, test } from "vitest";
 import { InMemoryServiceSecretStore } from "./adapters/in-memory/in-memory-service-secret-store.ts";
 import { Auth } from "./auth.ts";
@@ -17,7 +18,7 @@ describe("Gmail and Google Calendar connections", () => {
 
   beforeEach(async () => {
     const config = authConfigFromEnv({ GOOGLE_CLIENT_ID: "google-client", GOOGLE_CLIENT_SECRET: "google-secret" });
-    auth = new Auth(createBetterAuth(config, undefined), new InMemoryServiceSecretStore(), new SecretBox(config.secret), config);
+    auth = new Auth(createBetterAuth(config, undefined), new InMemoryServiceSecretStore(), new SecretBox(config.secrets), config);
     const { headers, response } = await auth.betterAuth.api.signUpEmail({
       body: { name: "Ada", email: "ada@example.com", password: "correct horse battery" },
       returnHeaders: true,
@@ -27,12 +28,12 @@ describe("Gmail and Google Calendar connections", () => {
   });
 
   async function linkGoogle(token: string, scopes: readonly string[]): Promise<void> {
-    const { internalAdapter } = await auth.betterAuth.$context;
+    const { internalAdapter, secretConfig } = await auth.betterAuth.$context;
     await internalAdapter.createAccount({
       userId,
       providerId: "google",
       accountId: token,
-      accessToken: token,
+      accessToken: await symmetricEncrypt({ key: secretConfig, data: token }),
       scope: ["openid", ...scopes].join(","),
     });
   }

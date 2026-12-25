@@ -9,6 +9,7 @@
     "start:watch": "node --env-file-if-exists=.env --env-file=dev.env --watch dist/main.js",
     "lint": "oxlint --type-aware --deny-warnings",
     "test": "vitest run",
+    "secrets:reencrypt": "node --env-file-if-exists=.env dist/reencrypt-secrets.js",
     "openapi": "tsc -p tsconfig.build.json && node dist/write-openapi.js",
     "db:generate": "drizzle-kit generate"
   },

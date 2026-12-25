@@ -31,7 +31,8 @@ chmod 600 .env
 
 Then fill in the values after each `=`, without quotes or spaces. `BETTER_AUTH_SECRET` is
 required in practice: without it, every restart signs everyone out and the saved connections can
-no longer be decrypted.
+no longer be decrypted. To replace it later, follow the
+[key rotation](security/SEC-CRYPTO.md#key-rotation) instead of editing it.
 
 `pnpm dev` does not read this file: it reads `server/.env` (copy `server/.env.example`).
 
@@ -168,7 +169,7 @@ Runs are not shown in the web client yet.
 | Nothing arrives, and the `api` logs nothing | The workflow is off, or the pull request is older than its activation | Turn it on, open a new pull request |
 | `Workflow ... was not polled: ... 403` or `404` | The repository is wrong, private without access, or in an organization that blocks the app | Check `owner/repository`, test with your own repository |
 | `Connect <service> on the Services page first` | The owner of the workflow has not connected that service | Connect it |
-| `The <service> connection could not be read` | `BETTER_AUTH_SECRET` changed since the connection was made | Connect the service again |
+| `The <service> connection could not be read` | `BETTER_AUTH_SECRET` changed since the connection was made, or the stored value was altered | Put the old secret back if you changed it ([key rotation](security/SEC-CRYPTO.md#key-rotation)), or connect the service again |
 | Every page fails with 502 or 504 after restarting the `api` | The web container keeps the old address of the `api` | Restart the web container too, or `pnpm stack:down` then `pnpm stack` |
 | `Google Calendar answered 403` | The Google Calendar API is not enabled in the Google project, or there were too many requests | Enable it ([step 2](#gmail-and-google-calendar-google-cloud)) |
 | Gmail or Google Calendar stops after a week | Google expires connections of apps in testing after 7 days | Connect it again |

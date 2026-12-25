@@ -5,6 +5,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import { fromNodeHeaders } from "better-auth/node";
 import type { AuthConfig } from "./auth-config.ts";
 import type { BetterAuthInstance } from "./create-better-auth.ts";
+import { assertEncryptedToken } from "./oauth-token.ts";
 import type { SecretBox } from "./secret-box.ts";
 import type { ServiceSecretStore } from "./service-secret-store.ts";
 import {
@@ -36,7 +37,12 @@ export class ConnectionError extends Error {
   }
 }
 
-type Account = OAuthAccount & { readonly id: string; readonly createdAt: Date };
+type Account = OAuthAccount & {
+  readonly id: string;
+  readonly createdAt: Date;
+  readonly accessToken?: string | null;
+  readonly refreshToken?: string | null;
+};
 
 export class Auth {
   readonly #betterAuth: BetterAuthInstance;
@@ -127,7 +133,7 @@ export class Auth {
         "The URL must be a Discord channel webhook: https://discord.com/api/webhooks/<id>/<token>",
       );
     }
-    await this.#secrets.put(userId, service, this.#box.seal(url));
+    await this.#secrets.put(userId, service, this.#box.seal(url, { userId, service }));
   }
 
   /** True when the service was connected. */
@@ -152,18 +158,21 @@ export class Auth {
 
   /**
    * The credential a node of this service uses for this user: an OAuth access token (refreshed
-   * when it expires) or a webhook URL. Undefined when the service is not connected.
+   * when it expires) or a webhook URL. Undefined when the service is not connected. Throws when the
+   * stored value was altered, or encrypted with a secret the server no longer has.
    */
   async credentialFor(userId: string, service: ServiceId): Promise<string | undefined> {
     const definition = SERVICES[service];
     if (definition.method === "webhook") {
       const sealed = await this.#secrets.get(userId, service);
-      return sealed === undefined ? undefined : this.#box.open(sealed);
+      return sealed === undefined ? undefined : this.#box.open(sealed, { userId, service });
     }
     const account = latest((await this.#accounts(userId)).filter((candidate) => grants(candidate, definition)));
     if (!account) {
       return undefined;
     }
+    assertEncryptedToken(account.accessToken);
+    assertEncryptedToken(account.refreshToken);
     const tokens = await this.#betterAuth.api.getAccessToken({ body: { accountId: account.id, userId } });
     return tokens.accessToken;
   }

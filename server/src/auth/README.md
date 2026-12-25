@@ -47,9 +47,15 @@ The connection routes are in the contract (`openapi.json`). They all need a sess
   `drizzle/0001_auth.sql`). The server applies the migrations at startup.
 - Without `DATABASE_URL`, everything is kept in memory: it is lost at each restart.
 - OAuth tokens are stored in `account`, encrypted by Better Auth (`encryptOAuthTokens`).
+  `oauth-token.ts` refuses a stored token that is not in its encrypted form, which Better Auth
+  would use as it is.
+- Google's ID token is not kept: Better Auth would store it in clear, and nothing reads it.
 - A webhook URL is stored in `service_secret`, encrypted with AES-256-GCM (`secret-box.ts`).
-- Both use `BETTER_AUTH_SECRET`: changing it signs everyone out, and users must connect their
-  services again.
+- Both use `BETTER_AUTH_SECRET`. Do not edit it: `BETTER_AUTH_SECRETS` adds a new one while the old
+  one still decrypts. The procedure, the proof and the limits are in
+  [SEC-CRYPTO](../../../docs/security/SEC-CRYPTO.md).
+- The logs never hold the values of a failed query (`shared/logging`): give a new process the
+  `SafeLogger`, as `main.ts` does.
 
 The services and their scopes are listed in `services.ts`. Gmail and Google Calendar share the
 `google` provider, and often the same `account` row: the scopes the user granted (`account.scope`) say

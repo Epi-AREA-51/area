@@ -161,7 +161,7 @@ Other outbound ports (not repositories):
 - **Owner:** Auth. The Engine asks for a token; it never stores one.
 - **Readers:** Engine, through `CredentialStore`, only while running a node that needs the token. Never Admin.
 - **Invariants:** a token is never readable by a module other than Auth.
-- **Sensitive data:** the OAuth token (SEC-SECRETS), stored encrypted (ADR-0001, ADR-0004).
+- **Sensitive data:** the OAuth token (SEC-SECRETS), stored encrypted (ADR-0001, ADR-0004, [SEC-CRYPTO](security/SEC-CRYPTO.md)).
 
 ### NodeType (Connectors)
 
