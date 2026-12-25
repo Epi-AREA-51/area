@@ -11,7 +11,7 @@ for an updated plan and, for each change, the evidence behind it and its cost (p
 | Workflow running end to end | #57 | Done: GitHub → condition → Discord → Gmail, see [below](#mvp-workflow) |
 | Technical documentation | #58 | Done: [ADR-0004](adr/0004-area-server-architecture.md), [data model](data-model.md) |
 | Progress on 6 of the 16 catalogue points | #60 | SYS-HEALTH, SYS-SECRETS, ENG-EXT started; SEC-CRYPTO designed |
-| CI on every contribution | #42 | Done, on a [mirror](ci.md) |
+| CI on every contribution | #42 | Done, on [Epitech's runners](ci.md) |
 | OpenAPI covering the MVP | #61 | Done: every MVP route, served with Swagger UI, see [API contract](api-contract.md) |
 | Android client | #36 | Done (#152), tested on a phone |
 
@@ -20,7 +20,7 @@ for an updated plan and, for each change, the evidence behind it and its cost (p
 | Change | Evidence | Cost |
 | --- | --- | --- |
 | Android: Expo → Flutter ([ADR 0003](adr/0003-flutter-for-android.md)) | Rebuild 404 s → 82 s, APK 37 → 30 MB, JS packages 455 → 94 | Two front-end languages, nothing shared between clients; Expo skeleton thrown away after 3 days |
-| CI on a mirror repository | No admin rights on the Epitech repository | Results up to 5 min late, a second repository, a token with write access to commit statuses |
+| CI on Epitech's self-hosted runners, no longer on a mirror | GitHub started the mirror's sync 2 to 8 h late, and #218 and #219 were merged unchecked | The workflow installs its own tools, such as the Android SDK, and Epitech can change the runners |
 | ENG-ADMIN added, 14 → 16 points | 7 features could not give 4 members two each (p.10) | 2 more points for M3 |
 | M2 limited to GitHub, Discord, Gmail ([catalogue](catalogue.md)) | M2 needs one workflow; the counts apply at Final | M3 must add 2 services and 7 components |
 | PostgreSQL 18 → 19 | 19.0 released; same checks, same results | Checks run again |
