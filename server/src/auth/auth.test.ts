@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { symmetricEncrypt } from "better-auth/crypto";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { AppModule } from "../app.module.ts";
 import { configureApp } from "../configure-app.ts";
@@ -196,7 +197,7 @@ describe("Auth over HTTP (in memory)", () => {
       userId,
       providerId: "github",
       accountId: "42",
-      accessToken: "gho_token",
+      accessToken: await symmetricEncrypt({ key: context.secretConfig, data: "gho_token" }),
     });
 
     expect(await auth.credentialFor(userId, "github")).toBe("gho_token");

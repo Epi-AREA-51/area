@@ -20,9 +20,12 @@ export const BETTER_AUTH_BASE_PATH = "/api/auth";
 
 export function createBetterAuth(config: AuthConfig, db: NodePgDatabase | undefined) {
   const logger = new Logger("BetterAuth");
+  const { versioned, unversioned } = config.secrets;
   return betterAuth({
     appName: "AREA",
-    secret: config.secret,
+    // Encrypts and signs with the first of secrets; secret alone, or for what it encrypted before.
+    ...(unversioned !== undefined && { secret: unversioned }),
+    ...(versioned.length > 0 && { secrets: versioned.map((secret) => ({ ...secret })) }),
     baseURL: config.publicUrl,
     basePath: BETTER_AUTH_BASE_PATH,
     trustedOrigins: [...config.trustedOrigins],
@@ -46,6 +49,14 @@ export function createBetterAuth(config: AuthConfig, db: NodePgDatabase | undefi
         disableImplicitLinking: true,
         // The GitHub or Google account of a service rarely has the AREA account's email.
         allowDifferentEmails: true,
+      },
+    },
+    databaseHooks: {
+      account: {
+        // Google also gives an ID token, a signed proof of who the user is. Better Auth would store
+        // it in clear (encryptOAuthTokens leaves it out) and nothing here reads it: not kept.
+        create: { before: async () => ({ data: { idToken: null } }) },
+        update: { before: async () => ({ data: { idToken: null } }) },
       },
     },
     disabledPaths: [

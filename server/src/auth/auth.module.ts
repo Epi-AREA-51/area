@@ -19,7 +19,7 @@ import { SecretBox } from "./secret-box.ts";
         const logger = new Logger("Auth");
         const config = authConfigFromEnv(process.env, (message) => logger.warn(message));
         const secrets = db ? new PostgresServiceSecretStore(db) : new InMemoryServiceSecretStore();
-        return new Auth(createBetterAuth(config, db), secrets, new SecretBox(config.secret), config);
+        return new Auth(createBetterAuth(config, db), secrets, new SecretBox(config.secrets), config);
       },
     },
     SessionGuard,
