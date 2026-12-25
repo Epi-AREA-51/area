@@ -130,15 +130,12 @@ proposes `main` by default: pick `dev`, or use `gh pr create --base dev`.
 ## Checks
 
 Every push runs the CI: lint, tests and build of `server`, `web` and `mobile`, and the tests of the
-workspace packages each app uses (the plugin SDK, the plugins). The team has no
-admin rights on the Epitech repository, so the workflows run on a public mirror the team owns,
-<https://github.com/Epi-AREA-51/area>. It copies every branch and tag from the Epitech repository, usually within 5 to 15
-minutes of a push. The results come back to the Epitech commit as three statuses, `ci/server`,
-`ci/web` and `ci/mobile`, shown on the pull request. **Details** opens the log on the mirror.
+workspace packages each app uses (the plugin SDK, the plugins). It runs on Epitech's self-hosted
+runners and shows three checks on the pull request: `ci/server`, `ci/web` and `ci/mobile`.
+**Details** opens the log.
 
-- A pull request with a red or missing status is not merged. The reviewer checks the three
-  statuses before approving.
-- Never push to the mirror: each sync overwrites it with the Epitech repository.
+- A pull request with a red or missing check is not merged. The reviewer looks at the three
+  checks before approving.
 - Run the same checks before pushing, from the root:
 
   ```sh
@@ -148,7 +145,7 @@ minutes of a push. The results come back to the Epitech commit as three statuses
 
 - Lint rules: `server/.oxlintrc.json`, `web/.oxlintrc.json`, `mobile/analysis_options.yaml`.
   Tests: `*.test.ts` and `*.test.tsx` next to the code they test, and `mobile/test/`.
-- How the mirror is set up and maintained: [docs/ci.md](docs/ci.md).
+- How the CI works and what to do when it fails: [docs/ci.md](docs/ci.md).
 
 ## Pull requests
 

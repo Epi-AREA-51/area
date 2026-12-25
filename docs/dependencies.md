@@ -100,19 +100,19 @@ Dart packages, locked by `mobile/pubspec.lock`.
 
 ## Continuous integration (`.github/`)
 
-Runs on the mirror ([docs/ci.md](ci.md)). Action versions are pinned to the release.
+Runs on Epitech's self-hosted runners ([docs/ci.md](ci.md)). Action versions are pinned to the release.
 
 | What | Version | Why | License |
 | --- | --- | --- | --- |
-| GitHub runner `ubuntu-24.04` | 24.04 | Fixed image rather than `ubuntu-latest`, so an image change is a commit | n/a |
+| Epitech runner (`self-hosted`) | Ubuntu 24.04, set by Epitech | The organization's own runners. The image can change without a commit here | n/a |
 | `actions/checkout` | v7.0.1 | Checks out the commit under test | MIT |
 | `actions/setup-node` | v7.2.0 | Node.js, same version as the images | MIT |
 | `actions/cache` | v6.1.0 | Keeps the pnpm store between runs | MIT |
-| `actions/setup-java` | v6.3.0 | JDK for Gradle, same version as the mobile image, and the Gradle cache | MIT |
+| `actions/setup-java` | v6.3.0 | JDK 25 for Gradle, and the Gradle cache. Azul Zulu build, not the image's Temurin, whose download API went offline after a security incident on 2026-12-24 | MIT |
 | PostgreSQL service (`postgres`) | 19.0 | Real database for the server's adapter tests (`TEST_DATABASE_URL`), same version as `compose.yaml` | PostgreSQL |
 
-Flutter in CI is the version and checksum set in `mobile/Dockerfile`, so both builds always use
-the same one.
+Flutter and the Android command-line tools in CI are the versions and checksums set in
+`mobile/Dockerfile`, so both builds always use the same ones.
 
 ## Version policy
 
