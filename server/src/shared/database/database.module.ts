@@ -9,7 +9,8 @@ import type { Pool } from "pg";
 import { createPool } from "./pool.ts";
 
 export const DATABASE = Symbol("DATABASE");
-const POOL = Symbol("POOL");
+/** For the health check only: the modules use DATABASE. */
+export const POOL = Symbol("POOL");
 
 export type Database = NodePgDatabase | undefined;
 
@@ -56,6 +57,6 @@ class PoolCloser implements OnApplicationShutdown {
     },
     PoolCloser,
   ],
-  exports: [DATABASE],
+  exports: [DATABASE, POOL],
 })
 export class DatabaseModule {}

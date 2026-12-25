@@ -8,8 +8,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Liveness probe */
+        /**
+         * Health of each dependency
+         * @description Answers within one second, with a 503 when a required dependency is down.
+         */
         get: operations["HealthController_check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liveness probe: the process answers, whatever the state of its dependencies */
+        get: operations["HealthController_live"];
         put?: never;
         post?: never;
         delete?: never;
@@ -97,7 +117,10 @@ export interface paths {
         /** List workflows */
         get: operations["WorkflowsController_list"];
         put?: never;
-        /** Save a new workflow */
+        /**
+         * Save a new workflow
+         * @description A workflow saved with enabled: true follows the rule of PATCH /workflows/{id}. A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, with one SERVICE_NOT_CONNECTED issue per service to connect. Its path is the first node that uses the service, and its message names the service.
+         */
         post: operations["WorkflowsController_create"];
         delete?: never;
         options?: never;
@@ -120,7 +143,10 @@ export interface paths {
         delete: operations["WorkflowsController_delete"];
         options?: never;
         head?: never;
-        /** Enable or disable a workflow */
+        /**
+         * Enable or disable a workflow
+         * @description A workflow is turned on only when its owner has connected every service its steps use: otherwise the answer is 400, with one SERVICE_NOT_CONNECTED issue per service to connect. Its path is the first node that uses the service, and its message names the service. Turning a workflow off is always accepted.
+         */
         patch: operations["WorkflowsController_setEnabled"];
         trace?: never;
     };
@@ -129,8 +155,33 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         Health: {
+            /**
+             * @description ok: nothing is down. degraded: only optional dependencies are down. error: a required one is down.
+             * @enum {string}
+             */
+            status: "ok" | "degraded" | "error";
+            dependencies: components["schemas"]["DependencyHealth"][];
+        };
+        DependencyHealth: {
             /** @enum {string} */
-            status: "ok";
+            name: "database" | "hooks" | "github" | "google";
+            /** @description The product does not work without it: when it is down, the answer is a 503 */
+            required: boolean;
+            /**
+             * @description disabled: not configured on this server, so not checked
+             * @enum {string}
+             */
+            status: "up" | "down" | "disabled";
+            /**
+             * @description TIMEOUT: no answer in time. UNREACHABLE: the connection failed. ERROR: it answered with an error. ROUND_FAILED: the last round of the hooks failed. STALLED: the hooks have ended no round for too long.
+             * @enum {string}
+             */
+            reason?: "TIMEOUT" | "UNREACHABLE" | "ERROR" | "ROUND_FAILED" | "STALLED";
+            /**
+             * Format: date-time
+             * @description github and google are asked at most every 30 s
+             */
+            checkedAt: string;
         };
         ErrorResponse: {
             statusCode: number;
@@ -145,6 +196,10 @@ export interface components {
             /** @example TOO_SMALL */
             code: string;
             message: string;
+        };
+        Liveness: {
+            /** @enum {string} */
+            status: "ok";
         };
         ServiceConnectionList: {
             items: components["schemas"]["ServiceConnection"][];
@@ -309,6 +364,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A required dependency is down */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    HealthController_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Liveness"];
                 };
             };
             /** @description Internal Server Error */

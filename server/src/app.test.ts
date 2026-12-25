@@ -28,12 +28,6 @@ describe("application", () => {
     await app.close();
   });
 
-  test("GET /health answers ok", async () => {
-    const response = await fetch(`${url}/health`);
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "ok" });
-  });
-
   test("GET /docs serves the browsable interface", async () => {
     const response = await fetch(`${url}/docs`);
     expect(response.status).toBe(200);
@@ -45,7 +39,7 @@ describe("application", () => {
     expect(response.status).toBe(200);
     const document = (await response.json()) as OpenApiDocument;
     expect(Object.keys(document.paths)).toContain("/health");
-    expect(Object.keys(document.paths["/health"]?.get?.responses ?? {})).toEqual(["200", "500"]);
+    expect(Object.keys(document.paths["/health"]?.get?.responses ?? {})).toEqual(["200", "500", "503"]);
     expect(Object.keys(document.components.schemas)).toEqual(
       expect.arrayContaining(["ErrorResponse", "Health"]),
     );

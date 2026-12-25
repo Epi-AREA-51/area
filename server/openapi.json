@@ -3,6 +3,7 @@
   "paths": {
     "/health": {
       "get": {
+        "description": "Answers within one second, with a 503 when a required dependency is down.",
         "operationId": "HealthController_check",
         "parameters": [],
         "responses": {
@@ -25,9 +26,51 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "A required dependency is down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
           }
         },
-        "summary": "Liveness probe",
+        "summary": "Health of each dependency",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Liveness"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness probe: the process answers, whatever the state of its dependencies",
         "tags": [
           "Health"
         ]
@@ -675,12 +718,73 @@
           "status": {
             "type": "string",
             "enum": [
-              "ok"
-            ]
+              "ok",
+              "degraded",
+              "error"
+            ],
+            "description": "ok: nothing is down. degraded: only optional dependencies are down. error: a required one is down."
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependencyHealth"
+            }
           }
         },
         "required": [
-          "status"
+          "status",
+          "dependencies"
+        ],
+        "additionalProperties": false
+      },
+      "DependencyHealth": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "database",
+              "hooks",
+              "github",
+              "google"
+            ]
+          },
+          "required": {
+            "type": "boolean",
+            "description": "The product does not work without it: when it is down, the answer is a 503"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "disabled"
+            ],
+            "description": "disabled: not configured on this server, so not checked"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "TIMEOUT",
+              "UNREACHABLE",
+              "ERROR",
+              "ROUND_FAILED",
+              "STALLED"
+            ],
+            "description": "TIMEOUT: no answer in time. UNREACHABLE: the connection failed. ERROR: it answered with an error. ROUND_FAILED: the last round of the hooks failed. STALLED: the hooks have ended no round for too long."
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "github and google are asked at most every 30 s"
+          }
+        },
+        "required": [
+          "name",
+          "required",
+          "status",
+          "checkedAt"
         ],
         "additionalProperties": false
       },
@@ -732,6 +836,21 @@
           "path",
           "code",
           "message"
+        ],
+        "additionalProperties": false
+      },
+      "Liveness": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
         ],
         "additionalProperties": false
       },

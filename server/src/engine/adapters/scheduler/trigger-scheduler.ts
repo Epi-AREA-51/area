@@ -9,6 +9,12 @@ import { PollTriggers } from "../../inbound/poll-triggers.ts";
 
 const DEFAULT_SECONDS = 60;
 
+/** Longest a round may last before the hooks count as stalled. A round polls the workflows in turn. */
+const MAX_ROUND_MS = 5 * 60_000;
+
+/** "off": TRIGGER_POLL_SECONDS is 0. "failed": the last round. "stalled": no round ended in time. */
+export type HooksState = "running" | "off" | "failed" | "stalled";
+
 export class PollIntervalError extends Error {
   constructor(value: string) {
     super(`TRIGGER_POLL_SECONDS must be a whole number of seconds, 0 to turn the hooks off: got "${value}"`);
@@ -36,10 +42,23 @@ export class TriggerScheduler implements OnApplicationBootstrap, OnApplicationSh
   private timer: NodeJS.Timeout | undefined;
   private round: Promise<void> | undefined;
   private stopped = false;
+  private lastRoundFailed = false;
+  private lastRoundEndedAt = performance.now();
 
   constructor(@Inject(PollTriggers) pollTriggers: PollTriggers) {
     this.pollTriggers = pollTriggers;
     this.intervalMs = pollIntervalFromEnv(process.env["TRIGGER_POLL_SECONDS"]);
+  }
+
+  /** Whether the hooks work, for the health check. */
+  get state(): HooksState {
+    if (this.intervalMs === undefined) {
+      return "off";
+    }
+    if (performance.now() - this.lastRoundEndedAt > this.intervalMs + MAX_ROUND_MS) {
+      return "stalled";
+    }
+    return this.lastRoundFailed ? "failed" : "running";
   }
 
   onApplicationBootstrap(): void {
@@ -71,8 +90,12 @@ export class TriggerScheduler implements OnApplicationBootstrap, OnApplicationSh
       if (runs.length > 0 || problems.length > 0) {
         this.logger.log(`Round done: ${polled} workflows polled, ${runs.length} runs, ${problems.length} problems`);
       }
+      this.lastRoundFailed = false;
     } catch (error) {
+      this.lastRoundFailed = true;
       this.logger.error(`The round failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      this.lastRoundEndedAt = performance.now();
     }
   }
 

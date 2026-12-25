@@ -68,4 +68,25 @@ describe("TriggerScheduler", () => {
     assert.equal(execute.mock.calls.length, 2);
     await hooks.onApplicationShutdown();
   });
+
+  test("tells the health check whether the hooks work", async () => {
+    vi.useFakeTimers();
+    const { scheduler: hooks, execute } = scheduler("10");
+
+    hooks.onApplicationBootstrap();
+    assert.equal(hooks.state, "running");
+    execute.mockRejectedValueOnce(new Error("database down"));
+    await vi.advanceTimersByTimeAsync(10_000);
+    assert.equal(hooks.state, "failed");
+    await vi.advanceTimersByTimeAsync(10_000);
+    assert.equal(hooks.state, "running");
+
+    execute.mockReturnValueOnce(new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(300_000);
+    assert.equal(hooks.state, "running");
+    await vi.advanceTimersByTimeAsync(11_000);
+    assert.equal(hooks.state, "stalled");
+
+    assert.equal(scheduler("0").scheduler.state, "off");
+  });
 });

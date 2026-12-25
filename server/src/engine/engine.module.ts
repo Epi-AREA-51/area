@@ -97,6 +97,6 @@ function pluginLogger(service: string): Logger {
     },
     TriggerScheduler,
   ],
-  exports: [RunWorkflow, PollTriggers],
+  exports: [RunWorkflow, PollTriggers, TriggerScheduler],
 })
 export class EngineModule {}

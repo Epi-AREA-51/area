@@ -11,6 +11,7 @@ import {
   grants,
   isDiscordWebhook,
   type OAuthAccount,
+  type OAuthProvider,
   SERVICE_IDS,
   SERVICES,
   scopesWithout,
@@ -56,6 +57,11 @@ export class Auth {
     return this.#betterAuth;
   }
 
+  /** Whether the server has an OAuth client for this provider: without one, its services are unavailable. */
+  hasClient(provider: OAuthProvider): boolean {
+    return this.#config[provider] !== undefined;
+  }
+
   /** The signed-in user of a request, from its session cookie. */
   async userIdOf(headers: IncomingHttpHeaders): Promise<string | undefined> {
     const session = await this.#betterAuth.api.getSession({ headers: fromNodeHeaders(headers) });
@@ -75,7 +81,7 @@ export class Auth {
       return {
         service,
         method: "oauth",
-        available: this.#hasClient(definition.provider),
+        available: this.hasClient(definition.provider),
         connected: account !== undefined,
         ...(account && { connectedAt: account.createdAt }),
       };
@@ -97,7 +103,7 @@ export class Auth {
     if (definition.method !== "oauth") {
       throw new ConnectionError("WRONG_METHOD", `${service} is connected with a webhook URL, not OAuth`);
     }
-    if (!this.#hasClient(definition.provider)) {
+    if (!this.hasClient(definition.provider)) {
       throw new ConnectionError("UNAVAILABLE_SERVICE", `The server has no OAuth client for ${service}`);
     }
     const callback = this.#returnUrl(returnTo);
@@ -171,10 +177,6 @@ export class Auth {
   async #accounts(userId: string): Promise<Account[]> {
     const context = await this.#betterAuth.$context;
     return context.internalAdapter.findAccounts(userId);
-  }
-
-  #hasClient(provider: "github" | "google"): boolean {
-    return this.#config[provider] !== undefined;
   }
 
   /** Only a path of the web client: an absolute URL would let anyone redirect the user elsewhere. */
