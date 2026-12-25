@@ -15,7 +15,7 @@ Criteria are quoted from `area-additional_features.pdf` (v6.4.0). Architecture:
 | ENG-ADMIN | Administration area | 2 | #91 | @gankkai404 | Designed: Admin module in ADR-0004 |
 | SEC-CRYPTO | Encryption at rest | 2 | #98 | @PHILIPPEEwan | Designed: tokens encrypted by Auth |
 | SYS-SECRETS | Secrets management | 1 | #108 | @Aa-D-Wlter | Started: settings come from the environment |
-| SYS-HEALTH | Health checks | 1 | #104 | @PHILIPPEEwan | Started: `/health` and Compose health checks |
+| SYS-HEALTH | Health checks | 1 | #104 | @PHILIPPEEwan | Implemented: `/health` names each dependency, `/health/live` for Compose |
 | **Total** | | **16** | | | |
 
 - **Points:** the subject asks for at least 2 × 4 members = 8. The selection takes 16, so a
@@ -187,14 +187,32 @@ down, without reading logs.
 
 | Criterion | How it is shown | Where |
 | --- | --- | --- |
-| A machine-readable endpoint reports each dependency: database, auth providers, what runs the hooks | `curl /health` | Server: `/health` (today it only answers `ok`) |
+| A machine-readable endpoint reports each dependency: database, auth providers, what runs the hooks | `curl /health` | `server/src/health/` |
 | A required dependency down turns the answer into a failing status | Status code with the database down | `503` |
 | The evaluator stops the database and sees it named | `docker compose stop db`, `curl /health` | Same endpoint |
 | Bounded checks: answer within one second even when a dependency hangs | Time the call with a hung dependency | Checks run in parallel, each with its own timeout |
 | No secret, connection string or stack trace exposed | Read the failing answer | Same endpoint |
 
-The Compose health check of `api` keeps testing that the process answers. If it used this
-endpoint, a GitHub outage would mark the server unhealthy.
+| Dependency | Required | How it is checked | Down when |
+| --- | --- | --- | --- |
+| `database` | Yes | `select 1` on the server's own pool, at each call | No answer in 700 ms, connection refused, or an error |
+| `hooks` | Yes | The state of the trigger scheduler | The last round failed (`ROUND_FAILED`), or none ended for the interval plus 5 minutes (`STALLED`) |
+| `github`, `google` | No | `HEAD` on the provider's authorization host, at most every 30 s | No answer in 700 ms, no connection, or a 5xx |
+
+- **Status:** `ok` (200), `degraded` (200, only an optional dependency is down) or `error` (503).
+  Without GitHub or Google, accounts and the other services still work: they are optional.
+- **`disabled`** is a dependency this server does not use: no OAuth client, `TRIGGER_POLL_SECONDS=0`,
+  or no `DATABASE_URL`. It is never a failure.
+- **After a database stop**, `hooks` goes down too at its next round, since it cannot read the
+  workflows. It comes back at the first round that succeeds, up to `TRIGGER_POLL_SECONDS` after the
+  database.
+- **The route is public**, so it gives reason codes, never an error message, and a flood of calls
+  does not reach the dependencies: at most one check of each runs at a time.
+- **Not covered:** a server started while the database is down stops at the migrations, so nothing
+  answers. Compose starts it only once the database is healthy.
+
+The Compose health check of `api` uses `/health/live`, which only tests that the process answers.
+With `/health`, a database stop would mark the server unhealthy too, and hide which one is failing.
 
 The Android client calls this endpoint to check a typed server address (#36,
 [ADR 0006](adr/0006-server-address-in-the-android-client.md)). It accepts `200` and `503` when the

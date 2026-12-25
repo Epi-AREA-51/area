@@ -12,7 +12,7 @@ docker compose up --build
 
 | What | Where |
 | --- | --- |
-| Application server | <http://localhost:8080>, health at `/health` |
+| Application server | <http://localhost:8080>, health of each dependency at `/health` |
 | Web client | <http://localhost:8081>, which forwards `/api/*` to the server |
 | Android APK | <http://localhost:8081/client.apk> |
 

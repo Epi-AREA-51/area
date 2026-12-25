@@ -25,7 +25,8 @@ with **Try it out**, and the protected routes answer.
 
 | Method | Path | Session | Success | Errors | Use |
 | --- | --- | --- | --- | --- | --- |
-| `GET` | `/health` | No | 200 `Health` | 500 | Liveness probe |
+| `GET` | `/health` | No | 200 `Health` | 500, 503 `Health` | Health of each dependency: 503 when a required one is down |
+| `GET` | `/health/live` | No | 200 `Liveness` | 500 | Liveness probe: the process answers |
 | `GET` | `/about.json` | No | 200 `About` | 500 | Services, actions, reactions and conditions the server knows |
 | `GET` | `/connections` | Yes | 200 `ServiceConnectionList` | 401, 500 | Every service, with `available`, `connected` and `connectedAt` |
 | `POST` | `/connections/{service}/authorize` | Yes | 200 `AuthorizationUrl` | 400, 401, 404, 500 | Starts the OAuth authorization of GitHub, Gmail or Google Calendar |
@@ -37,7 +38,7 @@ with **Try it out**, and the protected routes answer.
 | `PATCH` | `/workflows/{id}` | Yes | 200 `Workflow` | 400, 401, 404, 500 | Enables or disables a workflow |
 | `DELETE` | `/workflows/{id}` | Yes | 204 | 401, 404, 500 | Deletes a workflow |
 
-The schemas are under `components.schemas`: `Health`, `About`, `AboutService`, `AboutNodeType`,
+The schemas are under `components.schemas`: `Health`, `DependencyHealth`, `Liveness`, `About`, `AboutService`, `AboutNodeType`,
 `ServiceConnectionList`, `ServiceConnection`, `AuthorizationRequest`, `AuthorizationUrl`,
 `WebhookConnection`, `NewWorkflow`, `WorkflowNode`, `WorkflowLink`, `Workflow`, `WorkflowPage`,
 `WorkflowEnabled`, `ErrorResponse` and `Issue`.
@@ -53,7 +54,8 @@ These hold for every route of the contract.
 
 ### Errors
 
-Every error, whatever its status, has the same body, the `ErrorResponse` schema:
+Every error, whatever its status, has the same body, the `ErrorResponse` schema. The one exception is
+the 503 of `/health`, which has the `Health` body: it is the answer, not a failure to answer.
 
 ```json
 {
@@ -85,6 +87,7 @@ Every error, whatever its status, has the same body, the `ErrorResponse` schema:
 | 401 | No valid session cookie |
 | 404 | The resource does not exist, or belongs to another user: the two are not told apart |
 | 500 | Every route declares it |
+| 503 | `/health` only: a required dependency is down |
 
 ### Session
 
