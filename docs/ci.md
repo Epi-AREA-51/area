@@ -1,110 +1,51 @@
 # Continuous integration (#42, #132)
 
-The team has no admin rights on the Epitech repository, so the checks run on a mirror the team
-owns: <https://github.com/Epi-AREA-51/area>. The Epitech repository stays the only source: nobody pushes to the mirror.
+The checks run in this repository on every push, on Epitech's self-hosted runners.
 
 ## How it works
 
-```
-Epitech repository ──(every 5 min: Mirror workflow)──▶ mirror ──(push)──▶ CI workflow
-        ▲                                                                     │
-        └──────────── commit statuses ci/server, ci/web, ci/mobile ───────────┘
-```
+**CI** (`.github/workflows/ci.yml`) starts three jobs in parallel for each pushed branch. A new push
+to the same branch cancels the run in progress.
 
-1. **Mirror** (`.github/workflows/mirror.yml`) runs on the mirror every 5 minutes. It clones the
-   Epitech repository and pushes every branch and tag to the mirror, with `--prune` so deleted
-   branches disappear too. Commits keep their hashes.
-2. The push triggers **CI** (`.github/workflows/ci.yml`) on the mirror for each updated branch.
-   Three jobs run in parallel: `server` and `web` (oxlint, Vitest, build) and `mobile`
-   (`dart format`, `flutter analyze`, `flutter test`, release APK).
-3. Each job marks its status `pending` on the Epitech commit when it starts, then `success`,
-   `failure` or `error` when it ends (`.github/actions/commit-status`). The status shows on every
-   Epitech pull request whose head is that commit, and **Details** links to the run on the mirror.
+| Check | What it runs |
+| --- | --- |
+| `ci/server` | oxlint, Vitest with a PostgreSQL service, build, and the tests of the workspace packages it uses |
+| `ci/web` | oxlint, Vitest, build, and the tests of the workspace packages it uses |
+| `ci/mobile` | `dart format`, `flutter analyze`, `flutter test`, release APK |
 
-Both workflows run only where `SOURCE_REPOSITORY` is set. In the Epitech repository they are also
-disabled, so they leave no skipped runs or checks there:
+The checks show on every pull request whose head is the tested commit. **Details** opens the log.
 
-```sh
-gh workflow disable CI --repo EpitechPGE3-2026/G-YEP-500-PAR-5-1-area-21
-gh workflow disable Mirror --repo EpitechPGE3-2026/G-YEP-500-PAR-5-1-area-21
-```
+## The runners
 
-## Credentials
+`runs-on: self-hosted` picks one of the runners Epitech provides for the organization. Each job gets
+a new Ubuntu 24.04 machine with Docker and `sudo`, but few tools: unlike GitHub's own runners, it has
+no Android SDK, so the mobile job installs it. A tool a job needs must be installed by the workflow.
 
-| Name | Kind, on the mirror | What it allows | Created by |
-| --- | --- | --- | --- |
-| `SOURCE_REPOSITORY` | Variable | `EpitechPGE3-2026/G-YEP-500-PAR-5-1-area-21` | Anyone with admin on the mirror |
-| `SOURCE_TOKEN` | Secret | Read the Epitech repository, write its commit statuses | A member with write access to the Epitech repository |
-| `MIRROR_DEPLOY_KEY` | Secret, with its public half as a write deploy key | Push to the mirror, workflow files included | Anyone with admin on the mirror |
+Each runner has **3 GB of memory**, and freezes instead of failing when a job fills it. The release APK
+does not fit with the default settings, so the mobile job limits Gradle's memory and compiles the
+Dart code before Gradle packages the app, instead of both at once.
 
-`SOURCE_TOKEN` is a fine-grained personal access token: resource owner `EpitechPGE3-2026`, only
-the AREA repository, permissions **Contents: read** and **Commit statuses: write**, expiring after
-the last milestone. If the organization refuses fine-grained tokens, use a classic token with the
-`repo` scope. The statuses then appear as posted by that member.
+The mobile job caches Flutter, the Android SDK and Gradle's downloads and build outputs. The caches
+only skip work whose inputs are the same: the Dart code is compiled on every run. They are renewed
+when `mobile/Dockerfile`, `mobile/pubspec.lock` or a `.gradle.kts` file changes, and that run is
+slower.
 
-A push made with the workflow's own `GITHUB_TOKEN` would not start the CI, and cannot change
-workflow files. That is why the mirror is pushed with a deploy key.
-
-## One-time setup
-
-From a clone of the Epitech repository, with `gh` logged in as an owner of the team organization.
-`MIRROR` is the mirror, as `owner/name`.
-
-1. Create the mirror, public and empty, and seed it with `dev`, which holds the workflows. This
-   is the only manual push; the first sync brings every other branch and tag:
-
-   ```sh
-   gh repo create "$MIRROR" --public --description "CI mirror of the AREA Epitech repository"
-   git fetch origin && git push "git@github.com:$MIRROR.git" origin/dev:refs/heads/dev
-   ```
-
-2. Give it the deploy key, then delete the local copy:
-
-   ```sh
-   ssh-keygen -t ed25519 -N '' -C mirror -f mirror_key
-   gh repo deploy-key add mirror_key.pub --repo "$MIRROR" --allow-write --title mirror
-   gh secret set MIRROR_DEPLOY_KEY --repo "$MIRROR" < mirror_key
-   rm mirror_key mirror_key.pub
-   ```
-
-3. Add the source repository and its token (`gh secret set` asks for the token):
-
-   ```sh
-   gh variable set SOURCE_REPOSITORY --repo "$MIRROR" --body EpitechPGE3-2026/G-YEP-500-PAR-5-1-area-21
-   gh secret set SOURCE_TOKEN --repo "$MIRROR"
-   ```
-
-4. Run the first sync and watch it:
-
-   ```sh
-   gh workflow run Mirror --repo "$MIRROR"
-   gh run watch --repo "$MIRROR"
-   ```
-
-5. Add every member to the organization with write access to the mirror, so all of them can read
-   the logs and re-run jobs.
-6. Once the workflows are on the Epitech `dev`, make it the mirror's default branch, which runs
-   the schedule (`gh repo edit "$MIRROR" --default-branch dev`), and disable both workflows in the Epitech
-   repository (see above).
+The workflow uses no secret.
 
 ## Maintenance
 
 | Situation | What to do |
 | --- | --- |
-| A change needs checking now | `gh workflow run Mirror --repo "$MIRROR"` |
-| A job failed for a reason outside the code | Re-run it from **Details**, or `gh run rerun <id> --failed --repo "$MIRROR"` |
-| Statuses stop appearing | `SOURCE_TOKEN` expired or its owner lost access: create a new one and run `gh secret set SOURCE_TOKEN` again |
-| The Mirror workflow fails on push | Replace the deploy key (step 2) |
-| Flutter or Node changes version | Change it in the Dockerfile: CI reads Flutter's version from `mobile/Dockerfile`, Node's is in `ci.yml` |
+| A job failed for a reason outside the code | Re-run it from **Details**, or `gh run rerun <id> --failed` |
+| No check appears on a push | Check that the workflow is enabled: `gh workflow list --all`, then `gh workflow enable CI` |
+| A branch shows skipped checks | It started before the CI moved here: merge `dev` into it |
+| "The self-hosted runner lost communication with the server" | The job probably filled the runner's memory. Do not keep re-running it: reproduce it locally with `podman run --memory=2650m` and make the job lighter |
+| A cache looks broken | Delete it with `gh cache delete <key>`, or change the start of its key in `ci.yml`, then run again |
+| Flutter, the Android tools or Node change version | Change it in the Dockerfile: CI reads Flutter and the Android tools from `mobile/Dockerfile`, Node's version is in `ci.yml` |
 
 ## Limits
 
-- **Delay:** GitHub starts scheduled workflows late under load, so a push can wait 5 to 15
-  minutes, sometimes more, before its checks start. `gh workflow run Mirror` skips the wait.
-- **Public code:** the mirror is public, so the project code is readable by anyone. Its Actions
-  minutes are free.
-- **Secrets and branches:** every branch pushed to the Epitech repository runs its own version of
-  the workflows on the mirror, with the mirror's secrets. Anyone who can push to the Epitech
-  repository can read them. That is why `SOURCE_TOKEN` only reads code and writes statuses.
-- **No enforcement:** without admin rights on the Epitech repository, a red status cannot block a
-  merge. The rule in `HOWTOCONTRIBUTE.md` does.
+- **No enforcement:** without admin rights on the repository, a red check cannot block a merge. The
+  rule in `HOWTOCONTRIBUTE.md` does.
+- **Merges are not tested in advance:** the checks run on the branch, not on its merge with `dev`. Two
+  green pull requests can break `dev` together, so look at the run on `dev` after merging.
