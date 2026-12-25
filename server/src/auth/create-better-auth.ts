@@ -2,10 +2,12 @@
 // the services (#14), whose tokens it stores encrypted and refreshes
 // (docs/tech-selection/backend.md, "Authentication and delegated access").
 
+import { Logger } from "@nestjs/common";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { redactError } from "../shared/logging/redact.ts";
 import { authSchema } from "./adapters/postgres/schema.ts";
 import type { AuthConfig } from "./auth-config.ts";
 
@@ -17,6 +19,7 @@ import type { AuthConfig } from "./auth-config.ts";
 export const BETTER_AUTH_BASE_PATH = "/api/auth";
 
 export function createBetterAuth(config: AuthConfig, db: NodePgDatabase | undefined) {
+  const logger = new Logger("BetterAuth");
   return betterAuth({
     appName: "AREA",
     secret: config.secret,
@@ -57,6 +60,19 @@ export function createBetterAuth(config: AuthConfig, db: NodePgDatabase | undefi
     // what production does.
     advanced: { disableOriginCheck: false },
     telemetry: { enabled: false },
+    logger: {
+      // Only the message and the error: the other details may be a whole answer of a provider.
+      log: (level, message, ...details: unknown[]) => {
+        const error = details.find((detail) => detail instanceof Error);
+        logger[level === "info" ? "log" : level](error === undefined ? message : `${message} ${error.name}: ${error.message}`);
+      },
+    },
+    onAPIError: {
+      // Better Auth prints an unexpected error itself, right after this.
+      onError: (error) => {
+        redactError(error);
+      },
+    },
   });
 }
 
