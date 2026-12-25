@@ -3,8 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "pnpm install --frozen-lockfile --prefer-offline && pnpm --filter \"server...\" build && concurrently --kill-others --names tsc,server,web --prefix-colors gray,blue,green \"pnpm --filter server build:watch\" \"pnpm --filter server start:watch\" \"pnpm --filter web dev\"",
-    "stack": "node scripts/compose.mjs up --build db api web",
-    "stack:mobile": "node scripts/compose.mjs up --build",
+    "stack": "node scripts/compose.mjs up --build",
     "stack:down": "node scripts/compose.mjs down"
   },
   "devDependencies": {

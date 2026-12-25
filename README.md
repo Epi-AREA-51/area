@@ -5,8 +5,8 @@ Automation platform: an application server, a web client and an Android client.
 ## Run
 
 Needs Docker Compose, or Podman with a compose provider (`podman compose`).
-With Podman, use `pnpm stack:mobile` below, or add `--force-recreate`: `podman-compose` otherwise
-keeps the old containers after a new build.
+With Podman, use `pnpm stack` below, or add `--force-recreate`: `podman-compose` otherwise keeps
+the old containers after a new build.
 
 ```sh
 docker compose up --build
@@ -24,8 +24,7 @@ root, on Linux, macOS or Windows:
 | Command | What |
 | --- | --- |
 | `pnpm dev` | Server and web client on this machine, reloaded on change. Web on <http://localhost:5173>. Ctrl-C stops both |
-| `pnpm stack` | The containers, without the APK, with Docker or Podman |
-| `pnpm stack:mobile` | The containers, with the APK |
+| `pnpm stack` | Rebuilds what changed, APK included, and runs the containers, with Docker or Podman |
 | `pnpm stack:down` | Stops the containers |
 
 `pnpm dev` reads `server/.env` if it exists, then `server/dev.env`, which points `AUTH_PUBLIC_URL`
